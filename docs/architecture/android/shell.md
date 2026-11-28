@@ -24,6 +24,13 @@ Proposed, each a decision to confirm:
 - The app shortcut opens Add directly.
 - Until the phone is configured, every way in opens Configure, as on the [desktop](../desktop/shell.md#four-global-shortcuts-and-the-tray-menu-open-the-apps-four-functions).
 
+Decided by the session for [delivery step 3](README.md#delivery-backlog), each a decision to confirm:
+
+- **The shortcut opens Shell's entry screen with an Add action of its own**, and the entry screen opens Add instead of Task View, then closes, as it does for the app icon. So where the shortcut leads stays Shell's, and step 5 can send it to Configure first without changing the shortcut. Its cost: one more screen starts before Add, which the [start-target check](task-editor.md#add-opens-full-screen-with-the-keyboard-up) measures from the shortcut. If that screen alone misses the target, the shortcut can name Add's screen instead, and step 5 decides again.
+- **The shortcut's file is written by the composition root's build**, from the app ID and Shell's names for the entry screen and the action. Android needs the file to name all three, and each already has one home, so no one edits them in two places. The shortcut's label, "Add task", lives in Shell's strings.
+- **Shell logs the app shortcut at Information, as a way in**, like the app icon.
+- Not yet confirmed: whether Android starts a static shortcut's screen when the app doesn't let other apps start it. The step's hand check on a phone confirms it; if it fails, the entry screen is opened to other apps, which it already is as the launcher's screen.
+
 ### The widget shows the top tasks and an Add button
 
 The home-screen widget has an Add button and shows the top tasks. Proposed, each a decision to confirm:
@@ -85,6 +92,24 @@ public static class AppEntry
     public static void Connect(ITaskViewScreen taskView, Serilog.ILogger logger);
 }
 ```
+
+Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Connect` also takes Add, for the app shortcut. It replaces step 1's `Connect`:
+
+```csharp
+namespace Memoria.ToDo.Android.Shell;
+
+public static class AppEntry
+{
+    /// Connects opening the app to Task View, and the app shortcut to Add. The composition root calls it
+    /// once, last, before Android opens any screen. Throws ArgumentNullException when an argument is null.
+    public static void Connect(
+        Memoria.ToDo.Android.TaskList.ITaskViewScreen taskView,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Serilog.ILogger logger);
+}
+```
+
+The shortcut's action, like the entry screen's name, is an internal constant in Shell, which the composition root's build reads from Shell's source. Shell's project gains a reference to the Task editor's, which the [module map](../modules.md#module-map) allows.
 
 Opening the app starts Shell's own entry screen, which shows nothing: it opens where the [ways in](#four-ways-lead-into-the-app) lead, then closes. So the way each start leads stays Shell's, even when Configure comes first. Proposed, each a decision to confirm:
 

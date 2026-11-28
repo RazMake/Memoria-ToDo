@@ -19,13 +19,17 @@ namespace Memoria.ToDo.Desktop.TaskEditor.Tests;
 /// </summary>
 internal sealed class EditorServices
 {
-    private static readonly string Root = Path.Combine(Path.GetTempPath(), "editor-tests");
+    private const string RootName = "editor-tests";
 
-    public FakeFileSystem Files { get; } = new();
+    private static readonly string Root = Path.Combine(Path.GetTempPath(), RootName);
 
-    public FakeImageEncoder Encoder { get; } = new();
+    private readonly TasksOverFakeFiles _world = new(RootName);
 
-    public FakeTimeProvider Time { get; } = new();
+    public FakeFileSystem Files => _world.Files;
+
+    public FakeImageEncoder Encoder => _world.Encoder;
+
+    public FakeTimeProvider Time => _world.Time;
 
     public FakeTheme Theme { get; } = new();
 
@@ -37,32 +41,25 @@ internal sealed class EditorServices
 
     public FakeImageFileChooser ImageFiles { get; } = new();
 
-    public string Clone { get; } = Path.Combine(Root, "clone");
+    public string Clone => _world.Clone;
 
-    public string Device { get; } = Path.Combine(Root, "device");
+    public string Device => _world.Device;
 
-    public ITasks Tasks { get; }
+    public ITasks Tasks => _world.Tasks;
 
     /// <summary>The real Contacts over the fake files, which the editors list and show mentions from. Empty and with no repository until <see cref="UseContacts"/>.</summary>
     public IContacts Contacts { get; }
 
-    private readonly TestTaskStore.NoticeFailures _notices;
-
-    /// <summary>
-    /// While true, every change Tasks saves ends with two failed notices, so Tasks throws a <see cref="NoticeFailedException{T}"/> of <see cref="TaskItem"/> after the
-    /// change is saved. Its first failure's message is "Changed failed."
-    /// </summary>
+    /// <summary>While true, every change Tasks saves ends with failed notices, so Tasks throws after the change is saved. See <see cref="TasksOverFakeFiles.NoticesFail"/>.</summary>
     public bool NoticesFail
     {
-        get => _notices.Active;
-        set => _notices.Active = value;
+        get => _world.NoticesFail;
+        set => _world.NoticesFail = value;
     }
 
     public EditorServices()
     {
-        Tasks = TestTaskStore.Create(Files, Encoder, Time, Device);
         Contacts = TestContactStore.Create(Files).Contacts;
-        _notices = Tasks.FailNotices();
     }
 
     /// <summary>
@@ -75,16 +72,16 @@ internal sealed class EditorServices
     public void ChangeContacts(params string[] members) => Contacts.ChangeContacts(Files, Clone, members);
 
     /// <summary>Gives Tasks its repository folder, as Configure's choice does.</summary>
-    public void UseRepository() => Tasks.UseRepositoryFolder(Clone);
+    public void UseRepository() => _world.UseRepository();
 
     /// <summary>The folder Tasks writes task files to; failing writes under it makes every save fail.</summary>
-    public string TaskFolder => Path.Combine(Clone, "tasks");
+    public string TaskFolder => _world.TaskFolder;
 
     /// <summary>The file that holds this device's kept draft.</summary>
-    public string DraftFile => Path.Combine(Device, "draft.json");
+    public string DraftFile => _world.DraftFile;
 
     /// <summary>Leaves a draft file Tasks can't read.</summary>
-    public void KeepUnreadableDraft() => Files.WriteFile(DraftFile, "not a draft"u8);
+    public void KeepUnreadableDraft() => _world.KeepUnreadableDraft();
 
     /// <summary>Saves a task with the tags, so they count as in use. Needs <see cref="UseRepository"/> first.</summary>
     public void AddTask(params string[] tags) =>
@@ -110,13 +107,7 @@ internal sealed class EditorServices
     }
 
     /// <summary>Saves <paramref name="count"/> tasks that each have the tag.</summary>
-    public void UseTag(string tag, int count = 1)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            AddTask(tag);
-        }
-    }
+    public void UseTag(string tag, int count = 1) => _world.UseTag(tag, count);
 
     /// <summary>Like <see cref="UseTag"/>, but from a worker thread, so Tasks raises Changed there as a background sync does.</summary>
     public Task UseTagOnWorkerThread(string tag, int count = 1) => Task.Run(() => UseTag(tag, count));
@@ -164,5 +155,5 @@ internal sealed class EditorServices
     }
 
     /// <summary>Where this device keeps the draft's image that a description links to, as <c>images/&lt;task-id&gt;/&lt;file&gt;</c>.</summary>
-    public string DraftImagePath(string link) => Path.Combine(Device, link.Replace('/', Path.DirectorySeparatorChar));
+    public string DraftImagePath(string link) => _world.DraftImagePath(link);
 }

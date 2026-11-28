@@ -90,6 +90,91 @@ public class SnippetPickerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Match("ab«»/no", 2));
     }
 
+    // What the list shows
+
+    private static readonly IReadOnlyList<ISnippet> WithoutTaskReference = [.. Snippets.All.Where(snippet => snippet != Snippets.TaskReference)];
+
+    private static IReadOnlyList<ISnippet>? Shown(string marked, int slashIndex, IReadOnlyList<ISnippet>? offered = null) =>
+        SnippetPicker.ShownAt(Marked.Field(marked), slashIndex, offered ?? WithoutTaskReference);
+
+    [Fact]
+    public void Shows_every_offered_snippet_in_the_offered_order_when_nothing_is_typed_after_the_slash()
+    {
+        Assert.Equal(WithoutTaskReference, Shown("/«»", 0));
+    }
+
+    [Fact]
+    public void Shows_the_offered_snippets_in_the_offered_order_not_the_catalogs()
+    {
+        var offered = new[] { Snippets.DateAndTimeStamp, Snippets.DateStamp, Snippets.Note };
+
+        Assert.Equal([Snippets.DateAndTimeStamp, Snippets.DateStamp], Shown("/da«»", 0, offered));
+    }
+
+    [Fact]
+    public void Narrows_as_text_is_typed()
+    {
+        Assert.Equal([Snippets.DateStamp, Snippets.DateAndTimeStamp], Shown("/da«»", 0));
+        Assert.Equal([Snippets.DateAndTimeStamp], Shown("/date and«»", 0));
+    }
+
+    [Fact]
+    public void Shows_only_offered_snippets_that_match()
+    {
+        Assert.Equal([Snippets.Note], Shown("/no«»", 0, [Snippets.Note, Snippets.Tip]));
+    }
+
+    [Fact]
+    public void Closes_when_the_cursor_is_at_the_slash()
+    {
+        Assert.Null(Shown("«»/no", 0));
+    }
+
+    [Fact]
+    public void Closes_when_the_cursor_is_before_the_slash()
+    {
+        Assert.Null(Shown("«»ab /no", 3));
+    }
+
+    [Fact]
+    public void Closes_when_the_slash_no_longer_opens_the_picker()
+    {
+        Assert.Null(Shown("a/no«»", 1));
+    }
+
+    [Fact]
+    public void Closes_when_nothing_offered_matches()
+    {
+        Assert.Null(Shown("/zzz«»", 0));
+    }
+
+    [Fact]
+    public void Closes_when_only_a_snippet_that_is_not_offered_matches_and_shows_it_when_it_is_offered()
+    {
+        Assert.Null(Shown("/task«»", 0));
+        Assert.Equal([Snippets.TaskReference], Shown("/task«»", 0, Snippets.All));
+    }
+
+    [Fact]
+    public void Shows_the_list_for_a_slash_after_a_space_or_a_line_break()
+    {
+        Assert.Equal([Snippets.Note], Shown("a /no«»", 2));
+        Assert.Equal([Snippets.Note], Shown("a\n/no«»", 2));
+    }
+
+    [Fact]
+    public void Shows_what_is_typed_between_the_slash_and_the_cursor_only()
+    {
+        Assert.Equal([Snippets.Note], Shown("buy /no«»thing else", 4));
+    }
+
+    [Fact]
+    public void Showing_rejects_a_null_argument()
+    {
+        Assert.Throws<ArgumentNullException>(() => SnippetPicker.ShownAt(null!, 0, Snippets.All));
+        Assert.Throws<ArgumentNullException>(() => SnippetPicker.ShownAt(Marked.Field("/«»"), 0, null!));
+    }
+
     // Inserting
 
     [Fact]
@@ -108,6 +193,24 @@ public class SnippetPickerTests
         var result = SnippetPicker.Insert(Marked.Field("/«»"), 0, Snippets.DateStamp, new SnippetInput { Now = Now });
 
         Assert.Equal("2026-03-05«»", Marked.Show(result));
+    }
+
+    [Fact]
+    public void Inserting_a_link_gives_it_an_empty_label_and_the_clipboards_address()
+    {
+        var field = Marked.Field("see /li«» now");
+
+        var result = SnippetPicker.Insert(field, 4, Snippets.Link, new SnippetInput { ClipboardText = "https://example.com/a" });
+
+        Assert.Equal("see [](https://example.com/a) now", result.Text);
+    }
+
+    [Fact]
+    public void Inserting_a_link_without_a_web_address_on_the_clipboard_leaves_the_label_and_address_empty()
+    {
+        var result = SnippetPicker.Insert(Marked.Field("/li«»"), 0, Snippets.Link, new SnippetInput { ClipboardText = "just words" });
+
+        Assert.Equal("[]()", result.Text);
     }
 
     [Fact]

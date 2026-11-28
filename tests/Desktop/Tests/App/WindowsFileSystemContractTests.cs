@@ -10,7 +10,7 @@ namespace Memoria.ToDo.Desktop.App.Tests;
 [Integration]
 public sealed class WindowsFileSystemContractTests : FileSystemContract, IDisposable
 {
-    protected override IFileSystem FileSystem { get; } = new WindowsFileSystem();
+    protected override IFileSystem FileSystem { get; } = new LocalFileSystem(new WindowsDirectoryIdentity());
 
     protected override string Root { get; } = Path.Combine(Path.GetTempPath(), "windows-file-system", Guid.NewGuid().ToString("N"));
 

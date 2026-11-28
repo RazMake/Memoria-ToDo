@@ -13,14 +13,7 @@ internal static class SnippetInsertion
     public static void Apply(ITextField field, ISnippet snippet, int? replaceFrom, SnippetInput input)
     {
         var from = replaceFrom is { } offset ? field.LfOffset(offset) : (int?)null;
-        field.Run(text => snippet.Insert(from is { } start ? Without(text, start) : text, input));
+        field.Run(text => snippet.Insert(from is { } start ? text.Replacing(start, "") : text, input));
         field.FocusField();
-    }
-
-    // The text with what lies from the start to the end of the selection removed, and the cursor at the start.
-    private static TextAndSelection Without(TextAndSelection text, int start)
-    {
-        var end = text.SelectionStart + text.SelectionLength;
-        return new TextAndSelection(text.Text.Remove(start, end - start), start, 0);
     }
 }

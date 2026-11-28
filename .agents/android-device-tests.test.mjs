@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { deviceConfiguration, deviceFilter, validateResults } from './android-device-tests.mjs';
+import { deviceConfiguration, deviceFilter, main, validateResults } from './android-device-tests.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,6 +40,76 @@ describe('Android device runner configuration (unit)', () => {
   });
   test('rejects a missing test-kind definition before running the device', () => {
     assert.throws(() => deviceFilter('', []), /test kind/i);
+  });
+});
+
+// Contract: `export async function main(args, { emulatorSupport, withEmulator } = {})` rejects with the failure's message.
+// With --emulator it asks emulatorSupport first, before any file is read or process started, and does everything else inside
+// withEmulator(run, { resultsDirectory }), so the emulator is booted and stopped within the one command.
+describe('Android device tests on a local emulator (unit)', () => {
+  const project = 'tests/Android/Tests/Memoria.ToDo.Android.Tests.csproj';
+  const unavailable = { available: false, reason: 'Windows Hypervisor Platform is off; turn it on with Enable-WindowsOptionalFeature.' };
+
+  test('refuses --emulator at once, naming the feature and how to turn it on, when the machine cannot run the emulator', async () => {
+    await assert.rejects(main(['--project', project, '--emulator'], {
+      emulatorSupport: async () => unavailable,
+      withEmulator: () => assert.fail('no emulator may start'),
+    }), error => {
+      assert.match(error.message, /Windows Hypervisor Platform/);
+      assert.match(error.message, /Enable-WindowsOptionalFeature/);
+      return true;
+    });
+  });
+
+  // `environment` replaces process.env for DEVICE.
+  for (const [how, args, environment] of [
+    ['--device', ['--device', 'emulator-5556'], {}],
+    ['the DEVICE environment variable', [], { DEVICE: 'emulator-5556' }],
+  ]) {
+    test(`refuses --emulator together with ${how}, naming the conflict, before asking the emulator or building`, async () => {
+      await assert.rejects(main(['--project', project, '--emulator', ...args], {
+        environment,
+        emulatorSupport: async () => ({ available: true, reason: 'ok' }),
+        withEmulator: () => assert.fail('no emulator may start'),
+      }), /--emulator/);
+    });
+  }
+
+});
+
+// These reach the script's real check of the results folder (a `stat`), so each uses its own temporary folder.
+describe('Android device tests on a local emulator, checking real results folders (integration)', () => {
+  const project = 'tests/Android/Tests/Memoria.ToDo.Android.Tests.csproj';
+
+  test('passes the emulator wrapper the results directory it was given', async () => {
+    const sentinel = new Error('stop here');
+    const directory = mkdtempSync(join(tmpdir(), 'memoria-results-'));
+    const results = join(directory, 'device-results');
+    try {
+      let given;
+      await assert.rejects(main(['--project', project, '--emulator', '--results-directory', results], {
+        environment: {},
+        emulatorSupport: async () => ({ available: true, reason: 'ok' }),
+        withEmulator: async (run, options) => { given = { run, options }; throw sentinel; },
+      }), error => error === sentinel);
+      assert.equal(typeof given.run, 'function');
+      assert.equal(given.options.resultsDirectory, results);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test('refuses a results directory that already exists, naming it, before starting the emulator', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'memoria-results-'));
+    try {
+      await assert.rejects(main(['--project', project, '--emulator', '--results-directory', directory], {
+        environment: {},
+        emulatorSupport: async () => ({ available: true, reason: 'ok' }),
+        withEmulator: () => assert.fail('no emulator may start'),
+      }), error => error.message.includes(directory));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 
@@ -108,10 +178,11 @@ describe('Android hosted toolchain setup (integration)', () => {
       ].join('\n');
       const output = execFileSync('pwsh', ['-NoProfile', '-Command', source], {
         encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, RUNNER_TEMP: directory, GITHUB_ENV: envFile, EMULATOR_PORT: '5554' },
+        env: { ...process.env, RUNNER_TEMP: directory, GITHUB_ENV: envFile },
       });
       assert.ok(output.includes(`ANDROID_USER_HOME=${join(directory, 'memoria-android-user')}`));
-      assert.ok(output.includes('DEVICE=emulator-5554'));
+      // --emulator refuses a device named by DEVICE, so the job must not name one.
+      assert.ok(!/^DEVICE=/m.test(output));
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

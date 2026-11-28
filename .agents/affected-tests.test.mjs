@@ -162,6 +162,8 @@ describe('independent platform release selections (unit)', () => {
   const androidPlatform = src('Android', 'Platform');
   const androidConfigure = src('Android', 'Configure');
   const androidTests = 'tests/Android/Tests/Memoria.ToDo.Android.Tests.csproj';
+  const canRunEmulator = { available: true, reason: 'Windows Hypervisor Platform is on' };
+  const cannotRunEmulator = { available: false, reason: 'Windows Hypervisor Platform is off' };
   test('checks every architecture consumer when release metadata changes', () => {
     const result = planTests({
       changes: modified('.agents/release-platforms.json'),
@@ -186,7 +188,7 @@ describe('independent platform release selections (unit)', () => {
   ];
   const platformFiles = [...testFiles, moduleTests('Android', 'Configure'), moduleTests('Android', 'Platform')];
   const platformPlan = (platform, extraProjects = [], extraFiles = []) => planTests({
-    platform, changes: [], projects: [...platformProjects, ...extraProjects], testFiles: [...platformFiles, ...extraFiles],
+    platform, changes: [], projects: [...platformProjects, ...extraProjects], testFiles: [...platformFiles, ...extraFiles], emulator: canRunEmulator,
   });
 
   test('selects Android and its shipped shared modules without desktop screens', () => {
@@ -216,7 +218,7 @@ describe('independent platform release selections (unit)', () => {
   test('accepts a platform command without asking for changed files', async () => {
     const result = await run(['--platform', 'android'], {
       changes: () => assert.fail('release selection must not read working-tree changes'),
-      projects: () => platformProjects, testFiles: () => platformFiles, scriptTests: () => [],
+      projects: () => platformProjects, testFiles: () => platformFiles, scriptTests: () => [], emulatorSupport: async () => canRunEmulator,
     });
     assert.equal(result.code, 0, result.stderr);
     assert.match(result.stdout, /Memoria\.ToDo\.Android\.Configure\.Tests/);
@@ -264,7 +266,7 @@ describe('independent platform release selections (unit)', () => {
   }
   test('selects Android PC and device checks when the linked native host changes', () => {
     const result = planTests({ changes: [{ status: 'modified', path: 'tests/Android/PlatformTestHost/MainActivity.Android.cs' }],
-      projects: platformProjects, testFiles: platformFiles });
+      projects: platformProjects, testFiles: platformFiles, emulator: canRunEmulator });
     assert.ok(result.selections.some(selection => selection.kind === 'project' && selection.project.startsWith('tests/Android/')));
     assert.ok(result.commands.some(command => command.startsWith('node .agents/android-device-tests.mjs ')));
     assert.equal(result.desktopCheck, false);
@@ -278,6 +280,85 @@ describe('independent platform release selections (unit)', () => {
     const result = planTests({ platform: 'android', changes: [], projects: broken, testFiles: files });
     assert.ok(result.commands.some(command => command.startsWith('dotnet test --project tests/Android/')));
     assert.ok(!result.selections.some(selection => selection.namespace?.startsWith('Memoria.ToDo.Desktop.')));
+  });
+
+  describe('the device tests and the emulator check', () => {
+    const configureChange = modified('src/Android/Configure/Screen.cs', '.agents/release.mjs');
+    const planFor = (emulator, changes = configureChange) => planTests({ changes, projects: platformProjects, testFiles: platformFiles, emulator });
+    const deviceCommands = result => result.commands.filter(command => command.startsWith('node .agents/android-device-tests.mjs '));
+
+    test('puts the device commands last, with --emulator, when the emulator can run', () => {
+      const result = planFor(canRunEmulator);
+      const devices = deviceCommands(result);
+      assert.ok(devices.length > 0);
+      assert.deepEqual(result.commands.slice(-devices.length), devices);
+      assert.ok(devices.every(command => command.includes(' --emulator')));
+      assert.ok(devices.some(command => command.includes('--namespace "Memoria.ToDo.Android.Configure.Tests"')));
+      assert.ok(result.commands.includes(nodeCommand));
+    });
+
+    test('prints no device command when the emulator cannot run, and keeps the PC commands', () => {
+      const result = planFor(cannotRunEmulator);
+      assert.deepEqual(deviceCommands(result), []);
+      assert.ok(result.commands.some(command => command.startsWith(`dotnet test --project ${androidTests}`)));
+      assert.ok(result.commands.includes(nodeCommand));
+    });
+
+    test('names each selected device-test namespace, the Linux job after a push to main, and the reason, when the emulator cannot run', () => {
+      const text = formatPlan(planFor(cannotRunEmulator));
+      assert.ok(text.includes('Memoria.ToDo.Android.Configure.Tests'));
+      assert.match(text, /Linux job/);
+      assert.match(text, /push.*\bmain\b/);
+      assert.ok(text.includes('Windows Hypervisor Platform is off'));
+    });
+
+    test('prints no Linux-job line when the emulator can run', () => {
+      assert.doesNotMatch(formatPlan(planFor(canRunEmulator)), /Linux job/);
+    });
+
+    test('prints no Linux-job line when the emulator cannot run but no device test is selected', () => {
+      const text = formatPlan(planFor(cannotRunEmulator, modified('src/Desktop/Logs/LogView.cs')));
+      assert.doesNotMatch(text, /Linux job/);
+      assert.ok(!text.includes('Windows Hypervisor Platform is off'));
+    });
+
+    test('names the whole Android test app when every test is selected and the emulator cannot run', () => {
+      const result = planFor(cannotRunEmulator, modified('Directory.Build.props'));
+      assert.deepEqual(deviceCommands(result), []);
+      assert.match(formatPlan(result), /Android test app/i);
+      assert.match(formatPlan(result), /Linux job/);
+    });
+
+    test('puts the whole-app device command last, with --emulator, when every test is selected and the emulator can run', () => {
+      const result = planFor(canRunEmulator, modified('Directory.Build.props'));
+      assert.match(result.commands.at(-1), /^node \.agents\/android-device-tests\.mjs .* --emulator/);
+    });
+
+    test('does not ask the check when no device test is selected', async () => {
+      const result = await run([], {
+        changes: () => modified('src/Desktop/Logs/LogView.cs'), scriptTests: () => [], projects: () => platformProjects,
+        testFiles: () => platformFiles, emulatorSupport: () => assert.fail('the check must not run'),
+      });
+      assert.equal(result.code, 0, result.stderr);
+    });
+
+    test('refuses with the check\'s failure as one error line when it fails and device tests are selected', async () => {
+      const result = await run([], {
+        changes: () => configureChange, scriptTests: () => [], projects: () => platformProjects,
+        testFiles: () => platformFiles, emulatorSupport: async () => { throw new Error('feature unreadable'); },
+      });
+      assert.equal(result.code, 1);
+      assert.match(result.stderr, /feature unreadable/);
+    });
+
+    test('asks the check given to the script and prints its answer when run', async () => {
+      const ports = { changes: () => configureChange, scriptTests: () => [], projects: () => platformProjects, testFiles: () => platformFiles };
+      const on = await run([], { ...ports, emulatorSupport: async () => canRunEmulator });
+      const off = await run([], { ...ports, emulatorSupport: async () => cannotRunEmulator });
+      assert.match(on.stdout, /android-device-tests\.mjs .*--emulator/);
+      assert.doesNotMatch(off.stdout, /android-device-tests\.mjs/);
+      assert.match(off.stdout, /Linux job/);
+    });
   });
 });
 
@@ -774,6 +855,7 @@ describe('running the script (unit)', () => {
   const okPorts = (calls = []) => ({
     changes: async (base) => { calls.push(['changes', base]); return modified('src/Desktop/Logs/LogView.cs'); },
     scriptTests: async () => [],
+    emulatorSupport: async () => ({ available: true, reason: 'Windows Hypervisor Platform is on' }),
     projects: async () => { calls.push(['projects']); return projects; },
     testFiles: async () => { calls.push(['testFiles']); return testFiles; },
   });

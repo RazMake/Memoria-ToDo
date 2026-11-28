@@ -60,20 +60,14 @@ internal sealed class SnippetPicking
         }
 
         var field = _field.Current();
-        var index = _field.LfOffset(slash.Offset);
-        if (field.SelectionStart <= index || !SnippetPicker.OpensAt(field.Text, index))
+        var shown = SnippetPicker.ShownAt(field, _field.LfOffset(slash.Offset), Snippets.All);
+        if (shown is null)
         {
             Dismiss();
             return;
         }
 
-        _shown = [.. SnippetPicker.Matching(field, index)];
-        if (_shown.Count == 0)
-        {
-            Dismiss();
-            return;
-        }
-
+        _shown = shown;
         _popups.Show(_list, [.. _shown.Select(snippet => snippet.Name)]);
     }
 

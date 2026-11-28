@@ -1,8 +1,6 @@
-using System.IO;
-using Memoria.ToDo.Desktop.Platform;
 using Memoria.ToDo.Shared.Platform;
-using Serilog;
 using Memoria.ToDo.Shared.Tasks;
+using Serilog;
 
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
@@ -12,17 +10,11 @@ internal static class SaveFailures
     private const string NoRepositoryMessage =
         "There is no repository folder yet. Open Configure, choose a repository folder, then save again.";
 
-    private const string TaskGoneMessage = "This task no longer exists. Copy your changes before leaving the editor.";
-
     /// <summary>The message for a known failure, or null when <paramref name="failure"/> isn't one the editor knows.</summary>
     public static string? MessageOf(Exception failure) => failure switch
     {
         NoRepositoryFolderException => NoRepositoryMessage,
-        TaskNotFoundException => TaskGoneMessage,
-        AggregateException aggregate => SaveFailureText.Incomplete(aggregate),
-        IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or ImageTooLargeException =>
-            $"The task wasn't saved: {failure.Message}",
-        _ => null,
+        _ => TaskFailureText.SaveMessageOf(failure),
     };
 
     /// <summary>

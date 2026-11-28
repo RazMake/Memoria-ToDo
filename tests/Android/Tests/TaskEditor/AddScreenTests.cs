@@ -9,25 +9,52 @@ public sealed class AddScreen_creating_and_showing
 {
     private const string AddActivity = "memoria.todo.taskeditor.AddActivity";
 
+    private readonly AddServices _services = new();
+
+    private IAddScreen Create(bool nullTasks = false, bool nullTagColors = false, bool nullTime = false,
+        bool nullOpener = false, bool nullLogger = false) =>
+        AddScreen.Create(
+            nullTasks ? null! : _services.Tasks,
+            nullTagColors ? null! : _services.TagColors,
+            nullTime ? null! : _services.Time,
+            nullOpener ? null! : new RecordingScreenOpener(),
+            nullLogger ? null! : _services.Log.CreateLogger());
+
+    [Fact]
+    public void rejects_null_tasks()
+    {
+        Assert.Throws<ArgumentNullException>(() => Create(nullTasks: true));
+    }
+
+    [Fact]
+    public void rejects_null_tag_colors()
+    {
+        Assert.Throws<ArgumentNullException>(() => Create(nullTagColors: true));
+    }
+
+    [Fact]
+    public void rejects_a_null_time_provider()
+    {
+        Assert.Throws<ArgumentNullException>(() => Create(nullTime: true));
+    }
+
     [Fact]
     public void rejects_a_null_opener()
     {
-        var logger = new InMemoryLogSink().CreateLogger();
-
-        Assert.Throws<ArgumentNullException>(() => AddScreen.Create(null!, logger));
+        Assert.Throws<ArgumentNullException>(() => Create(nullOpener: true));
     }
 
     [Fact]
     public void rejects_a_null_logger()
     {
-        Assert.Throws<ArgumentNullException>(() => AddScreen.Create(new RecordingScreenOpener(), null!));
+        Assert.Throws<ArgumentNullException>(() => Create(nullLogger: true));
     }
 
     [Fact]
     public void opens_the_add_activity_once_per_show()
     {
         var opener = new RecordingScreenOpener();
-        var screen = AddScreen.Create(opener, new InMemoryLogSink().CreateLogger());
+        var screen = AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, opener, _services.Log.CreateLogger());
 
         screen.Show();
         Assert.Equal([AddActivity], opener.Opened);
@@ -39,10 +66,8 @@ public sealed class AddScreen_creating_and_showing
     [Fact]
     public void writes_nothing_at_information_or_above()
     {
-        var sink = new InMemoryLogSink();
+        AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger()).Show();
 
-        AddScreen.Create(new RecordingScreenOpener(), sink.CreateLogger()).Show();
-
-        sink.Events.AssertNothingAtInformationOrAbove();
+        _services.Log.Events.AssertNothingAtInformationOrAbove();
     }
 }

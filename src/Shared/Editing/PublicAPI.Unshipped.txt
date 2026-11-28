@@ -40,6 +40,7 @@ Memoria.ToDo.Shared.Editing.TextAndSelection
 Memoria.ToDo.Shared.Editing.TextAndSelection.<Clone>$() -> Memoria.ToDo.Shared.Editing.TextAndSelection!
 Memoria.ToDo.Shared.Editing.TextAndSelection.Equals(Memoria.ToDo.Shared.Editing.TextAndSelection? other) -> bool
 Memoria.ToDo.Shared.Editing.TextAndSelection.SelectionLength.get -> int
+Memoria.ToDo.Shared.Editing.TextAndSelection.Replacing(int from, string! text) -> Memoria.ToDo.Shared.Editing.TextAndSelection!
 Memoria.ToDo.Shared.Editing.TextAndSelection.SelectionStart.get -> int
 Memoria.ToDo.Shared.Editing.TextAndSelection.Text.get -> string!
 Memoria.ToDo.Shared.Editing.TextAndSelection.TextAndSelection(string! text, int selectionStart, int selectionLength) -> void
@@ -61,6 +62,7 @@ static Memoria.ToDo.Shared.Editing.Formatting.Strikethrough(Memoria.ToDo.Shared.
 static Memoria.ToDo.Shared.Editing.Lists.Enter(Memoria.ToDo.Shared.Editing.TextAndSelection! field) -> Memoria.ToDo.Shared.Editing.TextAndSelection?
 static Memoria.ToDo.Shared.Editing.Lists.Indent(Memoria.ToDo.Shared.Editing.TextAndSelection! field) -> Memoria.ToDo.Shared.Editing.TextAndSelection?
 static Memoria.ToDo.Shared.Editing.Lists.Outdent(Memoria.ToDo.Shared.Editing.TextAndSelection! field) -> Memoria.ToDo.Shared.Editing.TextAndSelection?
+static Memoria.ToDo.Shared.Editing.Lists.ToggleBullets(Memoria.ToDo.Shared.Editing.TextAndSelection! field) -> Memoria.ToDo.Shared.Editing.TextAndSelection!
 static Memoria.ToDo.Shared.Editing.MentionPicker.AtBefore(Memoria.ToDo.Shared.Editing.TextAndSelection! field) -> int?
 static Memoria.ToDo.Shared.Editing.MentionPicker.Insert(Memoria.ToDo.Shared.Editing.TextAndSelection! field, int atIndex, string! mention) -> Memoria.ToDo.Shared.Editing.TextAndSelection!
 static Memoria.ToDo.Shared.Editing.MentionPicker.OpensAt(string! text, int atIndex) -> bool
@@ -70,6 +72,7 @@ static Memoria.ToDo.Shared.Editing.SnippetInput.operator ==(Memoria.ToDo.Shared.
 static Memoria.ToDo.Shared.Editing.SnippetPicker.Insert(Memoria.ToDo.Shared.Editing.TextAndSelection! field, int slashIndex, Memoria.ToDo.Shared.Editing.ISnippet! snippet, Memoria.ToDo.Shared.Editing.SnippetInput! input) -> Memoria.ToDo.Shared.Editing.TextAndSelection!
 static Memoria.ToDo.Shared.Editing.SnippetPicker.Matching(Memoria.ToDo.Shared.Editing.TextAndSelection! field, int slashIndex) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Editing.ISnippet!>!
 static Memoria.ToDo.Shared.Editing.SnippetPicker.OpensAt(string! text, int slashIndex) -> bool
+static Memoria.ToDo.Shared.Editing.SnippetPicker.ShownAt(Memoria.ToDo.Shared.Editing.TextAndSelection! field, int slashIndex, System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Editing.ISnippet!>! offered) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Editing.ISnippet!>?
 static Memoria.ToDo.Shared.Editing.Snippets.All.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Editing.ISnippet!>!
 static Memoria.ToDo.Shared.Editing.Snippets.CodeBlock.get -> Memoria.ToDo.Shared.Editing.ISnippet!
 static Memoria.ToDo.Shared.Editing.Snippets.DateAndTimeStamp.get -> Memoria.ToDo.Shared.Editing.ISnippet!

@@ -6,6 +6,8 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+- A photo taken sideways or mirrored now shows the right way round in a task when Add or the editor has to shrink it or convert it. Before, it could show turned on its side.
+
 - Desktop update checks now find desktop releases even when newer Android prereleases fill the release list. Older desktop copies may need a manual installer upgrade.
 
 ## 1.5.0

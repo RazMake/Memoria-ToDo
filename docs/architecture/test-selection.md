@@ -28,7 +28,7 @@ The [platform workflows](android-releases.md#two-platform-test-workflows-replace
 - **Use `node .agents/affected-tests.mjs --platform desktop|android` for the shipped-code selection**, alongside the existing changed-file selection. Release roots and tool selections live in [shared metadata](../../.agents/release-platforms.json), not workflow module lists. Device selections use the [approved runner's](technology-stack.md#devicerunners-runs-the-android-test-app) isolated VSTest commands.
 - **`platform-tests.mjs` executes that plan without evaluating shell text.** It builds the Node.js client before dependent .NET tests and can run Android's PC selection with `--pc-only`; the separate Linux job runs native checks.
 - **Every script-test file has a release gate.** The shared metadata assigns them; both gates run the agent-file generator's tests. Planning fails before printing commands when a script-test file is assigned to neither gate. You approved this check on November 28, 2026.
-- **Every delivery report says what final validation ran.** Tests outside that selection run only in their platform's cloud workflow, not as prerequisites of the other platform's release.
+- **Every delivery report says what final validation ran.** Tests outside that selection run only in their platform's cloud workflow, not as prerequisites of the other platform's release. When this PC can't run the emulator, the report also lists the device tests the session left to the [Linux job](technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release): the namespaces final validation would have run, and each new device test that no run has seen fail, with the break that should fail it. You decided this, so you know what the push still has to show, and can prove a test by hand with its break when a later session has an emulator. Nothing else in the repository keeps the list.
 How a platform's selection treats the project graph. Each point is a decision to confirm:
 
 - **The selected platform's graph always validates fully.** A missing or invalid project anywhere in its release roots' closure fails the plan, naming the project.
@@ -53,8 +53,8 @@ What it prints, in this order:
 
 - **Why each module or screen is selected**: changed, the files that changed it; narrowed, the screens every changed file sits in; a dependent, the module it depends on; or a user of test code, the folder whose code it uses. A wrong selection is explained by the output alone, as [Log so problems can be traced](../../AGENTS.md#code-design) asks.
 - **Whether the desktop check is needed**: yes whenever a command runs desktop tests, so the agent runs the [desktop check](technology-stack.md#agents-check-the-desktop-before-they-start-screen-tests) first, as [Run timing](../../AGENTS.md#run-timing) asks.
-- **The commands**, one per line, each runnable from the repository root, or "No tests to run" when nothing is selected.
-- **What only the cloud checks**: changed workflows and shared actions point to the separate [desktop and Android test workflows](releasing.md#start-a-release-or-an-extra-test-run-from-github).
+- **The commands**, one per line, each runnable from the repository root, or "No tests to run" when nothing is selected. The Android test app's device commands come last, and only when this PC [can run the emulator](technology-stack.md#a-local-emulator-runs-the-device-tests-only-when-windows-hypervisor-platform-is-on); then they carry `--emulator`. You decided the script makes this choice, through the same check `--emulator` uses, so agents never judge the hardware themselves.
+- **What only the cloud checks**: changed workflows and shared actions point to the separate [desktop and Android test workflows](releasing.md#start-a-release-or-an-extra-test-run-from-github). When this PC can't run the emulator, the line also names each selected device-test namespace, or the whole Android test app when every test is selected, says the [Linux job](technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release) runs them after you push to `main`, and gives the reason, such as Windows Hypervisor Platform being off. You decided this too.
 
 Proposed, a decision to confirm: the script only prints. The agent runs each command, so the [hang bound](technology-stack.md#a-hang-dump-stops-a-test-application-that-hangs-despite-its-bounds) and the desktop check stay with the agent, as today. A `--run` option that runs them too was left out as code nobody needs yet.
 
@@ -236,6 +236,9 @@ None. No module uses the script or the analyzer rule.
   - **The release command runs the full suite on your PC**: the release again depends on your PC's desktop.
   - **No tests before tagging, with the tag's run checking them**: a failure leaves a tag to [clear](version-tags.md).
   - The other ways a release could avoid running the tests again are in [Release a version](releasing.md#ruled-out).
+- How device tests no run has seen fail are recorded, on a PC that can't run the emulator:
+  - **A file in the repository lists them until a session with an emulator proves them**: it lasts beyond the session, but it's one more file to keep in step with the tests.
+  - **You push a never-merged branch that carries the breaks, and the Linux job proves them**: a real proof, but a push by hand each time.
 
 ## Open questions
 

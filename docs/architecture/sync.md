@@ -120,8 +120,6 @@ Proposed, each a decision to confirm:
 - **Uncommitted contact files count as pending changes** when a sync fails, as tasks, images, and settings do.
 - **The composition root adds Tasks' store to the repository before Contacts' store**, so the status lists skipped task files before skipped contact files.
 
-<a id="configure-sets-up-a-device-by-cloning-the-repository"></a>
-
 ### Configure keeps the selected clone or makes a new one
 
 Proposed: a device is set up in Configure in these steps. This is a decision to confirm.

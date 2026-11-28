@@ -59,7 +59,6 @@ public static class MentionPicker
             throw new ArgumentOutOfRangeException(nameof(atIndex), "The index must be an \"@\" that opens the list, before the cursor.");
         }
 
-        var text = string.Concat(field.Text.AsSpan(0, atIndex), mention, field.Text.AsSpan(field.SelectionStart + field.SelectionLength));
-        return new TextAndSelection(text, atIndex + mention.Length, 0);
+        return field.Replacing(atIndex, mention);
     }
 }

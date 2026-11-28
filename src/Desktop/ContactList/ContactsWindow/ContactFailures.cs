@@ -18,7 +18,7 @@ internal static class ContactFailures
     {
         if (failure is NoRepositoryFolderException)
         {
-            return StoreFailures.MessageOf(failure);
+            return DesktopStoreFailures.MessageOf(failure);
         }
 
         if (failure is ArgumentException or InvalidOperationException && groups.Any(group => contacts.Groups.All(loaded => loaded.Name != group)))
@@ -26,6 +26,6 @@ internal static class ContactFailures
             return SkippedGroup;
         }
 
-        return StoreFailures.MessageOf(failure);
+        return DesktopStoreFailures.MessageOf(failure);
     }
 }

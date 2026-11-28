@@ -12,7 +12,7 @@ Proposed: Configure holds the settings in the table below, plus sync status and 
 
 | Setting | Owner | Kept | Default |
 | --- | --- | --- | --- |
-| The repository's SSH address, the device name, the phone's SSH key, and the accepted host keys | Sync | On this phone | Proposed: the device name starts as the phone's name. The rest is set up as [Sync through git](../sync.md#configure-sets-up-a-device-by-cloning-the-repository) says. |
+| The repository's SSH address, the device name, the phone's SSH key, and the accepted host keys | Sync | On this phone | Proposed: the device name starts as the phone's name. The rest is set up as [Sync through git](../sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) says. |
 | Days before a resolved task is deleted | Tasks | In the repository, shared by every device | One week, as [purpose and scope](../purpose.md#resolved-tasks-stay-for-a-week-then-are-deleted) decides |
 | Which swipe resolves a task | Configure | On this phone | Swipe right, as the [Task list](task-list.md#swipes-resolve-and-delete-and-a-long-press-moves-a-task) decides |
 
@@ -22,6 +22,7 @@ Proposed, each a decision to confirm:
 
 - The swipe direction is this phone's setting and never syncs.
 - This phone's settings, the clone, and the trusted host keys live in the app's private storage, which Android removes when the app is uninstalled. The clone has one fixed folder there, so Configure has no folder field, unlike the [desktop](../desktop/configure.md#each-setting-has-one-owner). Android lets an app give libgit2 a file path only inside its own storage; folders the user picks elsewhere come as content addresses, not paths ([storage access framework](https://developer.android.com/training/data-storage/shared/documents-files)).
+- Decided by the session, a decision to confirm: the clone's folder is `clone` and this phone's own files, such as Add's [draft](task-editor.md#back-keeps-a-draft-on-this-phone), are in `device`, both in the app's files folder ([Context.getFilesDir](https://developer.android.com/reference/android/content/Context#getFilesDir())). From [delivery step 3](README.md#delivery-backlog), the phone keeps the tasks it adds in the clone's folder before sync exists, as the [composition root](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) says. So when Configure first sets up sync, the folder may already hold tasks. The user decided that setup carries them into the clone: in [delivery step 5](README.md#delivery-backlog), Configure clones into a new folder, copies in the tasks the clone doesn't have, syncs them, and then swaps the folders, so nothing the user added before sync is lost. Step 5's design says how a first sync takes files that aren't yet committed.
 - Android's Auto Backup is off for the app. Otherwise Android copies app data to the user's cloud backup by default ([Auto Backup](https://developer.android.com/identity/data/autobackup)), which would put every task there, and restore a clone without its key.
 
 ### The key is made inside the Android Keystore and never leaves it
@@ -74,4 +75,12 @@ public static class ConfigureScreen
 
 ## Ruled out
 
-None of its own. The settings Configure shows were chosen elsewhere, with their rejected options: the sync settings in [Sync through git](../sync.md#ruled-out), the deletion delay in [purpose and scope](../purpose.md#ruled-out), and the swipes in the [Task list](task-list.md#ruled-out).
+Most of the settings Configure shows were chosen elsewhere, with their rejected options: the sync settings in [Sync through git](../sync.md#ruled-out), the deletion delay in [purpose and scope](../purpose.md#ruled-out), and the swipes in the [Task list](task-list.md#ruled-out).
+
+- What setup does with tasks the phone added before sync:
+  - **Setup refuses while the folder holds tasks**, and says so: the least work, but the phone's tasks would be stuck until a later step adds a way out.
+  - **Setup replaces them, after a warning**: simple, but it deletes what the user wrote.
+
+## Open questions
+
+None.

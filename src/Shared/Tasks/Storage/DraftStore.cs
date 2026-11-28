@@ -3,6 +3,9 @@ using Serilog;
 
 namespace Memoria.ToDo.Shared.Tasks;
 
+/// <summary>What <see cref="DraftStore.Keep"/> did with a draft.</summary>
+internal enum DraftKeep { Kept, Discarded, LeftUnreadable }
+
 /// <summary>This device's kept draft and its images, in the device folder.</summary>
 internal sealed class DraftStore(IFileSystem files, string deviceFolder, ILogger logger)
 {
@@ -29,22 +32,26 @@ internal sealed class DraftStore(IFileSystem files, string deviceFolder, ILogger
     }
 
     /// <summary>
-    /// Replaces the kept draft and returns true. A blank draft is discarded instead, returning false, and a draft with a new ID drops the old one's images.
+    /// Replaces the kept draft, returning <see cref="DraftKeep.Kept"/>. A blank draft deletes the kept one and its images instead
+    /// (<see cref="DraftKeep.Discarded"/>), unless the kept draft can't be read: then nothing on disk changes, not even the images saved
+    /// for the blank draft (<see cref="DraftKeep.LeftUnreadable"/>). A draft with a new ID drops the old one's images.
     /// </summary>
-    public bool Keep(TaskDraft draft)
+    public DraftKeep Keep(TaskDraft draft)
     {
         TaskId.ThrowIfInvalid(draft.TaskId, nameof(draft));
         if (IsBlank(draft))
         {
+            if (!IsReadable())
+                return DraftKeep.LeftUnreadable;
             Discard();
-            return false;
+            return DraftKeep.Discarded;
         }
 
         var previous = KeptId();
         files.WriteFile(DraftFile, DraftFileFormat.Write(draft));
         if (previous is not null && previous != draft.TaskId)
             files.DeleteFolder(RepositoryLayout.ImagesFolder(deviceFolder, previous));
-        return true;
+        return DraftKeep.Kept;
     }
 
     /// <summary>
@@ -73,6 +80,19 @@ internal sealed class DraftStore(IFileSystem files, string deviceFolder, ILogger
     /// <summary>Where each of the task's draft images goes in the clone: its path now, and its path there.</summary>
     public IReadOnlyList<(string From, string To)> ImageMoves(string taskId, string clone) =>
         ImageFolderMoves.Of(files, RepositoryLayout.ImagesFolder(deviceFolder, taskId), RepositoryLayout.ImagesFolder(clone, taskId));
+
+    private bool IsReadable()
+    {
+        try
+        {
+            Load();
+            return true;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+    }
 
     private string? KeptId()
     {

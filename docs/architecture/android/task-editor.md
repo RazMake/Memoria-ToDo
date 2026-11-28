@@ -25,6 +25,14 @@ The proof measured Add on a Pixel 10 Pro, from when Android started to open it. 
 
 The cold start meets its target either way. The warm start meets its target only if typing counts from when the keyboard starts to appear. The slide-in, which Android runs, takes about 300 ms by itself. Proposed, a decision to confirm: Add accepts typing once the keyboard starts to appear with the cursor in the Title, and the slide-in doesn't count.
 
+[Delivery step 3](README.md#delivery-backlog) checks the built Add against these targets, opened from the [app shortcut](shell.md#four-ways-lead-into-the-app). Decided by the session, each a decision to confirm:
+
+- **The check is by hand, on a phone, not a test.** An emulator draws its screens in software, so its times say nothing about a phone, and no workflow has a phone. You run Add 10 times cold and 5 times warm from the shortcut, on a release build, and the results join the table above, beside the proof's.
+- **Add logs at Debug how long it took to accept typing**, from when Android started the app's process for a cold start, or from when Android asked for Add for a warm one, to when the keyboard starts to appear. It counts from Add's own screen, which opens after Shell's entry screen, so for a warm start from the shortcut the hand check counts instead from Shell's Information entry "Opening the app from the app shortcut" to Add's Debug entry, by logcat's timestamps, and the entry screen's cost is in the figure. So the hand check reads its times with `adb logcat`, and a slow start can be explained from the log.
+- **A run that misses a target doesn't block the step**, since the proof measured these targets on the same screen. It's recorded, and its cause becomes a backlog item.
+
+The app loads the tasks in the clone when it starts, before Add shows, as the [composition root](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) does. Until [sync](README.md#delivery-backlog) brings the desktop's tasks, the clone holds only what the phone added, so the load costs little. Step 5 measures it again with a full clone.
+
 ### A toolbar above the keyboard runs the common commands
 
 A phone keyboard has no Ctrl key, so a toolbar sits just above the keyboard. The table lists its buttons and the [Editing](../editing.md) command each runs:
@@ -36,7 +44,7 @@ A phone keyboard has no Ctrl key, so a toolbar sits just above the keyboard. The
 | List | The bulleted-list command, which [Editing proposes](../editing.md#lists-continue-as-you-type) |
 | Color | Color, after the user picks from a list of the palette's colors |
 | Image | The image snippet, with a picture the user picks |
-| / | The [snippet picker](../editing.md#typing-a-slash-opens-the-snippet-picker), at the cursor |
+| / | Types a "/" at the cursor, which opens the [snippet list](#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter), the one picker the phone has |
 
 Proposed, each a decision to confirm:
 
@@ -44,7 +52,26 @@ Proposed, each a decision to confirm:
 - A button that doesn't work in the focused field is turned off. In the Title, that's List, Image, and "/", since Editing runs them only in the Description.
 - Images come only from Android's Photo Picker, which needs no storage permission and falls back to the system's file picker on phones without it ([Photo Picker](https://developer.android.com/training/data-storage/shared/photopicker)). A pasted image isn't inserted.
 
-Pictures are shrunk with Android's own image tools, as [Tasks](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task) decides.
+Pictures are shrunk with Android's own image tools, as [Tasks](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task) decides. The composition root supplies them, as the [platform](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) says. Decided by the session, each a decision to confirm:
+
+- **The Add screen reads the picked picture's bytes itself**, from the content address the Photo Picker returns, in Android-only code inside the Task editor. Then it hands them to Tasks, which saves the image beside the draft and gives back its Markdown, and the image snippet inserts that at the cursor. So the picker needs no port of its own: the plain class behind Add gets bytes, and its unit tests pass bytes too.
+- **The image's alt text is empty.** The desktop's [Image](../desktop/task-editor.md#every-formatting-command-and-snippet-has-a-key) passes a file's name, but a picked picture's name is a number the phone made up, such as `1000012345.jpg`.
+- **The "/" picker offers every snippet but the task reference**, until [Edit and Task View](README.md#delivery-backlog) bring a way to pick a task on the phone. The user decided step 3 adds no task picker, since adding a task in seconds rarely needs one. More generally, the picker leaves out any snippet whose input the phone can't give yet.
+- **The link snippet reads Android's clipboard when it runs**, which shows Android's own notice that the app read it, on Android 12 and later ([clipboard access](https://developer.android.com/about/versions/12/behavior-changes-all#clipboard-access-notifications)).
+
+### Typing a slash opens the snippet list, and lists continue on Enter
+
+The user decided on 2026-11-28 that step 3 brings both, as the desktop has them:
+
+- **Typing "/" in the Description, at a line start or after a space, opens a dropdown under the field** listing Editing's [matching snippets](../editing.md#typing-a-slash-opens-the-snippet-picker), without the task reference, as [above](#a-toolbar-above-the-keyboard-runs-the-common-commands). It narrows as the user types. A tap inserts the snippet in place of the "/" and the typed text. Back closes it and keeps the text, as the [mention list](#typing-an-at-sign-mentions-a-contact) does; otherwise Editing's [`ShownAt`](../editing.md#typing-a-slash-opens-the-snippet-picker) decides what it shows and when it closes, keeping the text, given the snippets the phone offers.
+- **The toolbar's "/" button types a "/" at the cursor**, which opens the same list, so the phone has one picker, not a dialog of its own.
+- **Enter in a Description list item runs Editing's [list Enter rule](../editing.md#lists-continue-as-you-type)**: the keyboard's line break continues the list, or ends it on an empty item, as on the desktop.
+
+Decided by the session, each a decision to confirm:
+
+- **Tapping the Image snippet in the list removes the "/" and the typed text, then opens the Photo Picker at that cursor**, as the Image button does.
+- **The phone has no Tab key, so it has no indent or outdent.** No backlog row adds them; a later design would add toolbar buttons if they're wanted.
+- **The toolbar's "/" button types " /", a space then the slash, when the cursor sits right after a character that isn't a space on its line**, so the list always opens, since Editing [opens it](../editing.md#typing-a-slash-opens-the-snippet-picker) only at a line start or after a space. With text selected, the button replaces the selection, as typing would.
 
 ### Tags sit as chips under the Title
 
@@ -57,11 +84,20 @@ Proposed, each a decision to confirm:
 
 The user's earlier decision followed one tag per task, with one chip at most checked. A task now has [several tags in order](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it), and the first one groups it. Proposed, a decision to confirm: several chips can be checked, and the task's tags take the order the chips were checked in, so the first chip checked groups the task. Choosing a tag in the "+" field adds it at the end. A task opened in Edit keeps its tags' order, and clearing a chip removes only that tag. Tags typed in the "+" field follow [Tasks' tag rule](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case), through `TagName.Normalize`, and once a task has 15 tags, unchecked chips and the "+" chip are turned off, as Tasks' [limit](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it) and the desktop's add pill do.
 
-Deferred: the desktop shows a task's tags as [colored pills that a drag reorders](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them), the first one larger. [Tasks](../tasks.md#each-tags-color-is-kept-in-one-synced-file) keeps each tag's color in the clone, so it reaches the phone, and [Rendering](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the 30 colors and picks a tag's default. When the Android app is built, this section decides whether the chips take each tag's color, show eight tags as the desktop's menu does, let the user pick a color, show the first tag larger, and reorder tags by a drag.
+The user decided the chips are colored, and do nothing more. Each chip takes the color its tag [shows](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes), from Rendering's `TagColors.ForTag`: its kept color, or its default, as the user decided on 2026-11-28 for both apps. Rendering's text color goes on it, so a tag looks the same on both apps and in step 4's tag filter. Unlike the desktop's [pills](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them), the phone has no color picking, no larger first chip, and no drag: the task's tags keep the order the chips were checked in. So until a later design adds it, the phone can't show which tag groups the task, or change a tag's color. [Tasks](../tasks.md#each-tags-color-is-kept-in-one-synced-file) keeps each tag's color in the clone, and [Rendering](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the 30 colors and picks a tag's default.
+
+Decided by the session, a decision to confirm: **the five chips are the five most-used tags, whether checked or not**, so a chip never moves while the user taps it. A tag chosen in the "+" field that isn't among the five shows as an extra checked chip after them, and clearing it removes it. The desktop's [menu](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them) counts eight and leaves out the task's own tags, since it lists only tags to add; the phone's chips show both.
 
 ### Back keeps a draft on this phone
 
 Proposed: drafts work as on the [desktop](../desktop/task-editor.md#closing-without-saving-keeps-a-draft-on-this-device). Back, or leaving the app, keeps Add's text as a draft, the next Add opens with it, and a Clear button in the top app bar clears it. The draft is saved in the app's private storage, outside the clone, and never syncs. This is a decision to confirm.
+
+The draft and its images live in the phone's [device folder](configure.md#each-setting-has-one-owner), which the composition root passes to Tasks as the desktop's does. Decided by the session, each a decision to confirm:
+
+- **Add keeps the draft when its screen stops**, Android's [onStop](https://developer.android.com/guide/components/activities/activity-lifecycle#onstop), which runs on Back, on Home, and when another app comes in front. Android may end a stopped app's process without warning, so a later moment could lose the text.
+- **Add keeps the focused field and both fields' cursors when Android recreates its screen**, on rotation, or when the process ended while the Photo Picker was in front, so a picked picture lands where the cursor was. The text comes back from the draft Add kept on stop.
+- **Save closes Add**: once Tasks saved the task, Add starts a new, empty draft and closes. A task saved before a notice failed counts as saved, as on the desktop, and Add closes once its [message](#failure-modes) is dismissed.
+- **A draft that can't be read** opens Add empty, with the desktop's message, and the unreadable file stays until the user types something to replace it. The user decided this rule lives in [Tasks](../tasks.md#a-draft-waits-on-this-device-until-its-saved), so both apps' Add screens follow it: keeping a blank draft never replaces a kept draft that can't be read, and Clear still deletes it. The desktop's Add drops its own copy of the rule in the same change, with its behavior unchanged.
 
 ### Edit opens the same screen for a task in Task View
 
@@ -72,6 +108,11 @@ Proposed: Back discards the change, and Task View shows an Undo bar, as Esc does
 ### The editor styles Markdown in place, with no preview
 
 As on the [desktop](../desktop/task-editor.md#the-editor-styles-markdown-in-place-with-no-preview), the fields show Markdown source styled in place, from [Rendering's styled spans](../rendering.md#titles-and-the-editor-get-styled-spans-not-html). Add has no preview and no web view, so it never waits for one. A saved new task goes to the top of the order.
+
+Decided by the session, each a decision to confirm:
+
+- **Each style takes its color and size from [Rendering's text look](../rendering.md#headings-links-code-and-italic-text-have-one-look-in-each-theme)** for the phone's light or dark theme, so a heading or a link looks as it does on the desktop. Markers are dimmed to the text look's [marker opacity](../rendering.md#titles-and-the-editor-get-styled-spans-not-html). Code shows in Android's monospace font, since the phone has no Consolas.
+- **The fields restyle after each change**, from Rendering's spans of the whole field. A task's text is short, so restyling all of it costs less than tracking what changed; Rendering's [spans](../rendering.md#titles-and-the-editor-get-styled-spans-not-html) never overlap, so the field drops its old styles and applies the new ones.
 
 ### Typing an at sign mentions a contact
 
@@ -113,10 +154,34 @@ public static class AddScreen
 }
 ```
 
+Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Create` also takes what Add saves into and shows. It replaces step 1's `Create`. The tag colors color the chips:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskEditor;
+
+public static class AddScreen
+{
+    /// Prepares Add. Its Show asks screens to open Add's activity, which adds each task to tasks and keeps
+    /// the draft there, colors the tag chips from tagColors, and dates the date stamps with time.
+    /// Throws ArgumentNullException when an argument is null.
+    public static IAddScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+The palette's names come from [Rendering](../rendering.md#six-colors-read-well-in-light-and-dark-themes), which the Task editor may use, so `Create` doesn't take them.
+
 ## Failure modes
 
-- **Saving fails, an image can't be saved, or the draft can't be read**: Add handles it as the [desktop does](../desktop/task-editor.md#failure-modes).
+- **Saving fails, an image can't be saved, or the draft can't be read**: Add handles it as the [desktop does](../desktop/task-editor.md#failure-modes), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), as the user decided on 2026-11-28. Decided by the session, a decision to confirm: Add shows the message in a line under the top app bar, which stays until the next save, Clear, or edit, rather than in a bar that disappears on its own.
+- **No repository folder is selected** (`NoRepositoryFolderException`): not a failure Add knows. The phone's clone folder is fixed and the [composition root](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) selects it at start, so no message tells the user to choose a folder, and the failure passes on as an error no module handles. The user decided this on 2026-11-28.
+- **The task is saved, but a notice or the local save report fails after it** (`NoticeFailedException`): the task counts as saved, so Add starts a new, empty draft, as a save does. The user decided on 2026-11-28 that the shared "Saved, but the app couldn't finish updating" message then shows in a dialog over Add, and Add closes when the user dismisses it, as the desktop's message box shows it after Add closes. The failure is logged once, at Error.
 - **The user leaves the Photo Picker without a picture**: nothing is inserted, with no message.
+- **The picked picture can't be read, or isn't a picture Android can decode**: nothing is inserted, and Add shows why, as for an image that can't be saved, in the [words both apps share](../tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), from Tasks' `TaskFailureText.ImageMessageOf`, as the user decided on 2026-11-28.
 
 ## Ruled out
 
@@ -125,3 +190,21 @@ The options below were considered and rejected.
 - **An expanding bottom sheet**, and **full screen with "/" only, and no toolbar**: offered, and not chosen.
 - **Mentions only shown on the phone, with no "@" list until a later design**: the user chose the full list and the chips on the phone too.
 - **Following one tag per task only when the Android app is built**, with the Deferred tag questions: fewer edits now, but this page would describe several checked chips that Tasks rejects. Superseded once Tasks took [several tags in order](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it).
+- **Copying the desktop Add's rule for an unreadable draft into the phone's Add**: the rule would have two homes, which the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) forbids.
+- **Timing Add on an emulator in a test**: an emulator draws in software, so its times say nothing about a phone, and a timing test would fail at random.
+- How the tag chips look:
+  - **The desktop's pills on the phone**, with a long press that picks one of the 30 colors, a larger first tag, and a drag that reorders: full parity, but about as much screen work as the rest of Add, for something the desktop already does.
+  - **Plain chips, with no color**: the least work, but a tag would look different on each app.
+- Where the rule for an unreadable draft lives:
+  - **A shared Add flow in Tasks**, which both apps' Add screens drive through a small port: one home for the whole flow, but a larger interface shaped by two different screens, since the desktop hides a window and can stay open after a save, while the phone closes a screen.
+- **A task picker dialog in step 3**, with a search field and the tasks it finds: every snippet would work from the start, for one more dialog that adding a task rarely needs.
+- When the phone gets the typed "/" list and list continuation:
+  - **Both deferred to a backlog row**: step 3's Add would differ from the desktop's in two common habits.
+  - **List continuation now, the typed "/" list later**: the toolbar's "/" would keep a dialog of its own, so the phone would have two pickers.
+- Where Add shows that a saved task's notices failed:
+  - **A toast after Add closes**: it disappears on its own, which this page already turned down for Add's other messages.
+  - **Add stays open on a new, empty draft, with the message in its line**: a save that counts as saved would then not close Add, unlike every other save.
+
+## Open questions
+
+None.

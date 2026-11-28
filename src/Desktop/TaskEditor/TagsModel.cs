@@ -1,4 +1,5 @@
-using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Platform;
+using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
@@ -101,7 +102,9 @@ internal sealed class TagsModel
     public bool ColorsShown => !string.IsNullOrWhiteSpace(_typedText);
 
     /// <summary>The name of the color Enter would give the typed tag, its kept color or its default, or null while the colors don't show.</summary>
-    public string? MarkedColor => ColorsShown ? TagColorOf.Of(_tagColors, TypedTag()).Name : null;
+    public string? MarkedColor => ColorsShown ? ColorOf(TypedTag()).Name : null;
+
+    private TagColor ColorOf(string tag) => TagColors.ForTag(tag, _tagColors.ColorOf(tag));
 
     /// <summary>Why the typed tag wasn't added, or empty.</summary>
     public string ColorMessage { get; private set; } = "";

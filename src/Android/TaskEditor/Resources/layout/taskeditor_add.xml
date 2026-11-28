@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/taskeditor_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
@@ -10,4 +11,100 @@
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize"
       app:title="@string/taskeditor_add_title" />
+  <TextView
+      android:id="@+id/taskeditor_message"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="16dp"
+      android:paddingVertical="8dp"
+      android:textColor="?attr/colorError"
+      android:visibility="gone" />
+  <EditText
+      android:id="@+id/taskeditor_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:hint="@string/taskeditor_title_hint"
+      android:imeOptions="actionNext"
+      android:inputType="textCapSentences"
+      android:maxLines="1"
+      android:nextFocusForward="@+id/taskeditor_description"
+      android:paddingHorizontal="16dp" />
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingHorizontal="12dp">
+    <HorizontalScrollView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:scrollbars="none">
+      <com.google.android.material.chip.ChipGroup
+          android:id="@+id/taskeditor_tag_chips"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          app:singleLine="true" />
+    </HorizontalScrollView>
+    <com.google.android.material.chip.Chip
+        android:id="@+id/taskeditor_add_tag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/taskeditor_add_tag" />
+  </LinearLayout>
+  <memoria.todo.taskeditor.SelectionEditText
+      android:id="@+id/taskeditor_description"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="top|start"
+      android:hint="@string/taskeditor_description_hint"
+      android:inputType="textMultiLine|textCapSentences"
+      android:paddingHorizontal="16dp" />
+  <HorizontalScrollView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:scrollbars="none">
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+      <Button
+          android:id="@+id/taskeditor_bold"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_bold" />
+      <Button
+          android:id="@+id/taskeditor_italic"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_italic" />
+      <Button
+          android:id="@+id/taskeditor_list"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_list" />
+      <Button
+          android:id="@+id/taskeditor_color"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_color" />
+      <Button
+          android:id="@+id/taskeditor_image"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_image" />
+      <Button
+          android:id="@+id/taskeditor_snippets"
+          style="?attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/taskeditor_snippets" />
+    </LinearLayout>
+  </HorizontalScrollView>
 </LinearLayout>

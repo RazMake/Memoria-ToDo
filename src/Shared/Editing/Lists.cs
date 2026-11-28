@@ -39,6 +39,109 @@ public static class Lists
     public static TextAndSelection? Outdent(TextAndSelection field) =>
         Reindent(field, parentMustBeShallower: true, (_, parent) => parent.Indent);
 
+    /// <summary>
+    /// Adds "- " after the indentation of each selected line, or removes the marker when every selected line has a bullet.
+    /// A numbered item swaps its number for "- ". Blank lines are left as they are unless the selection sits in one line.
+    /// </summary>
+    public static TextAndSelection ToggleBullets(TextAndSelection field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var (text, start, length) = (field.Text, field.SelectionStart, field.SelectionLength);
+        var end = start + length;
+        var single = Lines.StartOf(text, start) == Lines.StartOf(text, end);
+        // A selection that ends at the very start of a line leaves that line out.
+        var lastIndex = length > 0 && text[end - 1] == '\n' ? end - 1 : end;
+
+        var lines = new List<SelectedLine>();
+        var lineStart = Lines.StartOf(text, start);
+        while (lineStart <= lastIndex)
+        {
+            var lineEnd = Lines.EndOf(text, lineStart);
+            var line = text.AsSpan(lineStart, lineEnd - lineStart);
+            var indent = line.Length - line.TrimStart(" \t").Length;
+            var isBlank = line.IsWhiteSpace();
+            ListItem? parsed = null;
+            if (!isBlank && ListItem.TryParse(line[indent..], out var item))
+            {
+                parsed = item;
+            }
+
+            lines.Add(new SelectedLine(lineStart + indent, isBlank, parsed));
+            lineStart = lineEnd + 1;
+        }
+
+        var nonBlank = lines.Count(line => !line.IsBlank);
+        var remove = nonBlank > 0 && lines.Count(line => line.Item is { Number: < 0 }) == nonBlank;
+        var edits = new List<MarkerEdit>();
+        foreach (var line in lines)
+        {
+            var edit = remove ? RemoveEdit(line) : AddEdit(line, single);
+            if (edit is { } change)
+            {
+                edits.Add(change);
+            }
+        }
+
+        if (edits.Count == 0)
+        {
+            return field;
+        }
+
+        var result = new System.Text.StringBuilder(text.Length + 2 * edits.Count);
+        var copied = 0;
+        foreach (var edit in edits)
+        {
+            result.Append(text, copied, edit.Position - copied);
+            result.Append(edit.Inserted ? "- " : "");
+            copied = edit.Position + edit.Removed;
+        }
+
+        result.Append(text, copied, text.Length - copied);
+        var newStart = Moved(start, isStart: true);
+        var newEnd = length == 0 ? newStart : Moved(end, isStart: false);
+        return new TextAndSelection(result.ToString(), newStart, newEnd - newStart);
+
+        // Markers added where the selection starts go before it; markers taken away before a position pull it back.
+        int Moved(int position, bool isStart)
+        {
+            var moved = position;
+            foreach (var edit in edits)
+            {
+                if (edit.Position < position)
+                {
+                    moved += edit.InsertedLength - Math.Min(edit.Removed, position - edit.Position);
+                }
+                else if (isStart && edit.Position == position)
+                {
+                    moved += edit.InsertedLength;
+                }
+            }
+
+            return moved;
+        }
+    }
+
+    private static MarkerEdit? RemoveEdit(SelectedLine line) =>
+        line.Item is { } item ? new MarkerEdit(line.MarkerStart, item.MarkerLength, Inserted: false) : null;
+
+    private static MarkerEdit? AddEdit(SelectedLine line, bool single) =>
+        line.Item switch
+        {
+            { Number: < 0 } => null,
+            { } numbered => new MarkerEdit(line.MarkerStart, numbered.MarkerLength, Inserted: true),
+            null when line.IsBlank && !single => null,
+            null => new MarkerEdit(line.MarkerStart, 0, Inserted: true),
+        };
+
+    /// <summary>A selected line: where its marker is or goes (after the indentation), and the item it holds, if any.</summary>
+    private readonly record struct SelectedLine(int MarkerStart, bool IsBlank, ListItem? Item);
+
+    /// <summary>Replaces <paramref name="Removed"/> characters at <paramref name="Position"/> with a "- " marker, or with nothing.</summary>
+    private readonly record struct MarkerEdit(int Position, int Removed, bool Inserted)
+    {
+        public int InsertedLength => Inserted ? 2 : 0;
+    }
+
     private static TextAndSelection? Reindent(
         TextAndSelection field, bool parentMustBeShallower, Func<ListItem, ListItem, int> newIndent)
     {

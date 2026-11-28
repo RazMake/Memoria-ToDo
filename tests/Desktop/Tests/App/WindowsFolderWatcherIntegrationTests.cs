@@ -36,7 +36,7 @@ public sealed class WindowsFolderWatcherIntegrationTests : IDisposable
         Write(TestContactStore.PathOf(clone, TestContactStore.TeamFile), ContactFiles.Group(1000, ContactFiles.Person("1", "Ana")));
         var logs = new InMemoryLogSink();
         var repository = new SyncedRepository(logs.CreateLogger());
-        var contacts = ContactStore.Create(new WindowsFileSystem(), repository, logs.CreateLogger()).Contacts;
+        var contacts = ContactStore.Create(new LocalFileSystem(new WindowsDirectoryIdentity()), repository, logs.CreateLogger()).Contacts;
         reloads = new CloneReloads(new WindowsFolderWatcher(), repository, TimeProvider.System, logs.CreateLogger());
         repository.Select(clone);
         reloads.Watch(clone);

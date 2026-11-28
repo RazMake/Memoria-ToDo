@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using Memoria.ToDo.Shared.Platform;
 using Microsoft.Win32.SafeHandles;
 
 namespace Memoria.ToDo.Desktop.App;
@@ -11,7 +12,7 @@ namespace Memoria.ToDo.Desktop.App;
 /// Windows itself. A path that doesn't exist yet resolves through its nearest existing folder. Opens nothing for write
 /// and creates nothing.
 /// </summary>
-internal static class WindowsDirectoryIdentity
+internal sealed class WindowsDirectoryIdentity : IDirectoryIdentity
 {
     private const uint ReadAttributes = 0x80;
     private const uint ShareAll = 0x7;
@@ -24,7 +25,7 @@ internal static class WindowsDirectoryIdentity
 
     /// <summary>Whether <paramref name="directory"/> is <paramref name="ancestor"/> or lies below it, physically.</summary>
     /// <exception cref="IOException">A path can't be resolved, or an existing part of it is a file.</exception>
-    public static bool IsSameOrDescendant(string directory, string ancestor)
+    public bool IsSameOrDescendant(string directory, string ancestor)
     {
         RequireFullyQualified(directory, nameof(directory));
         RequireFullyQualified(ancestor, nameof(ancestor));

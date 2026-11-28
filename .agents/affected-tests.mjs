@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { emulatorSupport } from './android-emulator.mjs';
 import { extractPlatform, platformOf, validateScriptTests } from './release-platforms.mjs';
 
 const usage = 'usage: node .agents/affected-tests.mjs [--base <ref>] | --platform desktop|android';
@@ -22,7 +23,10 @@ const commands = {
 };
 export const androidDeviceTestScript = '.agents/android-device-tests.mjs';
 const deviceCommand = (project, namespaces = []) =>
-  `node ${androidDeviceTestScript} --project ${project}${namespaces.map(namespace => ` --namespace "${namespace}"`).join('')}`;
+  `node ${androidDeviceTestScript} --project ${project}${namespaces.map(namespace => ` --namespace "${namespace}"`).join('')} --emulator`;
+const wholeAndroidApp = 'the whole Android test app';
+// Used when the caller did not ask the emulator check, so no device command is printed.
+const emulatorNotChecked = { available: false, reason: 'the emulator check was not run' };
 // The Node.js client of the Local API (technology-stack.md): install, build, then its tests with Node.js's per-test timeout.
 const nodeClientCommands = [
   'npm ci --prefix src/Api/NodeClient',
@@ -361,14 +365,14 @@ const filtersOf = {
 };
 
 /** Decides what to run for `changes`. Touches no git and no files; throws PlanError for any problem it finds. */
-export function planTests({ changes, projects, testFiles, platform }) {
+export function planTests({ changes, projects, testFiles, platform, emulator = emulatorNotChecked }) {
   const selectedPlatform = platform === undefined ? undefined : platformOf(platform);
   const graph = readProjectGraph(projects, selectedPlatform === undefined);
   const shipped = selectedPlatform ? graph.dependenciesOf(selectedPlatform.roots) : undefined;
   const shippedParts = shipped && new Set([...shipped].filter(project => productProject.test(project)).map(project => project.split('/')[1]));
   const files = shippedParts ? testFiles.filter(file => shippedParts.has(testFileLocation.exec(file.path)?.[1])) : testFiles;
   const repo = { graph, units: readTestUnits(files, graph) };
-  if (selectedPlatform) return planPlatform(selectedPlatform, graph, repo.units, shipped);
+  if (selectedPlatform) return planPlatform(selectedPlatform, graph, repo.units, shipped, emulator);
   const found = collectSelections(changedPaths(changes), repo);
 
   const extras = [];
@@ -378,11 +382,10 @@ export function planTests({ changes, projects, testFiles, platform }) {
   if (found.everyTest.length) {
     extras.push({ command: commands.everyTest, reasons: [changedReason(found.everyTest)] });
     const deviceProject = graph.testProject('Android');
-    if (deviceProject) extras.push({ command: deviceCommand(deviceProject), reasons: [changedReason(found.everyTest)] });
-    return finish({ selections: [], extras, noTests: [], cloud: found.cloud });
+    return finish({ selections: [], extras, noTests: [], cloud: found.cloud, emulator, wholeApps: deviceProject ? [deviceProject] : [] });
   }
 
-  function planPlatform(platform, graph, units, shipped) {
+  function planPlatform(platform, graph, units, shipped, emulator) {
     const assigned = new Set([...graph.dependenciesOf(platformOf('desktop').roots, false), ...graph.dependenciesOf(platformOf('android').roots, false)]);
     const assignmentsKnown = [...assigned].every(graph.knownProject);
     const ownPart = platform.roots[0].split('/')[1];
@@ -410,7 +413,7 @@ export function planTests({ changes, projects, testFiles, platform }) {
     if (platform.name === 'desktop') {
       for (const command of nodeClientCommands) extras.push({ command, reasons: ['published Local API client'] });
     }
-    return finish({ selections, extras, noTests: [], cloud: [] });
+    return finish({ selections, extras, noTests: [], cloud: [], emulator });
   }
 
   const selected = new Map(); // test folder -> reasons
@@ -467,11 +470,15 @@ export function planTests({ changes, projects, testFiles, platform }) {
     extras,
     noTests: [...noTests].map(([module, reasons]) => ({ module, reasons: [...reasons] })).sort((a, b) => compare(a.module, b.module)),
     cloud: found.cloud,
+    emulator,
   });
 }
 
-/** Sorts the selections and writes the commands. */
-function finish({ selections, extras, noTests, cloud }) {
+/**
+ * Sorts the selections and writes the commands. The device tests of the Android test projects in `selections`, and of the
+ * `wholeApps` projects, get a command last when the emulator can run; otherwise the plan's `linuxJob` names them and why.
+ */
+function finish({ selections, extras, noTests, cloud, emulator, wholeApps = [] }) {
   selections.sort((a, b) => compare(a.project, b.project) || compare(a.namespace ?? '', b.namespace ?? ''));
   const byProject = new Map();
   for (const selection of selections) {
@@ -480,15 +487,20 @@ function finish({ selections, extras, noTests, cloud }) {
   }
   const dotnet = [...byProject].map(([project, filters]) =>
     `dotnet test --project ${project} -p:MemoriaAllTestKinds=true${project.startsWith('tests/Android/') ? ' -p:MemoriaAndroidTestTarget=pc' : ''}${filters.map((f) => ` --filter-namespace "${f}"`).join('')}`);
-  const device = [...byProject].filter(([project]) => project.startsWith('tests/Android/'))
-    .map(([project]) => deviceCommand(project, selections.filter(s => s.project === project && s.namespace).map(s => s.namespace)));
+  const devices = [...[...byProject].filter(([project]) => project.startsWith('tests/Android/'))
+    .map(([project]) => ({ project, namespaces: selections.filter(s => s.project === project && s.namespace).map(s => s.namespace) })),
+  ...wholeApps.map(project => ({ project, namespaces: [] }))];
+  const canRun = emulator.available && devices.length > 0;
   return {
     selections,
     extras,
     noTests,
     cloud: [...cloud].sort(),
     desktopCheck: selections.some((s) => s.project.startsWith(DESKTOP_TESTS_FOLDER)) || extras.some((e) => e.command === commands.everyTest),
-    commands: [...dotnet, ...device, ...extras.map((e) => e.command)],
+    commands: [...dotnet, ...extras.map((e) => e.command), ...(canRun ? devices.map(d => deviceCommand(d.project, d.namespaces)) : [])],
+    ...(!emulator.available && devices.length > 0 && {
+      linuxJob: { tests: devices.flatMap(d => (d.namespaces.length ? d.namespaces : [wholeAndroidApp])), reason: emulator.reason },
+    }),
   };
 }
 
@@ -504,6 +516,9 @@ export function formatPlan(plan) {
   lines.push(`Desktop check needed: ${plan.desktopCheck ? 'yes' : 'no'}`);
   if (plan.commands.length) lines.push('Commands:', ...plan.commands);
   else lines.push('No tests to run');
+  if (plan.linuxJob) {
+    lines.push(`Device tests left to the Linux job, which runs after you push to main (${plan.linuxJob.reason}): ${plan.linuxJob.tests.join(', ')}`);
+  }
   if (plan.cloud.length) {
     lines.push(`Only the cloud checks: ${plan.cloud.join(', ')}`, "Check Run Desktop tests and Run Android tests for the pushed commit on GitHub's Actions page. Start either workflow separately when needed.");
   }
@@ -542,7 +557,10 @@ export async function run(argv, ports) {
 export async function createPlan({ base = null, platform }, ports) {
   validateScriptTests(await ports.scriptTests());
   const changes = platform === undefined ? await ports.changes(base) : [];
-  return planTests({ changes, projects: await ports.projects(), testFiles: await ports.testFiles(), platform });
+  const request = { changes, projects: await ports.projects(), testFiles: await ports.testFiles(), platform };
+  const unchecked = planTests(request);
+  // Only a plan with device tests depends on the emulator, so only then is the check asked.
+  return unchecked.linuxJob ? planTests({ ...request, emulator: await ports.emulatorSupport() }) : unchecked;
 }
 
 // ---------- the real ports: git and the file system ----------
@@ -629,6 +647,7 @@ export function createPorts(cwd) {
   const listed = () => (files ??= [...listFiles(repositoryRoot(), 'src'), ...listFiles(repositoryRoot(), 'tests')]);
   return {
     changes: (base) => readChanges(repositoryRoot(), base),
+    emulatorSupport,
     scriptTests: () => listFiles(repositoryRoot(), '.agents')
       .map(path => /^\.agents\/([^/]+)\.test\.mjs$/.exec(path)?.[1]).filter(Boolean),
     projects: () => listed().filter((p) => p.endsWith('.csproj')).map((p) => readProject(repositoryRoot(), p)),

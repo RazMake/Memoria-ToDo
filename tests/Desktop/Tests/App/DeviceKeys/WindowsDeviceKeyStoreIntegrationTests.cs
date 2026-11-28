@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Testing;
 using Xunit;
@@ -14,7 +15,7 @@ public sealed class WindowsDeviceKeyStoreIntegrationTests : IDisposable
     [Fact]
     public void The_Windows_account_can_reopen_its_persisted_key_after_the_original_handle_closes()
     {
-        var files = new WindowsFileSystem();
+        var files = new LocalFileSystem(new WindowsDirectoryIdentity());
         IDeviceKeyStore keys = new WindowsDeviceKeyStore(files, new WindowsUserProtection(), folder);
         byte[] publicKey;
         using (var generated = keys.Generate())
@@ -38,7 +39,7 @@ public sealed class WindowsDeviceKeyStoreIntegrationTests : IDisposable
     [Fact]
     public void Deleting_removes_the_real_key_file_and_a_new_key_can_then_be_generated()
     {
-        var files = new WindowsFileSystem();
+        var files = new LocalFileSystem(new WindowsDirectoryIdentity());
         var protection = new WindowsUserProtection();
         IDeviceKeyStore keys = new WindowsDeviceKeyStore(files, protection, folder, _ => RSA.Create(1024));
         byte[] oldPublicKey;

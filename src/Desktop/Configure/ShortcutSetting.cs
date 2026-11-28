@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Platform;
 using Serilog;
 
 namespace Memoria.ToDo.Desktop.Configure;

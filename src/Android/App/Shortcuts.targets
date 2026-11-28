@@ -1,0 +1,48 @@
+<Project>
+
+  <!--
+    The app shortcut "Add task". Every app that holds Shell's entry activity imports this file, which generates the shortcut's
+    file from the app's ID and the names Shell declares for the entry screen and the Add action, so no name is copied by hand.
+    It also adds a manifest fragment that points the entry activity to the file, so Shell never names a resource only the app has.
+  -->
+  <PropertyGroup>
+    <ShellSources>$(MSBuildThisFileDirectory)..\Shell\</ShellSources>
+    <AddActionValue>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ShellSources)AddActionName.cs')), 'Value\s*=\s*"([^"]+)"').Groups[1].Value)</AddActionValue>
+    <EntryActivityValue>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ShellSources)EntryActivityName.cs')), 'Value\s*=\s*"([^"]+)"').Groups[1].Value)</EntryActivityValue>
+    <ShortcutsFile>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)shortcuts\xml\shortcuts.xml</ShortcutsFile>
+    <ShortcutsOverlayFile>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)shortcuts\AndroidManifest.shortcuts.xml</ShortcutsOverlayFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AndroidResource Include="$(ShortcutsFile)" />
+  </ItemGroup>
+
+  <Target Name="GenerateShortcuts" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(AddActionValue)' == '' Or '$(EntryActivityValue)' == ''" Text="Shell's AddActionName.cs or EntryActivityName.cs no longer declares 'Value = &quot;…&quot;'; the shortcut can't be generated." />
+    <ItemGroup>
+      <ShortcutLine Include="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;" />
+      <ShortcutLine Include="&lt;shortcuts xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;" />
+      <ShortcutLine Include="  &lt;shortcut android:shortcutId=&quot;add_task&quot; android:enabled=&quot;true&quot; android:shortcutShortLabel=&quot;@string/shell_add_task&quot;&gt;" />
+      <ShortcutLine Include="    &lt;intent android:action=&quot;$(AddActionValue)&quot; android:targetPackage=&quot;$(ApplicationId)&quot; android:targetClass=&quot;$(EntryActivityValue)&quot; /&gt;" />
+      <ShortcutLine Include="  &lt;/shortcut&gt;" />
+      <ShortcutLine Include="&lt;/shortcuts&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(ShortcutsFile)" Lines="@(ShortcutLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <!-- Hooks the file to the entry activity, in a fragment the manifest merge adds. -->
+    <ItemGroup>
+      <ShortcutOverlayLine Include="&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;" />
+      <ShortcutOverlayLine Include="  &lt;application&gt;" />
+      <ShortcutOverlayLine Include="    &lt;activity android:name=&quot;$(EntryActivityValue)&quot;&gt;" />
+      <ShortcutOverlayLine Include="      &lt;meta-data android:name=&quot;android.app.shortcuts&quot; android:resource=&quot;@xml/shortcuts&quot; /&gt;" />
+      <ShortcutOverlayLine Include="    &lt;/activity&gt;" />
+      <ShortcutOverlayLine Include="  &lt;/application&gt;" />
+      <ShortcutOverlayLine Include="&lt;/manifest&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(ShortcutsOverlayFile)" Lines="@(ShortcutOverlayLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AndroidManifestOverlay Include="$(ShortcutsOverlayFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

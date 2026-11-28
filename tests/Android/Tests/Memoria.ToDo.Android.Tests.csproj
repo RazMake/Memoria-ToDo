@@ -41,6 +41,9 @@
 
   <ItemGroup>
     <Using Include="Memoria.ToDo.Shared.Fakes" />
+    <Using Include="Memoria.ToDo.Android.Fakes" />
+    <!-- MAUI's implicit usings bring types named like ones the tests name (IFileSystem, ImageFormat, View). -->
+    <Using Remove="Microsoft.Maui.Storage;Microsoft.Maui.Graphics;Microsoft.Maui.Controls" Condition="'$(MemoriaIsAndroidDeviceTarget)' == 'true'" />
   </ItemGroup>
 
   <Target Name="GenerateDeviceLauncher" BeforeTargets="CoreCompile" Condition="'$(MemoriaIsAndroidDeviceTarget)' == 'true'">

@@ -35,6 +35,25 @@ public static class SnippetPicker
         return matches;
     }
 
+    /// <summary>
+    /// The snippets the list shows: those in <paramref name="offered"/> that match the text between the "/" and the cursor, in
+    /// offered's order. Null when the list must close: the cursor is at or before <paramref name="slashIndex"/>, <see cref="OpensAt"/>
+    /// is false there, or nothing in offered matches.
+    /// </summary>
+    public static IReadOnlyList<ISnippet>? ShownAt(TextAndSelection field, int slashIndex, IReadOnlyList<ISnippet> offered)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(offered);
+        if (field.SelectionStart <= slashIndex || !OpensAt(field.Text, slashIndex))
+        {
+            return null;
+        }
+
+        var matching = Matching(field, slashIndex);
+        var shown = offered.Where(matching.Contains).ToList();
+        return shown.Count == 0 ? null : shown;
+    }
+
     /// <summary>Inserts <paramref name="snippet"/> in place of the "/" and the text typed after it.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="slashIndex"/> is not a "/" before the cursor.</exception>
     public static TextAndSelection Insert(TextAndSelection field, int slashIndex, ISnippet snippet, SnippetInput input)
@@ -43,9 +62,7 @@ public static class SnippetPicker
         ArgumentNullException.ThrowIfNull(snippet);
         Typed(field, slashIndex);
 
-        var replaced = new TextAndSelection(
-            field.Text, slashIndex, field.SelectionStart + field.SelectionLength - slashIndex);
-        return snippet.Insert(replaced, input);
+        return snippet.Insert(field.Replacing(slashIndex, ""), input);
     }
 
     /// <summary>The text between the "/" and the cursor; throws when the index isn't a "/" before the cursor.</summary>

@@ -18,7 +18,7 @@
       "changelog": "CHANGELOG.Android.md",
       "workflow": "android-tests.yml",
       "jobs": ["android-pc-tests", "android-device-tests"],
-      "testScripts": ["version-tag", "full-run-check", "github-runs", "affected-tests", "platform-tests", "android-apk", "android-device-tests", "with-cleanup", "generate"],
+      "testScripts": ["version-tag", "full-run-check", "github-runs", "affected-tests", "platform-tests", "android-apk", "android-device-tests", "android-emulator", "with-cleanup", "generate"],
       "runtimeIdentifier": "android-arm64",
       "abi": "arm64-v8a",
       "roots": ["src/Android/App/Memoria.ToDo.Android.App.csproj"],

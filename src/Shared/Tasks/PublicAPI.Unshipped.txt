@@ -171,3 +171,23 @@ Memoria.ToDo.Shared.Tasks.TagName
 const Memoria.ToDo.Shared.Tasks.TagName.MaxPerTask = 15 -> int
 static Memoria.ToDo.Shared.Tasks.TagName.Normalize(string! text) -> string!
 Memoria.ToDo.Shared.Tasks.TaskItem.GroupTag.get -> string?
+Memoria.ToDo.Shared.Tasks.TaskFailureText
+static Memoria.ToDo.Shared.Tasks.TaskFailureText.SaveMessageOf(System.Exception! failure) -> string?
+const Memoria.ToDo.Shared.Tasks.TaskFailureText.ImageFailedPrefix = "The image wasn't added: " -> string!
+static Memoria.ToDo.Shared.Tasks.TaskFailureText.ImageMessageOf(System.Exception! failure) -> string?
+Memoria.ToDo.Shared.Tasks.DraftOpening
+static Memoria.ToDo.Shared.Tasks.DraftOpening.Open(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Serilog.ILogger! logger) -> Memoria.ToDo.Shared.Tasks.OpenedDraft
+Memoria.ToDo.Shared.Tasks.OpenedDraft
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Deconstruct(out Memoria.ToDo.Shared.Tasks.TaskDraft! Draft, out string! Message) -> void
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Draft.get -> Memoria.ToDo.Shared.Tasks.TaskDraft!
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Draft.init -> void
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Message.get -> string!
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Message.init -> void
+Memoria.ToDo.Shared.Tasks.OpenedDraft.OpenedDraft() -> void
+Memoria.ToDo.Shared.Tasks.OpenedDraft.OpenedDraft(Memoria.ToDo.Shared.Tasks.TaskDraft! Draft, string! Message) -> void
+~override Memoria.ToDo.Shared.Tasks.OpenedDraft.ToString() -> string
+static Memoria.ToDo.Shared.Tasks.OpenedDraft.operator !=(Memoria.ToDo.Shared.Tasks.OpenedDraft left, Memoria.ToDo.Shared.Tasks.OpenedDraft right) -> bool
+static Memoria.ToDo.Shared.Tasks.OpenedDraft.operator ==(Memoria.ToDo.Shared.Tasks.OpenedDraft left, Memoria.ToDo.Shared.Tasks.OpenedDraft right) -> bool
+override Memoria.ToDo.Shared.Tasks.OpenedDraft.GetHashCode() -> int
+~override Memoria.ToDo.Shared.Tasks.OpenedDraft.Equals(object obj) -> bool
+Memoria.ToDo.Shared.Tasks.OpenedDraft.Equals(Memoria.ToDo.Shared.Tasks.OpenedDraft other) -> bool

@@ -123,6 +123,36 @@ public class TagColorsTests
         Assert.Throws<ArgumentNullException>(() => TagColors.DefaultFor(null!));
     }
 
+    [Fact]
+    public void Gives_a_tag_the_color_named_by_its_kept_name()
+    {
+        var color = TagColors.ForTag("Home", "red-1");
+
+        Assert.Equal("red-1", color.Name);
+        Assert.NotEqual(TagColors.DefaultFor("Home"), color);
+    }
+
+    [Fact]
+    public void Gives_a_tag_with_no_kept_name_its_default_color()
+    {
+        Assert.Equal(TagColors.DefaultFor("Shopping"), TagColors.ForTag("Shopping", null));
+    }
+
+    [Theory]
+    [InlineData("Red-1")]
+    [InlineData("red-4")]
+    [InlineData("")]
+    public void Gives_a_tag_whose_kept_name_is_not_one_of_the_thirty_its_default_color(string keptName)
+    {
+        Assert.Equal(TagColors.DefaultFor("Shopping"), TagColors.ForTag("Shopping", keptName));
+    }
+
+    [Fact]
+    public void Rejects_a_null_tag_when_asked_for_its_color()
+    {
+        Assert.Throws<ArgumentNullException>(() => TagColors.ForTag(null!, "red-1"));
+    }
+
     private static void AssertDistinct(Func<TagColor, string> value)
     {
         var colors = TagColors.All;

@@ -1,2 +1,2 @@
 Memoria.ToDo.Android.Shell.AppEntry
-static Memoria.ToDo.Android.Shell.AppEntry.Connect(Memoria.ToDo.Android.TaskList.ITaskViewScreen! taskView, Serilog.ILogger! logger) -> void
+static Memoria.ToDo.Android.Shell.AppEntry.Connect(Memoria.ToDo.Android.TaskList.ITaskViewScreen! taskView, Memoria.ToDo.Android.TaskEditor.IAddScreen! add, Serilog.ILogger! logger) -> void

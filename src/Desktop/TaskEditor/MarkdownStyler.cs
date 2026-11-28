@@ -13,8 +13,6 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 /// </summary>
 internal sealed class MarkdownStyler : DocumentColorizingTransformer
 {
-    private const double MarkerOpacity = 0.5;
-
     private static readonly FontFamily CodeFont = new(TextLooks.CodeFont);
 
     // The code background of the light look, then of the dark one.
@@ -121,7 +119,7 @@ internal sealed class MarkdownStyler : DocumentColorizingTransformer
         if (!_dimmed.TryGetValue(brush, out var dimmed))
         {
             dimmed = brush.Clone();
-            dimmed.Opacity = brush.Opacity * MarkerOpacity;
+            dimmed.Opacity = brush.Opacity * TextLooks.MarkerOpacity;
             dimmed.Freeze();
             _dimmed.Add(brush, dimmed);
         }

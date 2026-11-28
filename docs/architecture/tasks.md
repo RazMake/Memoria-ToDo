@@ -234,6 +234,19 @@ Each of these rules also holds:
 
 Each app's image tools only read an image's format and size, scale it, and save it as PNG, or as JPEG at a given quality, through an interface Tasks publishes. Tasks runs the steps above, so both apps shrink images the same way.
 
+The user decided on 2026-11-28 that **an image saved by the tools shows as the original did**: when they scale or re-save an image, they apply its EXIF orientation, mirrored ones included, since a re-saved file keeps no orientation tag. A PNG or JPEG of at most 1 MB is still saved unchanged, its EXIF kept. Neither app adds a dependency: Android's tools read the orientation with the framework's [ExifInterface](https://developer.android.com/reference/android/media/ExifInterface), as the [Android adapter](android/platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) notes, and the desktop's with WPF's [image metadata](https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.imaging.bitmapmetadata). So any view that draws a kept JPEG itself must honor its EXIF orientation too, as the desktop's web view does; a later step that draws images on the phone follows this.
+
+The user decided on 2026-11-28 that **an orientation the tools can't read leaves the image as stored, with a Warning**:
+
+| The image's orientation | What the tools do | Logged |
+| --- | --- | --- |
+| Missing, or the format carries none, such as PNG | Use the image as stored | Nothing |
+| There, but can't be read | Use the image as stored, upright, as most viewers show broken EXIF | A Warning that the orientation couldn't be read, with why |
+
+Either way the image is still added, and Add shows no message. Each app's image tools are an adapter in its composition root, so the composition root passes them its `App` logger, the component [Logging](logging.md#every-module-logs-through-serilogs-logger) gives the composition root and its adapters. They log at Debug the orientation they applied, so a photo that comes out turned can be explained from the log.
+
+How often the second row happens depends on each platform's reader. WPF's reports a damaged or out-of-range orientation as missing, as twenty damaged JPEGs showed while step 3 was built, and a GIF's codec has no orientation at all, so the desktop always takes the first row. Android's `ExifInterface` logs and skips a file it can't parse, and throws only when reading the stream fails, so most damaged orientations take the first row there too. The tools don't read the raw EXIF to tell the two apart: either way the photo shows as most viewers show it.
+
 Proposed, each a decision to confirm:
 
 - 1 MB is 1,048,576 bytes. A PNG or JPEG file of at most 1 MB is saved unchanged. An image in any other format is first saved as PNG at its own size, and goes through the steps when that's over 1 MB.
@@ -250,10 +263,10 @@ Each device keeps at most one draft of a new task, and Tasks owns all of it, so 
 Proposed, each a decision to confirm:
 
 - The draft file is `draft.json`, and its images sit in `images/<task-id>/` beside it, as they will in the clone.
-- A draft with no title, description, or tags, apart from spaces, is no draft: keeping it deletes the kept draft and its images.
+- A draft with no title, description, or tags, apart from spaces, is no draft: keeping it deletes the kept draft and its images, unless the kept draft can't be read, as below.
 - Keeping a draft replaces the kept one, and deletes images kept for another task ID.
 - Adding the task deletes the draft last, so a failed save keeps it.
-- A kept draft that can't be read stays as it is until the next keep or discard. Loading it fails with `InvalidDataException`, whether the file was corrupt or couldn't be read from disk, with the cause kept as the inner exception.
+- A kept draft that can't be read stays as it is until a draft that isn't blank is kept, or the draft is discarded. So an Add screen opened and closed by mistake doesn't destroy it. Such a blank keep changes nothing on disk, not even images saved for the blank draft, and logs at Information that it left the unreadable draft. The user decided this rule lives here, so both apps' Add screens follow it. Loading it fails with `InvalidDataException`, whether the file was corrupt or couldn't be read from disk, with the cause kept as the inner exception.
 - A kept draft whose task ID is already a task was saved just before the app stopped, so Tasks deletes it instead of loading it.
 
 ### Tags are lowercase with hyphens, and search ignores case
@@ -453,7 +466,7 @@ public interface ITasks
     /// The kept draft, or null when there's none. Throws InvalidDataException when it can't be read.
     TaskDraft? LoadDraft();
 
-    /// Replaces the kept draft with this one.
+    /// Replaces the kept draft with this one. A blank draft deletes the kept one, unless it can't be read.
     void KeepDraft(TaskDraft draft);
 
     /// Deletes the kept draft and its images.
@@ -542,16 +555,19 @@ public sealed class ImageTooLargeException : InvalidOperationException { }
 /// The task isn't in All, for example because it was deleted.
 public sealed class TaskNotFoundException : InvalidOperationException { }
 
-/// Each app's image tools. Tasks runs the shrinking steps through it.
+/// Each app's image tools. Tasks runs the shrinking steps through it. Every size is as the image shows,
+/// with its EXIF orientation applied, and every saved image is turned or mirrored so it shows as the original did.
+/// An image with no orientation, or in a format without one, is as stored. One whose orientation is there but
+/// can't be read is as stored too, and the encoder logs a Warning saying so, and why; nothing throws for it.
 public interface IImageEncoder
 {
-    /// The image's format and size. Throws InvalidDataException when it isn't an image.
+    /// The image's format, and its width and height as it shows. Throws InvalidDataException when it isn't an image.
     ImageInfo Read(byte[] image);
 
-    /// The image as PNG, scaled so its longest side is at most longestSide pixels.
+    /// The image as PNG, as it shows, scaled so its longest side is at most longestSide pixels.
     byte[] SavePng(byte[] image, int longestSide);
 
-    /// The image as JPEG at quality 1–100, scaled so its longest side is at most longestSide pixels.
+    /// The image as JPEG at quality 1–100, as it shows, scaled so its longest side is at most longestSide pixels.
     byte[] SaveJpeg(byte[] image, int longestSide, int quality);
 }
 
@@ -859,6 +875,49 @@ public interface ITaskStore : ITasks
 
 The check and a later call each take the lock on their own, so a sync that skips a file between them makes the later call fail as its own contract says, or a read answer from defaults. Proposed: this is an accepted risk, a decision to confirm.
 
+### Both apps' Add show the same words for a failed save and an unreadable draft
+
+The phone's Add [handles failures as the desktop does](android/task-editor.md#failure-modes), so the user decided on 2026-11-28 that the words for a failed task save, and opening Add when the [kept draft can't be read](#a-draft-waits-on-this-device-until-its-saved), move here from the desktop's Task editor, with no change in the desktop's behavior. They sit beside the shared platform's [store failures](modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way), which run the save and word the failures any store throws. Like those, they give no words for a missing repository folder; only the desktop, where the user chooses the folder, adds its own.
+
+The user decided these declarations:
+
+```csharp
+namespace Memoria.ToDo.Shared.Tasks;
+
+/// The words an editor shows when saving a task, or adding an image to it, fails.
+public static class TaskFailureText
+{
+    /// "This task no longer exists. Copy your changes before leaving the editor." for TaskNotFoundException;
+    /// StoreFailures.Incomplete's words for AggregateException; "The task wasn't saved: " followed by the
+    /// failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
+    /// ArgumentException, and ImageTooLargeException; null for any other failure, NoRepositoryFolderException included.
+    public static string? SaveMessageOf(Exception failure);
+
+    /// "The image wasn't added: ", the start of every message ImageMessageOf gives, for a caller that words an
+    /// image failure only its own app throws, such as the desktop clipboard's.
+    public const string ImageFailedPrefix = "The image wasn't added: ";
+
+    /// The words an editor shows when an image couldn't be added: "The image wasn't added: it can't be shrunk
+    /// to 1 MB." for ImageTooLargeException; "The image wasn't added: " followed by the failure's own message for
+    /// IOException, UnauthorizedAccessException, and InvalidDataException; null for any other failure.
+    public static string? ImageMessageOf(Exception failure);
+}
+
+/// The draft Add opens with, and the message to show, "" when there's none.
+public readonly record struct OpenedDraft(TaskDraft Draft, string Message);
+
+/// Opening Add's draft.
+public static class DraftOpening
+{
+    /// The kept draft, or a new one from StartDraft when there's none. When the kept draft can't be read
+    /// (InvalidDataException), logs the failure at Error and returns a new draft with "The kept draft couldn't
+    /// be loaded, so Add opened empty." Throws ArgumentNullException for a null argument.
+    public static OpenedDraft Open(ITasks tasks, Serilog.ILogger logger);
+}
+```
+
+The user decided on 2026-11-28 that the words for an image that couldn't be added live here too, in `ImageMessageOf`, so the phone's Add and the desktop's editor say the same. Each runs the image's save through the shared [`StoreFailures.Run`](modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way), which logs the failure at Error. `ImageMessageOf` gives no words for an `ArgumentException`: `SaveImage` throws it only for a task ID that isn't valid, the caller's mistake, so it passes on. The desktop words only its clipboard's own failure, before `ImageMessageOf`, with the shared `ImageFailedPrefix`, as its [Task editor](desktop/task-editor.md#failure-modes) says. Decided by the session, a decision to confirm: the prefix is a public constant, rather than the desktop wrapping the clipboard's failure in an `IOException` only to have it worded, which would make an exception that nothing throws.
+
 ## Failure modes
 
 - **No clone folder is set**: adding a task fails before any file is written, and the screen that asked keeps the text and points to where the folder is set.
@@ -867,8 +926,9 @@ The check and a later call each take the lock on their own, so a sync that skips
 - **A task file can't be written**, such as on a full disk: the screen that asked shows the error and keeps the user's text, and the draft stays.
 - **A direct update names a task that changed since the caller read it**: it throws `StaleTaskException` and writes nothing, as [direct task changes](#direct-task-changes-are-a-capability-of-their-own) say.
 - **An image can't be read, or can't be shrunk to 1 MB**: nothing is saved, and the editor, the local API, or the assistant's tool says why.
+- **An image's orientation is there but can't be read**: the image is saved as stored, and the image tools log a Warning, as [images](#images-are-at-most-1-mb-and-live-beside-their-task) say. The user sees no message.
 - **A direct image's task can't be saved**: Tasks deletes the image it wrote, so nothing changes, and the caller gets the save's error, as [direct task changes](#direct-task-changes-are-a-capability-of-their-own) say.
-- **The kept draft can't be read**: loading it fails with `InvalidDataException` (a read failure keeps its cause inside), and the file stays as it is until the next keep or discard. The Add window then opens empty and says so.
+- **The kept draft can't be read**: loading it fails with `InvalidDataException` (a read failure keeps its cause inside), and the file stays as it is until a draft that isn't blank is kept, or the draft is discarded. Each app's Add then opens empty and says so.
 - **Adding a task fails after its file is written**, while moving images or deleting the draft: Tasks undoes what it did, moving the images back and deleting the new task file, and rethrows the original error, so the draft stays whole, nothing is left in the repository, and a retry works. The draft's images folder is deleted before its file, so a failed draft delete is undone the same way. If the undo itself fails, Tasks throws an `AggregateException` with both errors. Adding never overwrites: if the task file's path is already occupied, even by a file that was skipped on load, it throws `ArgumentException`.
 - **The top task's rank isn't a valid key**: adding fails with `InvalidDataException` rather than guess an order.
 - **Saving an edit fails while moving its images or writing the task file**: Tasks moves every image it moved back to the edit's folder and rethrows the original error, so the task file and the task's images folder are as they were, no notice is raised, and no local save is reported. A retry works, and discarding the edit deletes every one of its images. If moving one back fails too, that image stays in the task's folder, and Tasks throws an `AggregateException` with the original error first, then each failure of the undo, in the order they happened.
@@ -910,6 +970,13 @@ The options below were considered and rejected, grouped by decision.
 - Image format:
   - **Always JPEG**: screenshot text blurs, and transparency is lost.
   - **WebP everywhere**: WPF has no WebP encoder ([BitmapEncoder](https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.imaging.bitmapencoder)), so Windows would need a new imaging library such as SkiaSharp.
+- A photo's EXIF orientation when it's shrunk:
+  - **Applied on Android now, and on the desktop in a backlog row**: the same photo would show turned when one app shrank it and upright when the other did.
+  - **Not applied, with the limitation recorded**: a photo over 1 MB would show turned or mirrored once saved.
+- What the image tools do when an orientation is there but can't be read:
+  - **Treat it as upright without logging**: a photo that comes out turned couldn't be explained from the log.
+  - **Refuse the image, with "The image wasn't added"**: most viewers show such a photo as stored, so the user would lose a photo they can see.
+  - **Read the raw EXIF too, to tell a damaged orientation from a missing one**: more code for each platform, for a photo that shows the same either way.
 - Where tasks live before the first clone:
   - **A local folder until Sync is set up**: the tasks would have to move into the clone later.
   - **Add turned off until a folder is set**: Add would depend on Configure's state, through Shell.
@@ -985,6 +1052,13 @@ The options below were considered and rejected, grouped by decision.
 - What a failed save of an edit undoes:
   - **Nothing, as before**: a retry worked, but discarding the edit afterwards left its moved images in the task's folder with no link, where they sync and git keeps them for good.
   - **Write the file first, then move the images, undoing by writing the old file back**: the undo takes a second write on the disk that just failed, and when it fails, the saved description links to images that aren't there.
+- How both apps' Add open an unreadable draft:
+  - **Share only the message, and let each app catch, log, and start a new draft**: the rule would have two homes, which the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) forbids.
+  - **A new `ITasks` member that opens the draft**: it would grow the task operations for one screen's step.
+- Where both apps' words for an image that couldn't be added live:
+  - **The shared platform's `StoreFailures`**: the platform can't name `ImageTooLargeException`.
+  - **Inside `SaveMessageOf`**: it already words the same failures as "The task wasn't saved: ", so one method would need two sets of words.
+  - **Each app keeps its own rule, sharing only the words**: which failures get words would still have two homes.
 
 ## Open questions
 

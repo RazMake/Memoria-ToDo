@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Memoria.ToDo.Desktop.FormattedView;
 using Memoria.ToDo.Shared.Fakes;
+using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -64,7 +65,7 @@ internal sealed class DescriptionWebViewHarness : IDisposable
         Directory.CreateDirectory(CloneFolder);
         Directory.CreateDirectory(EditImagesFolder);
 
-        var files = new WindowsFileSystem();
+        var files = new LocalFileSystem(new WindowsDirectoryIdentity());
         var rules = TestTaskStore.Create(files, new FakeImageEncoder(), new FakeTimeProvider(), Path.Combine(_root, "device")).Synchronization.Files;
         WebView = new WpfDescriptionWebView(CloneFolder, EditImagesFolder, BrowserDataFolder, files, rules, dragPause ?? new DispatcherDragPause(), measure ?? new DevToolsImageMeasure(), Log.CreateLogger());
         Port = WebView;

@@ -1,20 +1,16 @@
-using System.IO;
-using Memoria.ToDo.Shared.Platform;
 using Serilog;
 
-namespace Memoria.ToDo.Desktop.Platform;
+namespace Memoria.ToDo.Shared.Platform;
 
-/// <summary>The messages for failures any store call can throw, and a way to run a call that reports them.</summary>
+/// <summary>The words for failures any store call can throw, and a way to run a call that reports them.</summary>
 public static class StoreFailures
 {
     /// <summary>
-    /// "There is no repository folder yet. Open Configure and choose one." for NoRepositoryFolderException;
-    /// the failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
-    /// and ArgumentException; null for any other failure.
+    /// The failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
+    /// and ArgumentException; null for any other failure, <see cref="NoRepositoryFolderException"/> included.
     /// </summary>
     public static string? MessageOf(Exception failure) => failure switch
     {
-        NoRepositoryFolderException => "There is no repository folder yet. Open Configure and choose one.",
         IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException => failure.Message,
         _ => null,
     };
@@ -28,6 +24,18 @@ public static class StoreFailures
     {
         ArgumentNullException.ThrowIfNull(failure);
         return "Saved, but the app couldn't finish updating: " + failure.InnerExceptions[0].Message;
+    }
+
+    /// <summary>
+    /// "The change may be only partly saved: " followed by the message of the first failure inside
+    /// <paramref name="failure"/>, or by its own message when it holds none.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="failure"/> is null.</exception>
+    public static string Incomplete(AggregateException failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        var first = failure.InnerExceptions.Count > 0 ? failure.InnerExceptions[0] : failure;
+        return $"The change may be only partly saved: {first.Message}";
     }
 
     /// <summary>

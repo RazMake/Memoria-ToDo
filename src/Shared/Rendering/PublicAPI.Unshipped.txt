@@ -85,6 +85,7 @@ static Memoria.ToDo.Shared.Rendering.TagColor.operator !=(Memoria.ToDo.Shared.Re
 static Memoria.ToDo.Shared.Rendering.TagColor.operator ==(Memoria.ToDo.Shared.Rendering.TagColor? left, Memoria.ToDo.Shared.Rendering.TagColor? right) -> bool
 static Memoria.ToDo.Shared.Rendering.TagColors.All.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.TagColor!>!
 static Memoria.ToDo.Shared.Rendering.TagColors.DefaultFor(string! tag) -> Memoria.ToDo.Shared.Rendering.TagColor!
+static Memoria.ToDo.Shared.Rendering.TagColors.ForTag(string! tag, string? keptName) -> Memoria.ToDo.Shared.Rendering.TagColor!
 static Memoria.ToDo.Shared.Rendering.TagColors.Find(string! name) -> Memoria.ToDo.Shared.Rendering.TagColor?
 static Memoria.ToDo.Shared.Rendering.TagFill.operator !=(Memoria.ToDo.Shared.Rendering.TagFill? left, Memoria.ToDo.Shared.Rendering.TagFill? right) -> bool
 static Memoria.ToDo.Shared.Rendering.TagFill.operator ==(Memoria.ToDo.Shared.Rendering.TagFill? left, Memoria.ToDo.Shared.Rendering.TagFill? right) -> bool
@@ -109,6 +110,7 @@ static Memoria.ToDo.Shared.Rendering.TextLooks.MentionPaddingSides.get -> double
 static Memoria.ToDo.Shared.Rendering.TextLooks.MentionPaddingTop.get -> double
 static Memoria.ToDo.Shared.Rendering.TextLooks.MentionPaddingBottom.get -> double
 static Memoria.ToDo.Shared.Rendering.TextLooks.MentionCornerRadius.get -> double
+static Memoria.ToDo.Shared.Rendering.TextLooks.MarkerOpacity.get -> double
 static Memoria.ToDo.Shared.Rendering.TextLooks.Dark.get -> Memoria.ToDo.Shared.Rendering.TextLook!
 static Memoria.ToDo.Shared.Rendering.TextLooks.HeadingScale(int level) -> double
 static Memoria.ToDo.Shared.Rendering.TextLooks.Light.get -> Memoria.ToDo.Shared.Rendering.TextLook!

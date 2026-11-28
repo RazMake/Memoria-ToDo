@@ -332,6 +332,70 @@ public sealed class DraftTests
         Assert.Equal("Fresh", f.Tasks.LoadDraft()!.Title);
     }
 
+    [Theory]
+    [InlineData("", "", new string[0])]
+    [InlineData("   ", "\t ", new string[0])]
+    [InlineData("", " \n  \n", new string[] { " " })]
+    public void Leaves_a_kept_draft_that_cannot_be_read_when_a_blank_draft_is_kept(string title, string description, string[] tags)
+    {
+        f.WriteText(f.DraftFile, "{ this is not json");
+
+        f.Tasks.KeepDraft(f.Draft(title, description) with { Tags = tags });
+
+        Assert.Equal("{ this is not json", f.ReadText(f.DraftFile));
+        Assert.Throws<InvalidDataException>(() => f.Tasks.LoadDraft());
+    }
+
+    [Fact]
+    public void Leaves_the_images_saved_this_run_when_a_blank_draft_is_kept_over_a_draft_that_cannot_be_read()
+    {
+        var blank = f.Draft("", "");
+        f.Tasks.SaveImage(blank.TaskId, SomePng(), "pic");
+        f.WriteText(f.DraftFile, "{ this is not json");
+
+        f.Tasks.KeepDraft(blank);
+
+        Assert.Single(f.Files.ListFiles(f.DraftImages(blank.TaskId)));
+        Assert.Equal("{ this is not json", f.ReadText(f.DraftFile));
+    }
+
+    [Fact]
+    public void Leaves_a_kept_draft_that_cannot_be_read_from_the_disk_when_a_blank_draft_is_kept()
+    {
+        f.Tasks.KeepDraft(f.Draft("Unreachable"));
+        f.Files.FailReadsUnder(f.Device);
+
+        f.Tasks.KeepDraft(f.Draft("", ""));
+
+        f.Files.StopFailing();
+        Assert.Equal("Unreachable", f.Tasks.LoadDraft()!.Title);
+    }
+
+    [Fact]
+    public void Leaves_a_draft_that_cannot_be_read_through_every_blank_draft_kept_and_replaces_it_when_one_that_is_not_blank_is_kept()
+    {
+        f.WriteText(f.DraftFile, "{ this is not json");
+
+        f.Tasks.KeepDraft(f.Draft("", ""));
+        f.Tasks.KeepDraft(f.Draft(" ", ""));
+        Assert.Equal("{ this is not json", f.ReadText(f.DraftFile));
+
+        f.Tasks.KeepDraft(f.Draft("Fresh"));
+        Assert.Equal("Fresh", f.Tasks.LoadDraft()!.Title);
+    }
+
+    [Fact]
+    public void Deletes_a_draft_that_cannot_be_read_when_it_is_discarded_after_a_blank_draft_was_kept()
+    {
+        f.WriteText(f.DraftFile, "{ this is not json");
+        f.Tasks.KeepDraft(f.Draft("", ""));
+
+        f.Tasks.DiscardDraft();
+
+        Assert.False(f.Files.FileExists(f.DraftFile));
+        Assert.Null(f.Tasks.LoadDraft());
+    }
+
     [Fact]
     public void Deletes_a_draft_that_cannot_be_read_when_it_is_discarded()
     {

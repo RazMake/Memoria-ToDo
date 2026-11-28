@@ -1,4 +1,5 @@
 using Memoria.ToDo.Android.Platform;
+using Memoria.ToDo.Shared.Tasks;
 
 namespace Memoria.ToDo.Android.TaskEditor;
 
@@ -6,13 +7,18 @@ namespace Memoria.ToDo.Android.TaskEditor;
 public static class AddScreen
 {
     /// <summary>
-    /// Prepares Add. Its <see cref="IAddScreen.Show"/> asks <paramref name="screens"/> to open Add's activity.
-    /// Throws <see cref="ArgumentNullException"/> when an argument is null.
+    /// Prepares Add: its activity edits a task draft through <paramref name="tasks"/>, colors tags with
+    /// <paramref name="tagColors"/>, and stamps dates with <paramref name="time"/>. Its <see cref="IAddScreen.Show"/> asks
+    /// <paramref name="screens"/> to open Add's activity. Throws <see cref="ArgumentNullException"/> when an argument is null.
     /// </summary>
-    public static IAddScreen Create(IScreenOpener screens, Serilog.ILogger logger)
+    public static IAddScreen Create(ITasks tasks, ITagColors tagColors, TimeProvider time, IScreenOpener screens, Serilog.ILogger logger)
     {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(tagColors);
+        ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(screens);
         ArgumentNullException.ThrowIfNull(logger);
+        AddActivityServices.Current.Set(new AddDependencies(tasks, tagColors, time, logger));
         return new OpeningAddScreen(screens);
     }
 }

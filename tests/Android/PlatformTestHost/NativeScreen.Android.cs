@@ -18,6 +18,7 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
     where TActivity : NativeActivity
 {
     private readonly TaskCompletionSource<TActivity> _resumed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _destroyed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly NativeApplication _application = Assert.IsAssignableFrom<NativeApplication>(NativeApplication.Context);
     private TActivity? _activity;
 
@@ -51,6 +52,13 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
         check(activity);
     });
 
+    /// <summary>Closes the screen as Back does, and returns once Android destroyed it, after it stopped.</summary>
+    public async Task FinishAsync()
+    {
+        await MainThread.InvokeOnMainThreadAsync(() => (_activity ?? throw new InvalidOperationException("The native screen has not opened.")).Finish());
+        await _destroyed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
     public async ValueTask DisposeAsync()
     {
         await MainThread.InvokeOnMainThreadAsync(() =>
@@ -63,7 +71,7 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
 
     public void OnActivityCreated(NativeActivity activity, Bundle? savedInstanceState) { if (activity is TActivity screen) _activity = screen; }
     public void OnActivityResumed(NativeActivity activity) { if (activity is TActivity screen) _resumed.TrySetResult(screen); }
-    public void OnActivityDestroyed(NativeActivity activity) { }
+    public void OnActivityDestroyed(NativeActivity activity) { if (activity is TActivity) _destroyed.TrySetResult(); }
     public void OnActivityPaused(NativeActivity activity) { }
     public void OnActivitySaveInstanceState(NativeActivity activity, Bundle outState) { }
     public void OnActivityStarted(NativeActivity activity) { }

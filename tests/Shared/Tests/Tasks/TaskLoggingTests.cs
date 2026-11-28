@@ -113,6 +113,17 @@ public sealed class TaskLoggingTests
     }
 
     [Fact]
+    public void Logs_at_information_a_blank_draft_kept_over_a_draft_that_cannot_be_read()
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        f.WriteText(f.DraftFile, "{ this is not json");
+
+        var entries = During(() => f.Tasks.KeepDraft(f.Draft("", "")));
+
+        Assert.Contains(entries, e => e.Level == LogEventLevel.Information);
+    }
+
+    [Fact]
     public void Logs_discarding_a_draft()
     {
         f.Tasks.UseRepositoryFolder(f.Clone);

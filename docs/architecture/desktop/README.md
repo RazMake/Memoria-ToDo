@@ -913,7 +913,7 @@ The Task list decided the look of Task View's message line, and the [Contact lis
 - **The Task editor's line under its fields keeps its own look for now**, a fixed red that doesn't follow the theme. Moving it onto the platform's line is a later change users would notice.
 - **They're platform classes, not interfaces**, as the other parts are, and their tests are unit tests, with one UX test of the line's look.
 
-These declarations, built in step 15's slice (e) in [`MessageLine.cs`](../../../src/Desktop/Platform/MessageLine.cs) and [`StoreFailures.cs`](../../../src/Desktop/Platform/StoreFailures.cs):
+These declarations, built in step 15's slice (e) in [`MessageLine.cs`](../../../src/Desktop/Platform/MessageLine.cs) and `StoreFailures.cs`, which becomes `DesktopStoreFailures.cs` as decided below:
 
 ```csharp
 namespace Memoria.ToDo.Desktop.Platform;
@@ -928,30 +928,20 @@ public sealed class MessageLine : System.Windows.Controls.TextBlock
     public void Show(string? text);
 }
 
-/// The messages for failures any store call can throw, and a way to run a call that reports them.
-public static class StoreFailures
+/// The desktop's words for failures any store call can throw.
+public static class DesktopStoreFailures
 {
     /// "There is no repository folder yet. Open Configure and choose one." for NoRepositoryFolderException;
-    /// the failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
-    /// and ArgumentException; null for any other failure.
+    /// the shared platform's StoreFailures.MessageOf for any other failure.
     public static string? MessageOf(System.Exception failure);
-
-    /// Runs the call and returns true. When it throws a failure messageOf gives a message for, logs the failure
-    /// at Error, passes the message to report and returns false. When it throws NoticeFailedException, the
-    /// change was saved: logs it at Error, passes NoticeFailed's message to report, and returns true, without
-    /// asking messageOf. Any other failure passes on, unlogged. Throws ArgumentNullException for a null argument.
-    public static bool Run(System.Action call, System.Func<System.Exception, string?> messageOf,
-        System.Action<string> report, Serilog.ILogger logger);
-
-    /// "Saved, but the app couldn't finish updating: " followed by the message of the first failure inside
-    /// failure. Throws ArgumentNullException for a null failure.
-    public static string NoticeFailed(Memoria.ToDo.Shared.Platform.NoticeFailedException failure);
 }
 ```
 
-A window passes `StoreFailures.MessageOf` to `Run` when it has no failures of its own, or a function that tries its own first, then `StoreFailures.MessageOf`. Proposed, a decision to confirm: the desktop platform's project references the shared library's platform, `Memoria.ToDo.Shared.Platform`, for `NoRepositoryFolderException`; a platform may use another platform, and still names no module.
+The user decided on 2026-11-28 that running a store call, and the words both apps share, move to the shared platform's [store failures](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way), so the phone's Add reaches them too. The desktop keeps only the words that send the user to Configure, since only the desktop lets the user choose the folder. Its `StoreFailures` became `DesktopStoreFailures` above, with `Run` and `NoticeFailed` moved to the shared platform, and the windows that called them call the shared ones, with no change users notice. The other options are in [Modules' Ruled out](../modules.md#ruled-out).
 
-**A change saved before a notice failed reads as saved in every window.** The user decided that a store throws the platform's [`NoticeFailedException`](../modules.md#steps-that-must-all-run-throw-their-failures-together) when it saved a change and then a notice failed, and that every window shows one message for it: "Saved, but the app couldn't finish updating: " followed by the first failure's message. The user put its home in the Task editor's `SaveFailureText` unless the Contact list may not use the Task editor. It may not: the Task editor uses the Contact list, as the [module map](../modules.md#module-map) says, so the message lives here, in `StoreFailures.NoticeFailed`, where the Task editor, the Task list, the Contact list, and Configure all reach it. This home is a decision to confirm. Proposed, each a decision to confirm:
+A window passes `DesktopStoreFailures.MessageOf` to the shared `StoreFailures.Run` when it has no failures of its own, or a function that tries its own first, then `DesktopStoreFailures.MessageOf`. Proposed, a decision to confirm: the desktop platform's project references the shared library's platform, `Memoria.ToDo.Shared.Platform`, for `NoRepositoryFolderException`; a platform may use another platform, and still names no module.
+
+**A change saved before a notice failed reads as saved in every window.** The user decided that a store throws the platform's [`NoticeFailedException`](../modules.md#steps-that-must-all-run-throw-their-failures-together) when it saved a change and then a notice failed, and that every window shows one message for it: "Saved, but the app couldn't finish updating: " followed by the first failure's message. Its home is the shared platform's `StoreFailures.NoticeFailed`, where both apps' windows reach it. Proposed, each a decision to confirm:
 
 - **`Run` treats `NoticeFailedException` as success**, reporting the message and returning true, so every window that runs its store calls through it does what it does after a save, and then shows why the app couldn't finish updating. A window that needs to show the message elsewhere, such as Task View for an edit's save, catches it before the editor's `Run` does.
 - **The window that shows the message logs the failure once, at Error**, with the exception, as `Run` does for any failure it reports.
@@ -1031,10 +1021,10 @@ The desktop design relies on rules that belong to the shared Tasks and Sync modu
 | Where a new task's draft waits, and when it's deleted | Task editor | [Tasks](../tasks.md#a-draft-waits-on-this-device-until-its-saved) |
 | The allowed range of the deletion delay | Configure | [Tasks](../tasks.md#resolved-tasks-are-deleted-after-a-delay-every-device-shares) |
 | What happens when another device changes a task that's being edited here | Task list | [Tasks](../tasks.md#two-versions-of-a-task-merge-field-by-field) |
-| The repository address, the device's SSH key, and when a device counts as configured | Configure | [Sync through git](../sync.md#configure-sets-up-a-device-by-cloning-the-repository) |
+| The repository address, the device's SSH key, and when a device counts as configured | Configure | [Sync through git](../sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) |
 | When sync runs | Shell, Task list, Configure | [Sync through git](../sync.md#on-the-desktop-sync-runs-soon-after-a-change-and-every-30-minutes) |
 | The kinds of sync error, telling "offline" from an error, and the last successful sync time | Shell, Configure | [Sync through git](../sync.md#failure-modes) |
-| What uninstalling does with the clone and the device's key | Shell | [Sync through git](../sync.md#configure-sets-up-a-device-by-cloning-the-repository) |
+| What uninstalling does with the clone and the device's key | Shell | [Sync through git](../sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) |
 | The release step that publishes installers to GitHub Releases, and whether the app carries its own .NET runtime | Shell | Technology stack |
 
 ## Delivery backlog

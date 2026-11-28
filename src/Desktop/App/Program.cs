@@ -52,9 +52,9 @@ internal static class Program
         CloneReloads? reloads = null;
         var exitCode = AppRunner.Run(() =>
         {
-            var files = new WindowsFileSystem();
+            var files = new LocalFileSystem(new WindowsDirectoryIdentity());
             var repository = new SyncedRepository(log.ForModule("Platform"));
-            var tasks = TaskStore.Create(files, new WpfImageEncoder(), TimeProvider.System, DraftFolder(), repository, log.ForModule("Tasks"));
+            var tasks = TaskStore.Create(files, new WpfImageEncoder(log.ForModule("App")), TimeProvider.System, DraftFolder(), repository, log.ForModule("Tasks"));
             var contacts = ContactStore.Create(files, repository, log.ForModule("Contacts"));
             var theme = new WindowsTheme(new WindowsThemeSetting());
             var clipboard = new WpfClipboard();

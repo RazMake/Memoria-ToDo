@@ -56,6 +56,16 @@ public static class TagColors
         return Colors[(int)(hash % (uint)Colors.Length)];
     }
 
+    /// <summary>
+    /// The color a tag shows: the color named <paramref name="keptName"/>, or the tag's default when it is null or isn't one of
+    /// the 30. Throws <see cref="ArgumentNullException"/> for a null tag.
+    /// </summary>
+    public static TagColor ForTag(string tag, string? keptName)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        return (keptName is null ? null : ByName.GetValueOrDefault(keptName)) ?? DefaultFor(tag);
+    }
+
     private static TagColor[] Build()
     {
         var colors = new List<TagColor>(Hues.Length * 3);

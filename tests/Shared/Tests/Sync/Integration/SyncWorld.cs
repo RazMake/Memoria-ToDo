@@ -225,7 +225,7 @@ internal sealed class Device : IAsyncDisposable
     /// <summary>The synced repository the device's Tasks store, Contacts store, and Sync share.</summary>
     public SyncedRepository Repository { get; }
 
-    public WindowsFileSystem Files { get; } = new();
+    public LocalFileSystem Files { get; } = new(new WindowsDirectoryIdentity());
 
     public string DeviceFolder { get; }
 

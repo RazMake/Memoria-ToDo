@@ -157,7 +157,7 @@ Proposed, each a decision to confirm:
 
 - A title is parsed as inline Markdown only, so `# text` in a title shows as typed, not as a heading.
 - The spans cover the whole text, with plain text in spans of no style.
-- Markdown's own characters, such as `**`, a link's `[` and `](address)`, an autolink's `<` and `>` (its text carries the address), a `\` before an escaped character, and a color's `:red[` and `]`, come in spans marked as markers. So the editor can dim them, and a title or a task reference can leave them out to show the text as a reader sees it.
+- Markdown's own characters, such as `**`, a link's `[` and `](address)`, an autolink's `<` and `>` (its text carries the address), a `\` before an escaped character, and a color's `:red[` and `]`, come in spans marked as markers. So the editor can dim them, and a title or a task reference can leave them out to show the text as a reader sees it. The user decided on 2026-11-28 that both apps' editors dim them alike, to `TextLooks.MarkerOpacity`: the text color at half opacity, in both themes.
 
 ### A mention shows on a colored background
 
@@ -261,8 +261,14 @@ public static class TagColors
 
     /// A tag's default color, from its text with case ignored; the same tag always gets the same color.
     public static TagColor DefaultFor(string tag);
+
+    /// The color a tag shows: the color named keptName, or the tag's default when keptName is null or
+    /// isn't one of the 30. Throws ArgumentNullException for a null tag.
+    public static TagColor ForTag(string tag, string? keptName);
 }
 ```
+
+The user decided on 2026-11-28 that `ForTag` holds the rule for which color a tag shows, so the desktop's tag control and the phone's tag chips show the same. A caller passes the name [Tasks keeps](tasks.md#each-tags-color-is-kept-in-one-synced-file) for the tag, from `ITagColors.ColorOf`, so Rendering still uses no module. The Local API keeps its own rule: it returns a kept name even when this app doesn't know it, and says whether the color is the default, as its [contract](local-api-contract.md#public-interface) says.
 
 Proposed: `Find` and `DefaultFor` throw `ArgumentNullException` for a null name or tag, rather than answer no color, since a null is the caller's mistake, not a tag without a color. This is a decision to confirm.
 
@@ -315,6 +321,10 @@ public static class TextLooks
     public static double MentionPaddingTop { get; }
     public static double MentionPaddingBottom { get; }
     public static double MentionCornerRadius { get; }
+
+    /// How opaque Markdown's own characters (spans marked Marker) show in the editor, from 0 to 1:
+    /// the text color at this opacity. The same in both themes.
+    public static double MarkerOpacity => 0.5;
 }
 ```
 
@@ -397,10 +407,16 @@ The options below were considered and rejected, grouped by decision.
 - A tag's default color:
   - **One shade per hue, from 10 colors**: two of eight tags would share a default far more often.
   - **A color picked at random and kept in `tags.json` when a tag is first used**: every new tag would write the file, and tags from before the file would still need a default.
+- Where the rule for the color a tag shows lives:
+  - **A helper in Tasks that takes `ITagColors`**: Tasks would have to use Rendering, a change to the [module map](modules.md#module-map), and would know display colors.
+  - **`ForTag` takes `ITagColors`**: Rendering would have to use Tasks, also a change to the module map.
+  - **A member on `ITagColors` that gives the color to show**: a public interface change every implementation and fake would follow, and Tasks would have to know the 30 names.
 - The text look:
   - **Heading 1 follows the Windows accent color**: Rendering is shared with Android and can't read Windows, and no test could promise its contrast.
   - **Code blocks keep the text color**: the page and the editor would need a second code rule.
   - **Only the link color in titles and the editor**: `code` and _italic_ would look different in the editor than in the description.
+  - **A per-theme marker opacity on `TextLook`**: no one asked for a different dimming per theme, and it would add a constructor argument.
+  - **Each app keeps its own marker opacity constant**: both apps must dim markers alike, so the value would change in two places.
   - **The dark heading 3 in the picture's exact `#8b8b00`**: it measures 3.90:1 on `#2b2b2b`, so headings would need their own, looser rule, 3:1, which WCAG allows only for large text, and heading 3, bold at 1.25 times the text size, is below WCAG's large-text size.
 - Where an image's width is written:
   - **Markdig's generic attributes, `![chart](images/…png){width=300}`**: the extension allows any attribute, such as a class or an id, on any element, so Rendering would have to strip all but this one, and the form shows as text in other viewers.

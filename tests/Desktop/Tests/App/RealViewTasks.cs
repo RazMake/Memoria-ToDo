@@ -8,6 +8,7 @@ using System.Windows.Media;
 using Memoria.ToDo.Desktop.Fakes;
 using Memoria.ToDo.Desktop.TaskList;
 using Memoria.ToDo.Shared.Fakes;
+using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Shared.Tasks;
 using static Memoria.ToDo.Desktop.VisualTree;
@@ -124,7 +125,7 @@ internal sealed class RealViewTasks : IDisposable
     private WpfDescriptionWebView MakeWebView(string clone)
     {
         var webView = new WpfDescriptionWebView(
-            clone, Path.Combine(_root, "edit-images"), Path.Combine(_root, "browser-data"), new WindowsFileSystem(), _rules, Serilog.Core.Logger.None);
+            clone, Path.Combine(_root, "edit-images"), Path.Combine(_root, "browser-data"), new LocalFileSystem(new WindowsDirectoryIdentity()), _rules, Serilog.Core.Logger.None);
         _made.Add(webView);
         var control = (WebView2CompositionControl)webView.Element;
         control.CoreWebView2InitializationCompleted += (_, e) =>

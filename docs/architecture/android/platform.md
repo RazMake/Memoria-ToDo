@@ -17,6 +17,13 @@ Proposed, each a decision to confirm:
 - **An error no module handles is logged at Fatal from "App", then Android ends the app** and shows its own message that the app stopped. Fatal is the [level](../logging.md#five-levels-say-what-an-entry-records) for an error that ends the app. The desktop [keeps running](../logging.md#errors-no-module-handles-are-logged-before-theyre-shown) after such an error on its UI thread; the phone doesn't, since Android ends the process anyway. One hook, .NET's [UnhandledException](https://learn.microsoft.com/en-us/dotnet/api/system.appdomain.unhandledexception), sees each such error on any thread, so it's logged once.
 - **The app ID is `com.razmake.memoriatodo`, set once, in the composition root's project.** Android updates an installed app only when the new APK has the same ID and signing key ([application ID](https://developer.android.com/build/configure-app-module#set-application-id)), so the ID can't change after the first release. You chose it on November 26, 2026, the form the [proof on a phone](README.md#a-proof-on-a-phone-comes-before-any-other-android-work) used.
 
+From [delivery step 3](README.md#delivery-backlog), the composition root builds Tasks for the Task editor's Add before sync exists. Decided by the session, each a decision to confirm:
+
+- **Tasks gets the shared platform's synced repository, with the clone's fixed folder selected at start.** The [synced repository](../modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload) lives in the shared platform, not in Sync, so the phone needs no Sync module for it. The composition root creates it, hands it to Tasks with the phone's `device` folder, then selects the `clone` folder [Configure](configure.md#each-setting-has-one-owner) names, creating it when it's missing. Until step 5 nothing syncs, so the tasks stay on the phone. Step 5 gives the same repository to Sync.
+- **Tasks gets the Android file system** from the Android platform's create method, which wraps the [shared platform's file code](../modules.md#the-file-system-interface-reads-and-writes-whole-files) with Android's containment check, the system's clock, and the image shrinking below.
+- **The image shrinking is an Android adapter in the composition root**, on Android's own bitmap code, as the [module rules](../modules.md#the-platform-serves-every-module-and-knows-none) put each app's implementations beside its composition root. It applies a photo's EXIF orientation, read with the framework's `android.media.ExifInterface`, as [Tasks](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task) requires. An orientation `ExifInterface` can't read throws `Java.IO.IOException`, not `System.IO.IOException`; the adapter then uses the photo as stored and logs the Warning Tasks asks for, under the `App` logger. No test project references the composition root, so it's checked by hand in step 3: a large photo comes out under 1 MB, still readable, and the right way up.
+- **Contacts isn't built until mentions come**, since Add in step 3 has none.
+
 ### Each project builds for the PC and Android, except the composition root
 
 The [technology stack](../technology-stack.md#each-android-module-builds-for-both-the-pc-and-android) decides that each Android module builds for both, and where each project lives. Proposed, each a decision to confirm:
@@ -84,12 +91,15 @@ public sealed class ScreenServices<T> where T : class
 
 The composition root implements the screen opener. It's the app, so nothing uses it.
 
+From [delivery step 3](README.md#delivery-backlog), the platform also publishes the Android file system, on the shared file code the user chose; its declaration is in the [module rules](../modules.md#the-file-system-interface-reads-and-writes-whole-files). The platform's project then references the shared platform's.
+
 ## Failure modes
 
 - **A screen opens before its module's create method ran**: it throws, naming what it needed. The error is logged as one no module handles, and Android ends the app.
 - **The opener gets a name no activity has**: Android throws. The error is logged as one no module handles, and Android ends the app.
 - **Building the app fails in `OnCreate`**: the failure is logged once, as an error no module handles, and Android ends the app before any screen shows.
 - **The log can't be written**: the app carries on, as [Logging](../logging.md#a-log-that-cant-be-written-never-stops-the-app) decides.
+- **The clone's folder can't be created or read at start**: the failure is logged, as an error no module handles, and Android ends the app. Decided by the session, a decision to confirm: the folder is in the app's own storage, so this means the phone is out of space or broken, and no screen could save a task anyway.
 
 ## Ruled out
 

@@ -175,7 +175,7 @@ internal sealed class ToolRunner(ILogger logger)
         TaskNotFoundException => ids.Length == 0 ? "No such task." : $"No task has the ID {ids}.",
         ImageTooLargeException => "The image can't be shrunk to 1 MB.",
         StaleTaskException => "The task changed meanwhile. Read it again with get_task and retry.",
-        NoRepositoryFolderException or ArgumentException or InvalidDataException => StoreFailures.MessageOf(failure),
+        NoRepositoryFolderException or ArgumentException or InvalidDataException => DesktopStoreFailures.MessageOf(failure),
         _ => null,
     };
 

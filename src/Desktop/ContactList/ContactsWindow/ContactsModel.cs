@@ -1,5 +1,6 @@
 using Memoria.ToDo.Desktop.Platform;
 using Memoria.ToDo.Shared.Contacts;
+using Memoria.ToDo.Shared.Platform;
 using Serilog;
 
 namespace Memoria.ToDo.Desktop.ContactList;

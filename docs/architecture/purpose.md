@@ -22,7 +22,7 @@ One person uses Memoria-ToDo, and only they write to it, from their own Windows 
 
 - **No server.** The apps sync through a git repository the user owns, on any git host that offers git over SSH: GitHub, Azure DevOps, GitLab, or a self-hosted server.
 - **Each device is configured once.** The user sets up each device by hand in Configure; after that, it stays in sync.
-- **Each device has its own SSH key.** The device creates its own key pair, and the user adds the public key on the git host, as [Sync through git](sync.md#configure-sets-up-a-device-by-cloning-the-repository) describes. A key never expires, and removing one device's key revokes only that device.
+- **Each device has its own SSH key.** The device creates its own key pair, and the user adds the public key on the git host, as [Sync through git](sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) describes. A key never expires, and removing one device's key revokes only that device.
 - **The operating system protects the private key.** On Windows, only the user's account can unlock it; on Android, the [Android Keystore](https://developer.android.com/privacy-and-security/keystore) protects it. [Sync through git](sync.md#the-windows-key-file-is-encrypted-and-only-the-users-account-unlocks-it) decides the Windows mechanism, and the Android [Configure](android/configure.md#the-key-is-made-inside-the-android-keystore-and-never-leaves-it) the Android one.
 - **Only a private repository protects the tasks.** Files aren't encrypted, so anyone who can read the repository, including the git host, can read every task. The apps don't remind the user to keep it private.
 

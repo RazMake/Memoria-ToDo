@@ -1,5 +1,5 @@
-using System.IO;
 using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
@@ -7,17 +7,14 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 
 /// <summary>
 /// The Add window's draft: restored when the window opens, kept when it hides, cleared on request, and replaced by a new
-/// one when the task is saved. A kept draft that can't be read stays on disk until the user types something to replace it.
+/// one when the task is saved. A kept draft that can't be read stays on disk until a draft that isn't blank is kept; Tasks enforces that.
 /// </summary>
 internal sealed class AddDraft
 {
-    private const string UnreadableMessage = "The kept draft couldn't be loaded, so Add opened empty.";
-
     private readonly ITasks _tasks;
     private readonly IDraftEditor _editor;
     private readonly IMessageBox _messageBox;
     private readonly ILogger _logger;
-    private bool _unreadableDraftOnDisk;
 
     public AddDraft(ITasks tasks, IDraftEditor editor, IMessageBox messageBox, ILogger logger)
     {
@@ -34,33 +31,14 @@ internal sealed class AddDraft
     {
         // The window stays alive while hidden, so Tags text typed and not yet added is still in its line; setting the draft clears it.
         var typedTags = _editor.TypedTags;
-        try
-        {
-            _editor.Value = _tasks.LoadDraft() ?? _tasks.StartDraft();
-            _unreadableDraftOnDisk = false;
-            _editor.ShowMessage("");
-        }
-        catch (InvalidDataException failure)
-        {
-            _logger.Error(failure, "The kept draft couldn't be read, so Add opened empty");
-            _editor.Value = _tasks.StartDraft();
-            _unreadableDraftOnDisk = true;
-            _editor.ShowMessage(UnreadableMessage);
-        }
-
+        var opened = DraftOpening.Open(_tasks, _logger);
+        _editor.Value = opened.Draft;
+        _editor.ShowMessage(opened.Message);
         _editor.TypedTags = typedTags;
     }
 
-    /// <summary>Keeps what the editor holds as the draft, unless that would replace an unreadable one with nothing.</summary>
-    public void Keep()
-    {
-        var draft = _editor.Value;
-        if (!_unreadableDraftOnDisk || !IsUntouched(draft))
-        {
-            _tasks.KeepDraft(draft);
-            _unreadableDraftOnDisk = false;
-        }
-    }
+    /// <summary>Keeps what the editor holds as the draft.</summary>
+    public void Keep() => _tasks.KeepDraft(_editor.Value);
 
     /// <summary>Discards the kept draft, starts a new one, and puts the cursor in the Title.</summary>
     public void Clear()
@@ -98,13 +76,9 @@ internal sealed class AddDraft
         return true;
     }
 
-    private static bool IsUntouched(TaskDraft draft) =>
-        draft.Title.Length == 0 && draft.Description.Length == 0 && draft.Tags.Count == 0;
-
     private void StartNew()
     {
         _editor.Value = _tasks.StartDraft();
-        _unreadableDraftOnDisk = false;
         _editor.ShowMessage("");
     }
 }

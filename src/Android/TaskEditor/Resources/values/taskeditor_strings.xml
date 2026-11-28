@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="taskeditor_add_title">Add new task</string>
+  <string name="taskeditor_save">Save</string>
+  <string name="taskeditor_clear">Clear</string>
+  <string name="taskeditor_title_hint">Title</string>
+  <string name="taskeditor_description_hint">Description</string>
+  <string name="taskeditor_add_tag">+</string>
+  <string name="taskeditor_add_tag_hint">Tag</string>
+  <string name="taskeditor_add_tag_confirm">Add</string>
+  <string name="taskeditor_cancel">Cancel</string>
+  <string name="taskeditor_bold">B</string>
+  <string name="taskeditor_italic">I</string>
+  <string name="taskeditor_list">List</string>
+  <string name="taskeditor_color">Color</string>
+  <string name="taskeditor_image">Image</string>
+  <string name="taskeditor_snippets">/</string>
+  <string name="taskeditor_notice_failed_title">Saved</string>
+  <string name="taskeditor_ok">OK</string>
 </resources>

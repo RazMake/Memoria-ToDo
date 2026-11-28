@@ -27,7 +27,7 @@ internal sealed class TagLook
     }
 
     /// <summary>The tag's kept color, or its default when none is kept or the kept name isn't one this app knows, in the current theme.</summary>
-    public TagFill FillOf(string tag) => FillOf(TagColorOf.Of(_tagColors, tag));
+    public TagFill FillOf(string tag) => FillOf(TagColors.ForTag(tag, _tagColors.ColorOf(tag)));
 
     /// <summary>The color's fill in the current theme.</summary>
     public TagFill FillOf(TagColor color) => _theme.IsDark ? color.Dark : color.Light;

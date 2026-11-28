@@ -20,7 +20,7 @@ Every module follows the rules below, and the [module map](#module-map) lists th
 
 ### The platform serves every module and knows none
 
-- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), and the [contact address](#a-contact-address-has-one-home), and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
+- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, and the [contact address](#a-contact-address-has-one-home), and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
 - **Every module takes the time from .NET's [TimeProvider](https://learn.microsoft.com/en-us/dotnet/api/system.timeprovider)**, which gives the time and timers, and the composition root passes the system's. The shared library has no clock interface of its own. The one exception is the time on a log entry, which Serilog stamps, as [Logging](logging.md#every-module-logs-through-serilogs-logger) says.
 - **Every project outside the modules marks its public interface as modules do.** The platform's projects, and each app's projects outside its modules, such as the one with its composition root, keep everything else `internal` and list their public interface in the two public API files.
 - **Code shared by two modules moves to the platform**, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. Code shared only inside one module stays in that module.
@@ -34,9 +34,41 @@ Modules reach files on the device only through the shared platform's file system
 
 - **A write replaces the whole file, or leaves the old one whole.** It writes a temporary file beside the target, then replaces the target with it, so a crash or a full disk never leaves half a task file.
 - **Each call fails with the system's exception**, such as an `IOException`, and never returns a fallback. Only a missing file or folder is quietly fine: reading a missing file, or a file in a missing folder, fails with `FileNotFoundException`, but deleting a missing file or folder, or listing a missing folder, does nothing. A path of the wrong kind, such as listing a file or deleting a folder as a file, fails with an `IOException`, and so does any access failure.
-- **Each app implements it beside its composition root**, as [above](#the-platform-serves-every-module-and-knows-none) says: the desktop app in `src/Desktop/App/`.
+- **Both apps implement it with the shared platform's `LocalFileSystem`**, as the user decided for [Android delivery step 3](android/README.md#delivery-backlog). Every call but the containment check is plain .NET file code that works the same on Windows and Android: the write through a temporary file, and the mapping of each failure. Only the containment check differs, since each system resolves its own aliases: Windows its junctions and short names, Android its links, such as `/data/data/<app>` pointing to `/data/user/0/<app>`. So `LocalFileSystem` asks a small `IDirectoryIdentity` interface for that check. The desktop's composition root passes its Windows check, from `src/Desktop/App/`. The Android platform publishes a create method that returns the Android file system with its own check, so the Android test app, which can't reference the composition root, runs the contract on it.
 - **One fake, `FakeFileSystem`, keeps files in memory.** It sits in `Memoria.ToDo.Shared.Fakes`, in `tests/Shared/Fakes/`, as the [technology stack](technology-stack.md#each-port-has-one-hand-written-fake-shared-by-every-test) places fakes.
-- **One contract test keeps the fake honest.** Its checks are written once, as an abstract test class beside the fake. The shared platform's tests run them on the fake as unit tests, and the desktop composition root's tests, in `tests/Desktop/Tests/App/`, run them on the Windows implementation as integration tests. So the fake can't drift from the real thing.
+- **One contract test keeps the fake honest.** Its checks are written once, as an abstract test class beside the fake. The shared platform's tests run them on the fake as unit tests, and the desktop composition root's tests, in `tests/Desktop/Tests/App/`, run them on the Windows implementation as integration tests. So the fake can't drift from the real thing. From [delivery step 3](android/README.md#delivery-backlog), the Android test app runs them on the Android implementation too, as integration tests in an Android-only file, so they run only on an emulator.
+
+The shared platform and the Android platform publish these declarations for it:
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// How one system tells whether a folder is another or lies inside it, resolving its own aliases.
+/// Each app implements it beside its composition root, or in its platform when its tests need it.
+public interface IDirectoryIdentity
+{
+    /// The containment check of IFileSystem.IsSameOrDescendantDirectory, with the same arguments,
+    /// results, and failures.
+    bool IsSameOrDescendant(string directory, string ancestor);
+}
+
+/// Files on this device through .NET's file calls, following IFileSystem's rules.
+public sealed class LocalFileSystem : IFileSystem
+{
+    /// Throws ArgumentNullException when directories is null.
+    public LocalFileSystem(IDirectoryIdentity directories);
+}
+```
+
+```csharp
+namespace Memoria.ToDo.Android.Platform;
+
+public static class AndroidFileSystem
+{
+    /// The file system of this Android device, with Android's containment check.
+    public static Memoria.ToDo.Shared.Platform.IFileSystem Create();
+}
+```
 
 Approved: the [filesystem source contract](../../src/Shared/Platform/IFileSystem.cs) also provides the physical
 directory-containment check. Each app resolves its filesystem's aliases; modules never use platform-native APIs
@@ -181,7 +213,7 @@ Proposed, each a decision to confirm:
 
 - **A store whose own step failed partway, and then notices failed too, throws an `AggregateException` as before**, its own failure first, such as Tasks' delete whose images couldn't be removed, or Contacts' [partial renumber](contacts.md#groups-keep-the-order-of-their-positions). The change is then only partly done, which windows already say for an `AggregateException`. `NoticeFailedException` means only: the change was fully saved.
 - **`NoticeFailedException` derives from `Exception`, not from `AggregateException`**, so no existing catch of an `AggregateException` takes it by mistake.
-- **Its message is "A notice failed after the change was saved: "** followed by the first failure's message. The words a screen shows have their home in the desktop platform's [store failures](desktop/README.md#the-message-line-and-store-failures-serve-every-window-that-shows-them).
+- **Its message is "A notice failed after the change was saved: "** followed by the first failure's message. The words a screen shows have their home in the shared platform's [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way).
 - **`Saved` is null when the change saves no item**: Tasks' settings, tag colors, tag order, and delete; Contacts' delete, group move, and template move.
 - **Both types and the new `FailureList` member live in the platform**, beside `FailureList`, in `src/Shared/Platform/`.
 - **`ToString()` holds every failure in full, in order**, as `AggregateException`'s does. The log writes an exception through its text, and `Exception`'s own `ToString()` renders only `InnerException`, the first failure, so the later ones would be lost.
@@ -237,6 +269,41 @@ public sealed class NoticeFailedException<T> : NoticeFailedException where T : c
 ```
 
 The `ThrowIfAnyAfterSave` member is proposed, a decision to confirm. The two exception types are the user's decision; their members are proposed, a decision to confirm.
+
+### Both apps word and log a failed store call the same way
+
+The phone's Add [handles failures as the desktop does](android/task-editor.md#failure-modes), so the user decided on 2026-11-28 that the way a window runs a store call and words its failures moves from the desktop platform into the shared platform, where both apps reach it. The desktop's behavior doesn't change. The words for a failed task save and an unreadable draft move to [Tasks](tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), since the platform can't name Tasks' exceptions.
+
+- **`Run` runs a store call and reports what it threw.** A failure the caller's `messageOf` words is logged at Error and reported, and the call counts as failed. A `NoticeFailedException` means the change was saved: it's logged at Error, reported with `NoticeFailed`'s words, and the call counts as done. Any other failure passes on, unlogged, since whoever ends it logs it.
+- **No shared words for a missing repository folder.** Only the desktop lets the user choose a folder, so it adds its own words, checked first, as its [store failures](desktop/README.md#the-message-line-and-store-failures-serve-every-window-that-shows-them) say. The phone's clone is always there, as its [composition root](android/platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) makes sure, so there a `NoRepositoryFolderException` passes on like any failure nobody expects.
+
+The user decided this declaration, in `src/Shared/Platform/`:
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// The words for failures any store call can throw, and a way to run a call that reports them.
+public static class StoreFailures
+{
+    /// The failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
+    /// and ArgumentException; null for any other failure, NoRepositoryFolderException included.
+    public static string? MessageOf(Exception failure);
+
+    /// "Saved, but the app couldn't finish updating: " followed by the message of the first failure inside
+    /// failure. Throws ArgumentNullException for a null failure.
+    public static string NoticeFailed(NoticeFailedException failure);
+
+    /// "The change may be only partly saved: " followed by the message of the first failure inside failure,
+    /// or by failure's own message when it holds none. Throws ArgumentNullException for a null failure.
+    public static string Incomplete(AggregateException failure);
+
+    /// Runs the call and returns true. When it throws a failure messageOf gives a message for, logs the failure
+    /// at Error, passes the message to report and returns false. When it throws NoticeFailedException, logs it
+    /// at Error, passes NoticeFailed's message to report and returns true, without asking messageOf. Any other
+    /// failure passes on, unlogged. Throws ArgumentNullException for a null argument.
+    public static bool Run(Action call, Func<Exception, string?> messageOf, Action<string> report, Serilog.ILogger logger);
+}
+```
 
 ### Stores share one JSON style and one set of file rules
 
@@ -469,6 +536,9 @@ The options below were considered and rejected, grouped by the decision they bel
 - How the file system interface reads and writes:
   - **Streams instead of whole files**: the fake gets harder to write, and a caller could leave a file half written.
   - **The [System.IO.Abstractions](https://github.com/TestableIO/System.IO.Abstractions) package**: a new dependency with a far larger surface than the seven calls Tasks needs.
+- Where the file system code both apps run lives:
+  - **Each app compiles one shared source file**, included by path in both apps' projects: no public types change, but the file belongs to no project, so its tests, its public API checks, and [Test selection's](test-selection.md#each-changed-path-selects-tests-by-one-rule) rules would follow it only through the link.
+  - **The Android app writes its own**: every rule of the interface would have two homes, which the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) forbids.
 - What a selection leaves when one part fails to read:
   - **Switch anyway, and empty the failed part**: the selected folder would change while the desktop puts the old saved path back, so Configure would show one folder and the next start load another.
   - **Undo by loading the old folder again**: it reads twice, and a failed undo leaves parts on different folders.
@@ -480,3 +550,15 @@ The options below were considered and rejected, grouped by the decision they bel
   - **Callers ask the store again after any failure**, as the Task list's tag Undo did: every caller would copy the "did it land?" check, a direct add's new ID is unknown to its caller, and a sync landing between makes the answer wrong.
   - **Notices never throw to the caller, and the store only logs them**: a failure would be swallowed, against [Fail fast](../../AGENTS.md#code-design).
   - **A type in each store, Tasks' and Contacts' own**: the same rule would live in two places.
+- Where both apps' store failures and their words live:
+  - **Everything in the shared platform**: the platform can't name Tasks' `TaskNotFoundException` and `ImageTooLargeException`.
+  - **A new shared module for failure words**: a new row in the map and a new project for about 60 lines.
+- How the phone avoids the desktop's "Open Configure" words:
+  - **`MessageOf` takes the missing-folder message as an argument**: an option only one app fills in.
+  - **One neutral missing-folder message on both apps**: the phone would tell the user about a folder it never lets them choose.
+- What happens to the desktop's own types:
+  - **The desktop keeps `StoreFailures` and `SaveFailureText` as thin wrappers over the shared code**: fewer edits, but two public names for one thing.
+
+## Open questions
+
+None.

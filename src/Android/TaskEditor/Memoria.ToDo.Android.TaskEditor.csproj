@@ -2,12 +2,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Platform\Memoria.ToDo.Android.Platform.csproj" />
+    <ProjectReference Include="..\..\Shared\Tasks\Memoria.ToDo.Shared.Tasks.csproj" />
+    <ProjectReference Include="..\..\Shared\Rendering\Memoria.ToDo.Shared.Rendering.csproj" />
+    <ProjectReference Include="..\..\Shared\Editing\Memoria.ToDo.Shared.Editing.csproj" />
     <PackageReference Include="Serilog" />
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>
 
   <ItemGroup Condition="$(TargetFramework.EndsWith('-android'))">
-    <!-- The top app bar. The package doesn't restore for the PC build. -->
+    <!-- The top app bar, the tag chips, and their Android X dependencies. The package doesn't restore for the PC build. -->
     <PackageReference Include="Xamarin.Google.Android.Material" />
   </ItemGroup>
 

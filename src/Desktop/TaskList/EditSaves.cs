@@ -1,4 +1,4 @@
-using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 

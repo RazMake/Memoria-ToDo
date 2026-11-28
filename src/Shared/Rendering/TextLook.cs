@@ -117,4 +117,7 @@ public static class TextLooks
 
     /// <summary>The radius, in device-independent pixels, of a mention background's rounded corners.</summary>
     public static double MentionCornerRadius => 4;
+
+    /// <summary>The opacity Markdown's own characters show at in an editor: the text color at half opacity, in both themes.</summary>
+    public static double MarkerOpacity => 0.5;
 }

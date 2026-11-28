@@ -434,10 +434,18 @@ internal sealed partial class TaskService(IFileSystem files, IImageEncoder encod
         ArgumentNullException.ThrowIfNull(draft);
         repository.Locked(_ =>
         {
-            if (drafts.Keep(draft))
-                logger.Information("Kept the draft of task {TaskId} {Title}", draft.TaskId, draft.Title);
-            else
-                logger.Information("Discarded the blank draft of task {TaskId}", draft.TaskId);
+            switch (drafts.Keep(draft))
+            {
+                case DraftKeep.Kept:
+                    logger.Information("Kept the draft of task {TaskId} {Title}", draft.TaskId, draft.Title);
+                    break;
+                case DraftKeep.Discarded:
+                    logger.Information("Discarded the blank draft of task {TaskId}", draft.TaskId);
+                    break;
+                case DraftKeep.LeftUnreadable:
+                    logger.Information("Left the kept draft that can't be read, because the draft of task {TaskId} is blank", draft.TaskId);
+                    break;
+            }
         });
     }
 

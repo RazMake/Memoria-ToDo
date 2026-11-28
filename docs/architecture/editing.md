@@ -43,7 +43,14 @@ Proposed, each a decision to confirm:
 
 In the Description, Enter continues a bulleted or numbered list, and Enter on an empty item ends the list. Tab and Shift+Tab indent and outdent list items. Proposed: a continued numbered list counts on from the item above. This is a decision to confirm.
 
-Proposed: a bulleted-list command adds `- ` at the start of each selected line in the Description, or removes it when every selected line has it. The Android toolbar's list button runs it, as the Android [Task editor](android/task-editor.md#a-toolbar-above-the-keyboard-runs-the-common-commands) decides. This is a decision to confirm. The desktop app has no key for it, so it joins the public interface with the Android Task editor.
+Proposed: a bulleted-list command adds `- ` at the start of each selected line in the Description, or removes it when every selected line has it. The Android toolbar's list button runs it, as the Android [Task editor](android/task-editor.md#a-toolbar-above-the-keyboard-runs-the-common-commands) decides. This is a decision to confirm. The desktop app has no key for it, so it joins the public interface with the Android Task editor, in [delivery step 3](android/README.md#delivery-backlog).
+
+Decided by the session, each a decision to confirm:
+
+- **A line counts as an item when it starts with `- `, `* `, or `+ `** after its indentation, as Markdown reads a bulleted item. Removing takes that marker away and keeps the indentation.
+- **Adding puts `- ` after each line's indentation**, so an indented line stays nested. A numbered item, such as `1. `, swaps its number for `- `. Blank lines in the selection are left as they are, unless the cursor sits on one line only, which gets `- ` even when it's blank, so the user can start a list.
+- **The selection keeps covering the same text**, moved by the markers added or taken away before it. A marker added where the selection starts goes before it, so a cursor at a line's start ends after the new `- `, ready to type.
+- **Which lines are selected**: a selection that ends at the very start of a line leaves that line out, as in most editors, and a selection inside one line counts as the cursor sitting on that line. When some selected lines are items and others aren't, adding leaves the items as they are, so no line gets two markers.
 
 ### Snippets insert common blocks
 
@@ -70,12 +77,14 @@ Proposed, each a decision to confirm:
 
 ### Typing a slash opens the snippet picker
 
-Each snippet has a key, and a picker offers them all. Typing "/" at the start of a line or after a space opens a list of snippets, filtered as the user types. Enter inserts the chosen snippet in place of the "/" and the filter text, and Esc closes the list. The picker works only in the Description, and the same way on the phone, whose keyboard has no Ctrl keys.
+Each snippet has a key, and a picker offers them all. Typing "/" at the start of a line or after a space opens a list of snippets, filtered as the user types. Enter inserts the chosen snippet in place of the "/" and the filter text, and Esc closes the list. The picker works only in the Description, and the same way [on the phone](android/task-editor.md#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter), whose keyboard has no Ctrl keys.
 
 Editing decides which snippets match the typed text; each app draws the list. Proposed, each a decision to confirm:
 
 - A snippet matches when any word of its name starts with the typed text, ignoring case.
 - When nothing matches, the list closes and the typed text stays.
+
+The user decided on 2026-11-28 that **`SnippetPicker.ShownAt` decides what the list shows and when it closes**, for both apps' lists: the cursor at or before the "/", a "/" that no longer opens the list, or nothing matching closes it. Each app passes the snippets it offers, so "nothing matches" counts only those: the phone leaves out the task reference, and the desktop passes `Snippets.All`. No `SlashBefore`, like the mention list's `AtBefore`, is added: each app keeps track of its "/" itself, as the desktop's text anchor does, so a "/" that's deleted never reopens the list at an earlier "/" on the line, and the snippet list doesn't reopen after an erase, which is what `AtBefore` is for.
 
 ### Typing an at sign opens the mention list
 
@@ -120,6 +129,12 @@ public sealed record TextAndSelection
     public string Text { get; }
     public int SelectionStart { get; }
     public int SelectionLength { get; }
+
+    /// The text with what lies from `from` to the end of the selection replaced by text, the cursor right after
+    /// text, and no selection. `from` may be inside the selection. Every editor command that replaces typed text up
+    /// to the cursor, such as a picker's insertion, uses it. Throws ArgumentOutOfRangeException when `from` is
+    /// negative or past the selection's end, and ArgumentNullException for a null text.
+    public TextAndSelection Replacing(int from, string text);
 }
 
 public static class Formatting
@@ -142,6 +157,10 @@ public static class Lists
     public static TextAndSelection? Enter(TextAndSelection field);
     public static TextAndSelection? Indent(TextAndSelection field);
     public static TextAndSelection? Outdent(TextAndSelection field);
+
+    /// Adds "- " to each selected line, or removes the marker when every selected line has one.
+    /// Proposed for the Android Task editor's List button. Throws ArgumentNullException when field is null.
+    public static TextAndSelection ToggleBullets(TextAndSelection field);
 }
 
 public enum SnippetNeeds { None, Time, ClipboardText, ImageMarkdown, TaskToReference }
@@ -195,7 +214,13 @@ public static class SnippetPicker
     /// Throws ArgumentOutOfRangeException when slashIndex isn't a "/" before the cursor.
     public static IReadOnlyList<ISnippet> Matching(TextAndSelection field, int slashIndex);
 
-    /// Inserts the snippet in place of the "/" and the text typed after it. Throws as Matching does.
+    /// The snippets the list shows: those in offered that match the text between the "/" and the cursor, in
+    /// offered's order. Null when the list must close: the cursor is at or before slashIndex, OpensAt is false
+    /// there, or nothing in offered matches. Throws ArgumentNullException for a null argument.
+    public static IReadOnlyList<ISnippet>? ShownAt(TextAndSelection field, int slashIndex, IReadOnlyList<ISnippet> offered);
+
+    /// Inserts the snippet in place of the "/" and the text typed after it, through the selection's end,
+    /// removed with TextAndSelection.Replacing. Throws as Matching does.
     public static TextAndSelection Insert(TextAndSelection field, int slashIndex, ISnippet snippet, SnippetInput input);
 }
 ```
@@ -220,11 +245,13 @@ public static class MentionPicker
     /// Throws ArgumentNullException for a null field.
     public static int? AtBefore(TextAndSelection field);
 
-    /// Replaces the "@" and the text typed after it with the mention's Markdown, unchanged, and puts the cursor
-    /// after it. Throws ArgumentOutOfRangeException when QueryOf would answer null, and ArgumentException for an empty mention.
+    /// Replaces the "@" and the text typed after it, through the selection's end, with the mention's Markdown,
+    /// unchanged, through TextAndSelection.Replacing. Throws ArgumentOutOfRangeException when QueryOf would answer null, and ArgumentException for an empty mention.
     public static TextAndSelection Insert(TextAndSelection field, int atIndex, string mention);
 }
 ```
+
+The user decided on 2026-11-28 that **`TextAndSelection.Replacing` is the one home for replacing typed text through the selection's end.** Both pickers' `Insert`, the phone's Image snippet and "/" button, and the desktop's snippet and task lists use it, and none writes that edit itself. Its start may lie inside the selection: the desktop's task list, opened by a snippet's key, replaces from where the cursor was, and by then the selection may start before that.
 
 ## Failure modes
 
@@ -249,10 +276,17 @@ The options below were considered and rejected, grouped by decision.
 - Who tells the app that the mention list must close:
   - **A separate `IsOpen` beside a throwing `QueryOf`**: two calls for each keystroke, and an app that skips `IsOpen` gets an exception or a query across lines.
   - **Each app checks the close cases itself**: the rules would live in both apps' editors.
+- Who tells the app that the snippet list must close:
+  - **`ShownAt` without `offered`, with the phone filtering afterwards**: the phone would repeat the "nothing left means close" check, so the rule would have two homes.
+  - **An `includeTaskReference` flag**: an option for one caller, and which snippets an app offers is the app's choice.
 - Where an "@" opens the list:
   - **Only at a line start or after a space, the same rule as "/"**: a mention right after "(" or "-" would need a space first.
 - Where the rule for finding the "@" before the cursor lives:
   - **The desktop Task editor scans back itself, with `OpensAt` and `QueryOf`**: the rule for which "@" counts would live in the Task editor, and the Android app would copy it. The user chose `MentionPicker.AtBefore`.
+- Where replacing typed text through the selection's end lives:
+  - **Each caller writes it out**, as five places did: the same edit, and its bounds, in five homes. The user chose `TextAndSelection.Replacing`.
+  - **`SnippetPicker.Remove`, for the "/" only**: the desktop's task list, opened from a shortcut with no "/", would keep its own copy.
+  - **The phone's Image choice inserts an empty image through `SnippetPicker.Insert`**: no new member, but the desktop's copy would stay, and the phone would depend on an empty image inserting nothing.
 - How the task reference escapes the title:
   - **A backslash before every `[`, `]`, and `\`**: each of the title's escapes would show its backslash, such as "ana\.pop" for a mentioned alias.
   - **The Task editor removes the escapes from a mention's text first**: a name such as `Ana *QA*` would show "QA" in italic in the reference.

@@ -15,8 +15,6 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 internal sealed class ImageInsertion
 {
     private const string ClipboardAltText = "image";
-    private const string FailedPrefix = "The image wasn't added: ";
-    private const string TooLargeMessage = FailedPrefix + "it can't be shrunk to 1 MB.";
 
     private readonly ITasks _tasks;
     private readonly IClipboard _clipboard;
@@ -111,32 +109,22 @@ internal sealed class ImageInsertion
         _report("");
     }
 
-    // Runs the step that gets or keeps an image. A failure is reported, leaves the text as it was, and returns false.
+    // Runs the step that gets or keeps an image. A failure is logged and reported, leaves the text as it was, and returns false.
     private bool Guarded<T>(ITextField field, Func<T> step, out T? result)
     {
-        try
+        T? value = default;
+        var done = StoreFailures.Run(() => value = step(), MessageOf, message => _report(message), _logger);
+        result = value;
+        if (!done)
         {
-            result = step();
-            return true;
-        }
-        catch (ImageTooLargeException failure)
-        {
-            _logger.Error(failure, "An image couldn't be added: it can't be shrunk to 1 MB");
-            Fail(field, TooLargeMessage);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ExternalException)
-        {
-            _logger.Error(e, "An image couldn't be added");
-            Fail(field, FailedPrefix + e.Message);
+            field.FocusField();
         }
 
-        result = default;
-        return false;
+        return done;
     }
 
-    private void Fail(ITextField field, string message)
-    {
-        _report(message);
-        field.FocusField();
-    }
+    // The shared words for an image, then the clipboard's own failure, which only the desktop reads.
+    private static string? MessageOf(Exception failure) =>
+        TaskFailureText.ImageMessageOf(failure)
+        ?? (failure is ExternalException ? TaskFailureText.ImageFailedPrefix + failure.Message : null);
 }

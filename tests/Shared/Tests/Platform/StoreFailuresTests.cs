@@ -1,25 +1,20 @@
-using System.IO;
 using Memoria.ToDo.Shared.Fakes;
-using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
 using Memoria.ToDo.Testing;
-using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.Platform.Tests;
+namespace Memoria.ToDo.Shared.Platform.Tests;
 
-/// <summary>The messages for the failures every store call can throw, which every window that shows them shares.</summary>
+/// <summary>The messages for the failures every store call can throw, which every app's windows share.</summary>
 [Unit]
 public class StoreFailuresMessageTests
 {
     [Fact]
-    public void Tells_the_user_to_choose_a_repository_folder_when_there_is_none()
+    public void Knows_no_message_for_a_missing_repository_folder_so_that_each_app_words_it()
     {
-        Assert.Equal(
-            "There is no repository folder yet. Open Configure and choose one.",
-            StoreFailures.MessageOf(new NoRepositoryFolderException()));
+        Assert.Null(StoreFailures.MessageOf(new NoRepositoryFolderException()));
     }
 
     [Fact]
@@ -80,6 +75,33 @@ public class StoreFailuresNoticeFailedTests
     }
 }
 
+/// <summary>The message for a change that may be only partly saved.</summary>
+[Unit]
+public class StoreFailuresIncompleteTests
+{
+    [Fact]
+    public void Says_the_change_may_be_only_partly_saved_and_names_the_first_failure()
+    {
+        var text = StoreFailures.Incomplete(new AggregateException(new IOException("a"), new IOException("b")));
+
+        Assert.Equal("The change may be only partly saved: a", text);
+    }
+
+    [Fact]
+    public void Names_the_exceptions_own_message_when_it_holds_no_failure()
+    {
+        var text = StoreFailures.Incomplete(new AggregateException("Several things failed"));
+
+        Assert.Equal("The change may be only partly saved: Several things failed", text);
+    }
+
+    [Fact]
+    public void Rejects_a_missing_failure()
+    {
+        Assert.Equal("failure", Assert.Throws<ArgumentNullException>(() => StoreFailures.Incomplete(null!)).ParamName);
+    }
+}
+
 /// <summary>Running a store call so that a known failure is reported with its message and any other failure passes on.</summary>
 [Unit]
 public class StoreFailuresRunTests
@@ -106,16 +128,6 @@ public class StoreFailuresRunTests
 
         Assert.False(done);
         Assert.Equal(["The disk is full."], _reports);
-    }
-
-    [Fact]
-    public void A_missing_repository_folder_is_reported_with_the_platforms_message()
-    {
-        var done = StoreFailures.Run(
-            () => throw new NoRepositoryFolderException(), StoreFailures.MessageOf, _reports.Add, Logger.None);
-
-        Assert.False(done);
-        Assert.Equal(["There is no repository folder yet. Open Configure and choose one."], _reports);
     }
 
     [Fact]

@@ -33,6 +33,18 @@ Memoria.ToDo.Shared.Platform.IFileSystem.ListFiles(string! folder) -> System.Col
 Memoria.ToDo.Shared.Platform.IFileSystem.MoveFile(string! sourcePath, string! targetPath) -> void
 Memoria.ToDo.Shared.Platform.IFileSystem.ReadFile(string! path) -> byte[]!
 Memoria.ToDo.Shared.Platform.IFileSystem.WriteFile(string! path, System.ReadOnlySpan<byte> content) -> void
+Memoria.ToDo.Shared.Platform.IDirectoryIdentity
+Memoria.ToDo.Shared.Platform.IDirectoryIdentity.IsSameOrDescendant(string! directory, string! ancestor) -> bool
+Memoria.ToDo.Shared.Platform.LocalFileSystem
+Memoria.ToDo.Shared.Platform.LocalFileSystem.DeleteFile(string! path) -> void
+Memoria.ToDo.Shared.Platform.LocalFileSystem.DeleteFolder(string! path) -> void
+Memoria.ToDo.Shared.Platform.LocalFileSystem.FileExists(string! path) -> bool
+Memoria.ToDo.Shared.Platform.LocalFileSystem.IsSameOrDescendantDirectory(string! directory, string! ancestor) -> bool
+Memoria.ToDo.Shared.Platform.LocalFileSystem.ListFiles(string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
+Memoria.ToDo.Shared.Platform.LocalFileSystem.LocalFileSystem(Memoria.ToDo.Shared.Platform.IDirectoryIdentity! directories) -> void
+Memoria.ToDo.Shared.Platform.LocalFileSystem.MoveFile(string! sourcePath, string! targetPath) -> void
+Memoria.ToDo.Shared.Platform.LocalFileSystem.ReadFile(string! path) -> byte[]!
+Memoria.ToDo.Shared.Platform.LocalFileSystem.WriteFile(string! path, System.ReadOnlySpan<byte> content) -> void
 Memoria.ToDo.Shared.Platform.IRepositoryAccess
 Memoria.ToDo.Shared.Platform.IRepositoryAccess.Add(Memoria.ToDo.Shared.Platform.IRepositoryPart! part) -> void
 Memoria.ToDo.Shared.Platform.IRepositoryAccess.Folder.get -> string?
@@ -91,3 +103,8 @@ static Memoria.ToDo.Shared.Platform.MarkdownLabel.Escape(string! label) -> strin
 static Memoria.ToDo.Shared.Platform.RepositoryPath.Split(string! relativePath) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Memoria.ToDo.Shared.Platform.SkippedFile.Of(string! relativePath, System.Exception! failure) -> Memoria.ToDo.Shared.Platform.ISkippedRepositoryFile!
 static Memoria.ToDo.Shared.Platform.SkippedFile.Skips(System.Exception! failure) -> bool
+Memoria.ToDo.Shared.Platform.StoreFailures
+static Memoria.ToDo.Shared.Platform.StoreFailures.Incomplete(System.AggregateException! failure) -> string!
+static Memoria.ToDo.Shared.Platform.StoreFailures.MessageOf(System.Exception! failure) -> string?
+static Memoria.ToDo.Shared.Platform.StoreFailures.NoticeFailed(Memoria.ToDo.Shared.Platform.NoticeFailedException! failure) -> string!
+static Memoria.ToDo.Shared.Platform.StoreFailures.Run(System.Action! call, System.Func<System.Exception!, string?>! messageOf, System.Action<string!>! report, Serilog.ILogger! logger) -> bool

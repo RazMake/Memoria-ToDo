@@ -1,13 +1,32 @@
-using System.IO;
-using Memoria.ToDo.Shared.Platform;
+namespace Memoria.ToDo.Shared.Platform;
 
-namespace Memoria.ToDo.Desktop.App;
-
-/// <summary>Files on this Windows device. A write goes to a temporary file first, so a failure leaves the old file whole.</summary>
-internal sealed class WindowsFileSystem : IFileSystem
+/// <summary>
+/// How one system tells whether a folder is another or lies inside it, resolving its own aliases.
+/// Each app implements it beside its composition root, or in its platform when its tests need it.
+/// </summary>
+public interface IDirectoryIdentity
 {
+    /// <summary>
+    /// The containment check of <see cref="IFileSystem.IsSameOrDescendantDirectory"/>, with the same arguments,
+    /// results, and failures.
+    /// </summary>
+    bool IsSameOrDescendant(string directory, string ancestor);
+}
+
+/// <summary>Files on this device through .NET's file calls, following <see cref="IFileSystem"/>'s rules. A write goes to a temporary file first, so a failure leaves the old file whole.</summary>
+public sealed class LocalFileSystem : IFileSystem
+{
+    private readonly IDirectoryIdentity _directories;
+
+    /// <exception cref="ArgumentNullException"><paramref name="directories"/> is null.</exception>
+    public LocalFileSystem(IDirectoryIdentity directories)
+    {
+        ArgumentNullException.ThrowIfNull(directories);
+        _directories = directories;
+    }
+
     public bool IsSameOrDescendantDirectory(string directory, string ancestor) =>
-        WindowsDirectoryIdentity.IsSameOrDescendant(directory, ancestor);
+        _directories.IsSameOrDescendant(directory, ancestor);
 
     public bool FileExists(string path) => File.Exists(path);
 

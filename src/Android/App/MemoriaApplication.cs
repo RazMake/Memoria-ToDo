@@ -7,6 +7,8 @@ using Memoria.ToDo.Android.Platform;
 using Memoria.ToDo.Android.Shell;
 using Memoria.ToDo.Android.TaskEditor;
 using Memoria.ToDo.Android.TaskList;
+using Memoria.ToDo.Shared.Platform;
+using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 using Serilog.Core;
 
@@ -32,10 +34,19 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         AppDomain.CurrentDomain.UnhandledException += (_, e) => log.Fatal(e.ExceptionObject as Exception, "An error no module handled ended the app");
 
         var opener = new ScreenOpener(this);
-        var add = AddScreen.Create(opener, ForComponent("Task editor"));
+        var files = AndroidFileSystem.Create();
+        var repository = new SyncedRepository(ForComponent("Platform"));
+        var tasks = TaskStore.Create(
+            files, new BitmapImageEncoder(ForComponent("App")), TimeProvider.System, Path.Combine(FilesDir!.AbsolutePath, "device"), repository, ForComponent("Tasks"));
+
+        // The phone always has its repository folder: created here, selected once, never chosen by the user. A failure ends the app.
+        var cloneFolder = Directory.CreateDirectory(Path.Combine(FilesDir.AbsolutePath, "clone")).FullName;
+        repository.Select(cloneFolder);
+
+        var add = AddScreen.Create(tasks, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
         var configure = ConfigureScreen.Create(opener, ForComponent("Configure"));
         var taskView = TaskViewScreen.Create(add, configure.Show, opener, ForComponent("Task list"));
-        AppEntry.Connect(taskView, ForComponent("Shell"));
+        AppEntry.Connect(taskView, add, ForComponent("Shell"));
 
         log.Information("The app started, version {Version}", VersionName());
     }

@@ -58,7 +58,7 @@ public interface ITasks
     /// <summary>The kept draft, or null when there's none, with its tags normalized, each repeat dropped. Throws <see cref="InvalidDataException"/> when it can't be read.</summary>
     TaskDraft? LoadDraft();
 
-    /// <summary>Replaces the kept draft with this one.</summary>
+    /// <summary>Replaces the kept draft with this one. A blank draft deletes the kept one, unless it can't be read.</summary>
     void KeepDraft(TaskDraft draft);
 
     /// <summary>Deletes the kept draft and its images, and the images saved for any draft this run, including one never kept.</summary>
