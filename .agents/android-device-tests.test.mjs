@@ -162,6 +162,16 @@ describe('Android test framework selection (integration)', () => {
 });
 
 describe('Android hosted toolchain setup (integration)', () => {
+  test('installs the emulator host audio library before running Android device tests', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/android-tests.yml', import.meta.url), 'utf8');
+    const job = workflow.split(/^  android-device-tests:\s*$/m)[1];
+    const steps = job.split(/^      - /m).slice(1);
+    const install = steps.findIndex(step => /sudo apt-get install\b[^\r\n]*\blibpulse0\b/.test(step));
+    const deviceTests = steps.findIndex(step => /node \.agents\/android-device-tests\.mjs\b/.test(step));
+    assert.ok(install >= 0, 'the Linux job must install libpulse0, which the emulator loads even without audio');
+    assert.ok(deviceTests > install, 'the host library must be installed before the emulator runs');
+  });
+
   test('creates private emulator homes without overwriting PowerShells built-in HOME', () => {
     const workflow = readFileSync(new URL('../.github/workflows/android-tests.yml', import.meta.url), 'utf8');
     const step = workflow.split('      - name: Install the pinned Android SDK and JDK into private directories')[1]
