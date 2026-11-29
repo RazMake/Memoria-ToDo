@@ -1,4 +1,13 @@
 Memoria.ToDo.Android.TaskList.ITaskViewScreen
+Memoria.ToDo.Android.TaskList.ITaskViewScreen.ResolveSwipesLeft.get -> bool
+Memoria.ToDo.Android.TaskList.ITaskViewScreen.ResolveSwipesLeft.set -> void
+Memoria.ToDo.Android.TaskList.IDescriptionWebView
+Memoria.ToDo.Android.TaskList.IDescriptionWebView.CloneAddress.get -> System.Uri!
+Memoria.ToDo.Android.TaskList.IDescriptionWebView.Show(string! page) -> void
+Memoria.ToDo.Android.TaskList.IDescriptionWebView.LinkClicked -> System.EventHandler<string!>?
+Memoria.ToDo.Android.TaskList.IDescriptionWebView.Failed -> System.EventHandler<string!>?
+Memoria.ToDo.Android.TaskList.IDefaultBrowser
+Memoria.ToDo.Android.TaskList.IDefaultBrowser.Open(string! address) -> void
 Memoria.ToDo.Android.TaskList.ITaskViewScreen.Show() -> void
 Memoria.ToDo.Android.TaskList.TaskViewScreen
-static Memoria.ToDo.Android.TaskList.TaskViewScreen.Create(Memoria.ToDo.Android.TaskEditor.IAddScreen! add, System.Action! openSettings, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITaskViewScreen!
+static Memoria.ToDo.Android.TaskList.TaskViewScreen.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Tasks.ITagOrder! tagOrder, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, System.Func<Memoria.ToDo.Android.TaskList.IDescriptionWebView!>! webViews, Memoria.ToDo.Android.TaskList.IDefaultBrowser! browser, Memoria.ToDo.Android.TaskEditor.IAddScreen! add, Memoria.ToDo.Android.TaskEditor.IEditScreen! edit, System.Action! openSettings, System.TimeProvider! time, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITaskViewScreen!

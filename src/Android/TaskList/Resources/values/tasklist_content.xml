@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <item name="tasklist_task_title" type="id" />
+  <item name="tasklist_edit" type="id" />
+  <item name="tasklist_resolved" type="id" />
+  <string name="tasklist_edit">Edit</string>
+  <string name="tasklist_search">Search tasks</string>
+  <string name="tasklist_undo">Undo</string>
+  <string name="tasklist_resolved_count">%1$d resolved</string>
+</resources>

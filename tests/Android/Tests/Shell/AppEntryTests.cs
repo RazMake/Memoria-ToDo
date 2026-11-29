@@ -9,6 +9,7 @@ namespace Memoria.ToDo.Android.Shell.Tests;
 /// <summary>Counts how often Task View was shown.</summary>
 internal sealed class CountingTaskViewScreen : ITaskViewScreen
 {
+    public bool ResolveSwipesLeft { get; set; }
     public int Shown { get; private set; }
 
     public void Show() => Shown++;

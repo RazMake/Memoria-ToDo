@@ -20,7 +20,7 @@ Every module follows the rules below, and the [module map](#module-map) lists th
 
 ### The platform serves every module and knows none
 
-- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, and the [contact address](#a-contact-address-has-one-home), and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
+- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, the [contact address](#a-contact-address-has-one-home), the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), and the [Undo bar's pending action](#one-pending-undo-waits-10-seconds-at-a-time), and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
 - **Every module takes the time from .NET's [TimeProvider](https://learn.microsoft.com/en-us/dotnet/api/system.timeprovider)**, which gives the time and timers, and the composition root passes the system's. The shared library has no clock interface of its own. The one exception is the time on a log entry, which Serilog stamps, as [Logging](logging.md#every-module-logs-through-serilogs-logger) says.
 - **Every project outside the modules marks its public interface as modules do.** The platform's projects, and each app's projects outside its modules, such as the one with its composition root, keep everything else `internal` and list their public interface in the two public API files.
 - **Code shared by two modules moves to the platform**, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. Code shared only inside one module stays in that module.
@@ -413,6 +413,96 @@ public static class ContactAddress
 
     /// The ID in a contact address, or null when the address isn't one.
     public static string? IdOf(string address);
+}
+```
+
+### An on-or-off setting file keeps one switch on this device
+
+Decided: Updates' [Auto update](desktop/updates.md#auto-update-updates-each-night-once-no-window-is-open), the [MCP server's switch](desktop/mcp-server.md#a-switch-in-configure-turns-it-off-on-this-device), [Keep awake](desktop/keep-awake.md), and the Android app's [swipe direction](android/configure.md#each-setting-has-one-owner) keep their value by one rule, so the rule lives in the shared platform, in one class they all use, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. You chose on November 28, 2026 to move it there from the desktop's platform, with its behavior unchanged, for the Android app's second use. Each caller keeps its own file name, its default, and the name its messages use; the class knows neither module nor folder.
+
+- **The file holds `on` or `off`** as UTF-8 text, with no byte-order mark and no line break. Reading ignores whitespace around the word.
+- **A missing file gives the caller's default**, with no failure.
+- **A file that can't be read, or holds anything else, counts as off.** Read returns the reason, which starts with the caller's name for the file, and logs it at Warning through the caller's logger. So a damaged file never turns a switch on.
+- **Write replaces the whole file** through the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), and fails with its exception, keeping the old file. The class logs no write; each module logs its switch turned on or off, as [Logging](logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) lists.
+- **Making it checks its arguments and does no I/O.**
+- **It's a platform class, not an interface**, as the other parts are: one implementation, and tests run it on the shared `FakeFileSystem`, so its tests are unit tests. Each caller's tests keep checking its own file name and default.
+
+Proposed, a decision to confirm: this shape, with `path` the full path the caller builds from the device folder. Only its namespace changed in the move:
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// One switch kept in a file on this device as "on" or "off".
+public sealed class OnOffSettingFile
+{
+    /// path is the file's full path. whenMissing is the value when there's no file. name names the file
+    /// in failures and log entries, such as "Auto update's file". Does no I/O.
+    /// Throws ArgumentNullException for a null argument, and ArgumentException when path isn't fully
+    /// qualified or name is empty.
+    public OnOffSettingFile(IFileSystem files, string path, bool whenMissing, string name, Serilog.ILogger logger);
+
+    /// The saved value, and a null Failure. whenMissing when there's no file. Off, with Failure saying why,
+    /// when the file can't be read (IOException or UnauthorizedAccessException) or holds something other
+    /// than on or off; logs that at Warning. Other exceptions pass through.
+    public (bool On, string? Failure) Read();
+
+    /// Saves the value. Fails with the file system's exception, keeping the old file.
+    public void Write(bool on);
+}
+```
+
+Three options were ruled out:
+
+- **Each module keeps its own copy**: the same rule in several places, which the no-duplication rule forbids.
+- **Each module's class stays, and only the parsing moves to the platform**: the read, its failure text, and its log entry would still be written twice.
+- **The Android app keeps its swipe direction in Android's SharedPreferences**, as [Configure](android/configure.md#ruled-out) says.
+
+### One pending Undo waits 10 seconds at a time
+
+Both apps' Task Views show an Undo bar after a delete or a discarded edit: the [desktop's](desktop/task-list.md#keys-and-the-mouse-reorder-resolve-and-delete) and [Android's](android/task-list.md#swipes-resolve-and-delete-and-a-long-press-moves-a-task). What's pending, and when it finishes, is one rule, so the class that keeps it lives in the shared platform. You chose on November 28, 2026 to move it there from the desktop's Task list, with its behavior unchanged.
+
+- **One thing is pending at a time.** Starting a new one finishes the earlier one first, for good.
+- **It finishes on its own after 10 seconds**, or when its caller finishes it, such as when Task View closes. Undo brings it back instead.
+- **It knows which task it's about**, so a caller can finish it only when it's about a given task, and leave any other pending.
+- **Its timer fires on any thread**, so it finishes through the `post` its caller gives, which runs the action on the screen's thread. A timer from a replaced or finished one does nothing.
+- **It logs nothing itself**: each caller logs what it starts, finishes, and undoes.
+
+Proposed, a decision to confirm: this declaration, moved unchanged from the desktop's internal class:
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// The one thing the Undo bar can undo at a time.
+public sealed class PendingUndo : System.IDisposable
+{
+    /// time times the 10 seconds; post runs an action on the screen's thread; changed is called after
+    /// each change, so the bar shows or hides.
+    public PendingUndo(System.TimeProvider time, System.Action<System.Action> post, System.Action changed);
+
+    /// Whether something can be undone now, so the bar shows.
+    public bool IsPending { get; }
+
+    /// What the bar says is undoable.
+    public string Label { get; }
+
+    /// The task the pending one is about, or null when none is pending.
+    public string? TaskId { get; }
+
+    /// Finishes the pending one, then makes this one, about the task taskId, the pending one.
+    /// commit finishes it for good; undo brings it back.
+    public void Start(string label, string taskId, System.Action commit, System.Action undo);
+
+    /// Brings the pending one back. Does nothing when none is pending.
+    public void Undo();
+
+    /// Finishes the pending one for good when it's about taskId; leaves any other one pending.
+    public void CommitIfFor(string taskId);
+
+    /// Finishes the pending one for good. Does nothing when none is pending.
+    public void Commit();
+
+    /// Stops the timer and drops the pending one without finishing it.
+    public void Dispose();
 }
 ```
 

@@ -18,7 +18,8 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
     where TActivity : NativeActivity
 {
     private readonly TaskCompletionSource<TActivity> _resumed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly TaskCompletionSource _destroyed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource _destroyed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource<TActivity>? _recreated;
     private readonly NativeApplication _application = Assert.IsAssignableFrom<NativeApplication>(NativeApplication.Context);
     private TActivity? _activity;
 
@@ -52,6 +53,36 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
         check(activity);
     });
 
+    public async Task RecreateAsync()
+    {
+        var resumed = new TaskCompletionSource<TActivity>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                var activity = _activity ?? throw new InvalidOperationException("The native screen has not opened.");
+                if (_recreated is not null)
+                {
+                    throw new InvalidOperationException("The native screen is already being recreated.");
+                }
+
+                _recreated = resumed;
+                activity.Recreate();
+            });
+            await resumed.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                if (ReferenceEquals(_recreated, resumed))
+                {
+                    _recreated = null;
+                }
+            });
+        }
+    }
+
     /// <summary>Closes the screen as Back does, and returns once Android destroyed it, after it stopped.</summary>
     public async Task FinishAsync()
     {
@@ -69,8 +100,22 @@ internal sealed class NativeScreen<TActivity> : Java.Lang.Object, NativeApplicat
         Dispose();
     }
 
-    public void OnActivityCreated(NativeActivity activity, Bundle? savedInstanceState) { if (activity is TActivity screen) _activity = screen; }
-    public void OnActivityResumed(NativeActivity activity) { if (activity is TActivity screen) _resumed.TrySetResult(screen); }
+    public void OnActivityCreated(NativeActivity activity, Bundle? savedInstanceState)
+    {
+        if (activity is TActivity screen)
+        {
+            _activity = screen;
+            _destroyed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+    public void OnActivityResumed(NativeActivity activity)
+    {
+        if (activity is TActivity screen)
+        {
+            _resumed.TrySetResult(screen);
+            _recreated?.TrySetResult(screen);
+        }
+    }
     public void OnActivityDestroyed(NativeActivity activity) { if (activity is TActivity) _destroyed.TrySetResult(); }
     public void OnActivityPaused(NativeActivity activity) { }
     public void OnActivitySaveInstanceState(NativeActivity activity, Bundle outState) { }

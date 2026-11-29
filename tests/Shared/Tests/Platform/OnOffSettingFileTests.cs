@@ -1,18 +1,17 @@
 using System.IO;
 using System.Text;
-using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Serilog.Events;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.Platform.Tests;
+namespace Memoria.ToDo.Shared.Platform.Tests;
 
 /// <summary>An on-or-off setting file: one switch kept as <c>on</c> or <c>off</c> in a file on this device.</summary>
 [Unit]
 public class OnOffSettingFileTests
 {
-    private const string Folder = @"C:\Memoria\Device";
-    private const string Path = Folder + @"\switch.txt";
+    private static readonly string Folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Memoria", "Device");
+    private static readonly string Path = System.IO.Path.Combine(Folder, "switch.txt");
     private const string Name = "The switch";
 
     private readonly FakeFileSystem _files = new();

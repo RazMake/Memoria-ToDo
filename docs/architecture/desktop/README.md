@@ -34,7 +34,7 @@ Each window module keeps its screens' state and logic in internal [view models](
 
 The desktop platform, `Memoria.ToDo.Desktop.Platform`, holds the app's startup, as [Modules](../modules.md#the-platform-serves-every-module-and-knows-none) decides. The composition root, `Memoria.ToDo.Desktop.App`, builds the app from the modules and hands it to the platform to run.
 
-The platform's public interface has these parts: the three below, which are decided; a third part that [opens windows](#windows-open-on-the-screen-with-the-mouse-pointer), a fourth that [makes them again](#a-closed-window-is-made-again-on-the-next-show), and a fifth, the app's name, each proposed further down; the app's [version](#the-apps-version-has-one-home), which the user decided; and the [keyboard parts](#window-modules-read-keys-through-the-platform) the window modules share; and, proposed, [Close window keys](#the-close-window-shortcut-closes-any-of-the-apps-windows) and the theme follower, below the theme; and [Save keys](#the-save-shortcut-saves-in-any-window-that-edits), which the user decided; and [Start with Windows](#start-with-windows-is-a-port-the-platform-publishes), which the user decided; and the [message box](#the-message-box-is-a-port-the-platform-publishes), which the user decided; and the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), which Updates and the MCP server share. The decided parts are:
+The platform's public interface has these parts: the three below, which are decided; a third part that [opens windows](#windows-open-on-the-screen-with-the-mouse-pointer), a fourth that [makes them again](#a-closed-window-is-made-again-on-the-next-show), and a fifth, the app's name, each proposed further down; the app's [version](#the-apps-version-has-one-home), which the user decided; and the [keyboard parts](#window-modules-read-keys-through-the-platform) the window modules share; and, proposed, [Close window keys](#the-close-window-shortcut-closes-any-of-the-apps-windows) and the theme follower, below the theme; and [Save keys](#the-save-shortcut-saves-in-any-window-that-edits), which the user decided; and [Start with Windows](#start-with-windows-is-a-port-the-platform-publishes), which the user decided; and the [message box](#the-message-box-is-a-port-the-platform-publishes), which the user decided. The [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device) it used to hold is now the shared platform's. The decided parts are:
 
 - **The app's lifetime**: an interface with two steps, start and stop. Start receives a way to end the app. [Shell](shell.md#public-interface) implements it, so the platform names no module. Proposed: the way to end the app works from any thread. The platform passes the call to the UI thread and returns without waiting, so a module that ends the app from a background task needs no thread rule of its own. This is a decision to confirm.
 - **Run the app**: takes a function that builds the lifetime, a positive finite shutdown grace period, and its logger, and returns the process's exit code. The composition root supplies 40 seconds; the platform does not know the modules' cleanup budgets. Invalid arguments fail before WPF or any shutdown work starts. In order, it:
@@ -565,44 +565,7 @@ Proposed, a decision to confirm: the box is titled with the [app's name](#the-pl
 
 ### An on-or-off setting file keeps one switch on this device
 
-Decided: Updates' [Auto update](updates.md#auto-update-updates-each-night-once-no-window-is-open) and the [MCP server's switch](mcp-server.md#a-switch-in-configure-turns-it-off-on-this-device) keep their value by one rule, so the rule lives in the platform, in one class both use, as the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) requires. Each module keeps its own file name, its default, and the name its messages use; the class knows neither module nor folder.
-
-- **The file holds `on` or `off`** as UTF-8 text, with no byte-order mark and no line break. Reading ignores whitespace around the word.
-- **A missing file gives the caller's default**, with no failure.
-- **A file that can't be read, or holds anything else, counts as off.** Read returns the reason, which starts with the caller's name for the file, and logs it at Warning through the caller's logger. So a damaged file never turns a switch on.
-- **Write replaces the whole file** through the [file system interface](../modules.md#the-file-system-interface-reads-and-writes-whole-files), and fails with its exception, keeping the old file. The class logs no write; each module logs its switch turned on or off, as [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) lists.
-- **Making it checks its arguments and does no I/O.**
-- **It's a platform class, not an interface**, as the other parts are: one implementation, and tests run it on the shared `FakeFileSystem`, so its tests are unit tests. Updates' and the MCP server's tests keep checking their own file name and default.
-
-Proposed, a decision to confirm: this shape, with `path` the full path the module builds from the device folder:
-
-```csharp
-namespace Memoria.ToDo.Desktop.Platform;
-
-/// One switch kept in a file on this device as "on" or "off".
-public sealed class OnOffSettingFile
-{
-    /// path is the file's full path. whenMissing is the value when there's no file. name names the file
-    /// in failures and log entries, such as "Auto update's file". Does no I/O.
-    /// Throws ArgumentNullException for a null argument, and ArgumentException when path isn't fully
-    /// qualified or name is empty.
-    public OnOffSettingFile(Memoria.ToDo.Shared.Platform.IFileSystem files, string path, bool whenMissing,
-        string name, Serilog.ILogger logger);
-
-    /// The saved value, and a null Failure. whenMissing when there's no file. Off, with Failure saying why,
-    /// when the file can't be read (IOException or UnauthorizedAccessException) or holds something other
-    /// than on or off; logs that at Warning. Other exceptions pass through.
-    public (bool On, string? Failure) Read();
-
-    /// Saves the value. Fails with the file system's exception, keeping the old file.
-    public void Write(bool on);
-}
-```
-
-Two options were ruled out:
-
-- **Updates and the MCP server each keep their own copy**: the same rule in two places, which the no-duplication rule forbids.
-- **Each module's class stays, and only the parsing moves to the platform**: the read, its failure text, and its log entry would still be written twice.
+Updates' [Auto update](updates.md#auto-update-updates-each-night-once-no-window-is-open), the [MCP server's switch](mcp-server.md#a-switch-in-configure-turns-it-off-on-this-device), and [Keep awake](keep-awake.md) each keep their switch in a file through `OnOffSettingFile`. It moved from the desktop's platform to the shared platform, `Memoria.ToDo.Shared.Platform`, when the Android app's swipe direction became its next user. [Modules](../modules.md#an-on-or-off-setting-file-keeps-one-switch-on-this-device) holds its rules and declaration.
 
 ### The composition root names the MCP server's pipe and runs its bridge
 

@@ -5,6 +5,15 @@ namespace Memoria.ToDo.Shared.Tasks;
 /// <summary>The words an editor shows when saving a task fails.</summary>
 public static class TaskFailureText
 {
+    public const string TaskMissingMessage = "This task no longer exists.";
+
+    public static string? ListMessageOf(Exception failure) => failure switch
+    {
+        TaskNotFoundException => TaskMissingMessage,
+        AggregateException aggregate => StoreFailures.Incomplete(aggregate),
+        _ => StoreFailures.MessageOf(failure),
+    };
+
     /// <summary>
     /// "This task no longer exists. Copy your changes before leaving the editor." for <see cref="TaskNotFoundException"/>;
     /// <see cref="StoreFailures.Incomplete"/>'s words for <see cref="AggregateException"/>; "The task wasn't saved: " followed by the

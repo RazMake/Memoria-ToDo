@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="taskeditor_add_title">Add new task</string>
+  <string name="taskeditor_edit_title">Edit task</string>
   <string name="taskeditor_save">Save</string>
   <string name="taskeditor_clear">Clear</string>
   <string name="taskeditor_title_hint">Title</string>

@@ -18,6 +18,11 @@ Proposed: Configure holds the settings in the table below, plus sync status and 
 
 Configure changes the deletion delay and sets up sync as on the [desktop](../desktop/configure.md#each-setting-has-one-owner).
 
+Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
+
+- **Step 4's Configure shows only the deletion delay and the swipe direction**; step 5 adds sync's setup and status. The delay is a days field with a Save button. It reads, checks, and saves through Tasks' [deletion delay setting](../tasks.md#both-apps-configure-screens-share-the-deletion-delay-fields-rules), which the desktop's Configure uses too, and shows that setting's message under the field.
+- **The swipe direction is one switch, "Swipe left to resolve"**, off by default, and it applies to the next swipe in Task View. It's kept in `device/swipe-left-resolves.txt`, and its messages call it "Swipe direction's file". When it can't be read, the switch is off; when it can't be saved, the switch keeps its last value. Either way the message shows under the fields.
+
 Proposed, each a decision to confirm:
 
 - The swipe direction is this phone's setting and never syncs.
@@ -47,25 +52,45 @@ Shell uses these parts:
 - **Whether the phone is configured**, from Sync's setup.
 - **This phone's settings**: the swipe direction, with a notice when it changes. Shell hands it to the Task list.
 
-Proposed for [delivery step 1](README.md#delivery-backlog), Show Configure with an empty screen; later steps add the rest:
+For [delivery step 4](README.md#delivery-backlog), `Create` takes the shared settings and the switch's file, and publishes this phone's settings. Whether the phone is configured waits for step 5. The Task list can't use Configure, so the setting is a plain `bool` that Shell copies:
 
 ```csharp
 namespace Memoria.ToDo.Android.Configure;
 
-/// The settings screen.
-public interface IConfigureScreen
+/// This phone's own settings, which never sync. Used, and its event raised, on the UI thread.
+public interface IPhoneSettings
 {
-    /// Opens Configure in front of the app's other screens.
-    void Show();
+    /// Whether swiping left resolves a task and swiping right deletes it. False when it was never set
+    /// or can't be read.
+    bool ResolveSwipesLeft { get; }
+
+    /// Raised after a setting changes.
+    event System.EventHandler? Changed;
 }
 
 public static class ConfigureScreen
 {
-    /// Prepares Configure. Its Show asks screens to open Configure's activity.
-    /// Throws ArgumentNullException when an argument is null.
-    public static IConfigureScreen Create(Memoria.ToDo.Android.Platform.IScreenOpener screens, Serilog.ILogger logger);
+    /// Prepares Configure, and reads this phone's settings. Its Show asks screens to open Configure's
+    /// activity, which changes the deletion delay through sharedSettings and the swipe direction in
+    /// swipeLeftResolves. Throws ArgumentNullException when an argument is null.
+    public static IConfigureScreen Create(
+        Memoria.ToDo.Shared.Tasks.ISharedTaskSettings sharedSettings,
+        Memoria.ToDo.Shared.Platform.OnOffSettingFile swipeLeftResolves,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+
+public interface IConfigureScreen
+{
+    /// Opens Configure in front of the app's other screens.
+    void Show();
+
+    /// This phone's settings, as read when Configure was prepared and changed since.
+    IPhoneSettings PhoneSettings { get; }
 }
 ```
+
+The composition root makes the switch's file in the phone's `device` folder, off when missing. You chose on November 28, 2026 to move the desktop's [`OnOffSettingFile`](../modules.md#an-on-or-off-setting-file-keeps-one-switch-on-this-device) to the shared platform and reuse it, rather than copy its storage logic. Configure's project gains a reference to Tasks', which the [module map](../modules.md#module-map) allows.
 
 ## Failure modes
 
@@ -80,6 +105,9 @@ Most of the settings Configure shows were chosen elsewhere, with their rejected 
 - What setup does with tasks the phone added before sync:
   - **Setup refuses while the folder holds tasks**, and says so: the least work, but the phone's tasks would be stuck until a later step adds a way out.
   - **Setup replaces them, after a warning**: simple, but it deletes what the user wrote.
+- Keeping the swipe direction:
+  - **Android SharedPreferences**: PC unit tests can't reach it, and phone settings would use two kinds of store.
+  - **A new versioned JSON file for one switch**: adds a stored format when the shared on-off file already serves it.
 
 ## Open questions
 

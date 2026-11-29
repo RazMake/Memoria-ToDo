@@ -1,4 +1,18 @@
 Memoria.ToDo.Shared.Platform.ContactAddress
+Memoria.ToDo.Shared.Platform.OnOffSettingFile
+Memoria.ToDo.Shared.Platform.OnOffSettingFile.OnOffSettingFile(Memoria.ToDo.Shared.Platform.IFileSystem! files, string! path, bool whenMissing, string! name, Serilog.ILogger! logger) -> void
+Memoria.ToDo.Shared.Platform.OnOffSettingFile.Read() -> (bool On, string? Failure)
+Memoria.ToDo.Shared.Platform.OnOffSettingFile.Write(bool on) -> void
+Memoria.ToDo.Shared.Platform.PendingUndo
+Memoria.ToDo.Shared.Platform.PendingUndo.PendingUndo(System.TimeProvider! time, System.Action<System.Action!>! post, System.Action! changed) -> void
+Memoria.ToDo.Shared.Platform.PendingUndo.IsPending.get -> bool
+Memoria.ToDo.Shared.Platform.PendingUndo.Label.get -> string!
+Memoria.ToDo.Shared.Platform.PendingUndo.TaskId.get -> string?
+Memoria.ToDo.Shared.Platform.PendingUndo.Start(string! label, string! taskId, System.Action! commit, System.Action! undo) -> void
+Memoria.ToDo.Shared.Platform.PendingUndo.Undo() -> void
+Memoria.ToDo.Shared.Platform.PendingUndo.CommitIfFor(string! taskId) -> void
+Memoria.ToDo.Shared.Platform.PendingUndo.Commit() -> void
+Memoria.ToDo.Shared.Platform.PendingUndo.Dispose() -> void
 Memoria.ToDo.Shared.Platform.FailureList
 Memoria.ToDo.Shared.Platform.FailureList.Add(System.Exception! failure) -> void
 Memoria.ToDo.Shared.Platform.FailureList.Attempt(System.Action! step) -> void

@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Platform\Memoria.ToDo.Android.Platform.csproj" />
     <ProjectReference Include="..\TaskEditor\Memoria.ToDo.Android.TaskEditor.csproj" />
+    <ProjectReference Include="..\..\Shared\Tasks\Memoria.ToDo.Shared.Tasks.csproj" />
+    <ProjectReference Include="..\..\Shared\Rendering\Memoria.ToDo.Shared.Rendering.csproj" />
     <PackageReference Include="Serilog" />
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>
@@ -10,6 +12,7 @@
   <ItemGroup Condition="$(TargetFramework.EndsWith('-android'))">
     <!-- The floating button and top app bar. The package doesn't restore for the PC build. -->
     <PackageReference Include="Xamarin.Google.Android.Material" />
+    <PackageReference Include="Xamarin.AndroidX.RecyclerView" />
   </ItemGroup>
 
 </Project>

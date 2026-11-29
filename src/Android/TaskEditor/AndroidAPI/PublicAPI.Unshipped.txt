@@ -1,0 +1,8 @@
+Memoria.ToDo.Android.TaskEditor.ITagChipRow
+Memoria.ToDo.Android.TaskEditor.ITagChipRow.View.get -> Android.Views.View!
+Memoria.ToDo.Android.TaskEditor.ITagChipRow.Show(System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Android.TaskEditor.TagChip!>! chips) -> void
+Memoria.ToDo.Android.TaskEditor.ITagChipRow.Tapped -> System.EventHandler<string!>?
+Memoria.ToDo.Android.TaskEditor.TagChipRow
+static Memoria.ToDo.Android.TaskEditor.TagChipRow.Create(Android.Content.Context! context) -> Memoria.ToDo.Android.TaskEditor.ITagChipRow!
+Memoria.ToDo.Android.TaskEditor.MarkdownText
+static Memoria.ToDo.Android.TaskEditor.MarkdownText.ShowTitle(Android.Widget.TextView! view, string! markdown, System.Action<string!>! openLink) -> void

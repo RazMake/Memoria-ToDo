@@ -1,15 +1,14 @@
 using System.Globalization;
 using Memoria.ToDo.Shared.Platform;
-using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
-namespace Memoria.ToDo.Desktop.Configure;
+namespace Memoria.ToDo.Shared.Tasks;
 
 /// <summary>
 /// The deletion delay, in days, behind its box: the text to show, how typed text is checked and saved to the shared
 /// settings, and the message to show when reading or saving fails.
 /// </summary>
-internal sealed class DeletionDelaySetting
+public sealed class DeletionDelaySetting
 {
     private readonly ISharedTaskSettings _settings;
     private readonly ILogger _logger;
@@ -59,6 +58,7 @@ internal sealed class DeletionDelaySetting
     /// </summary>
     public void Commit(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         text = text.Trim();
         string? problem = null;
         try

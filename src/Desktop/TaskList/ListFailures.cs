@@ -9,12 +9,7 @@ namespace Memoria.ToDo.Desktop.TaskList;
 internal static class ListFailures
 {
     /// <summary>The message for a known failure, or null when <paramref name="failure"/> isn't one the list knows.</summary>
-    public static string? MessageOf(Exception failure) => failure switch
-    {
-        TaskNotFoundException => "This task no longer exists.",
-        AggregateException incomplete => StoreFailures.Incomplete(incomplete),
-        _ => DesktopStoreFailures.MessageOf(failure),
-    };
+    public static string? MessageOf(Exception failure) => TaskFailureText.ListMessageOf(failure) ?? DesktopStoreFailures.MessageOf(failure);
 
     /// <summary>
     /// Runs the call. A known failure is logged at Error, passed to <paramref name="report"/> with its message and answered

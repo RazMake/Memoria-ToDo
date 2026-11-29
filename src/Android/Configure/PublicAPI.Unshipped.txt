@@ -1,4 +1,8 @@
 Memoria.ToDo.Android.Configure.ConfigureScreen
 Memoria.ToDo.Android.Configure.IConfigureScreen
+Memoria.ToDo.Android.Configure.IConfigureScreen.PhoneSettings.get -> Memoria.ToDo.Android.Configure.IPhoneSettings!
+Memoria.ToDo.Android.Configure.IPhoneSettings
+Memoria.ToDo.Android.Configure.IPhoneSettings.ResolveSwipesLeft.get -> bool
+Memoria.ToDo.Android.Configure.IPhoneSettings.Changed -> System.EventHandler?
 Memoria.ToDo.Android.Configure.IConfigureScreen.Show() -> void
-static Memoria.ToDo.Android.Configure.ConfigureScreen.Create(Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.Configure.IConfigureScreen!
+static Memoria.ToDo.Android.Configure.ConfigureScreen.Create(Memoria.ToDo.Shared.Tasks.ISharedTaskSettings! sharedSettings, Memoria.ToDo.Shared.Platform.OnOffSettingFile! swipeLeftResolves, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.Configure.IConfigureScreen!

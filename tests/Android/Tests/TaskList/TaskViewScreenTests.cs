@@ -30,32 +30,32 @@ public sealed class TaskViewScreen_creating_and_showing
     [Fact]
     public void rejects_a_null_add_screen()
     {
-        Assert.Throws<ArgumentNullException>(() => TaskViewScreen.Create(null!, () => { }, new RecordingScreenOpener(), Logger));
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(null!, () => { }, new RecordingScreenOpener(), Logger));
     }
 
     [Fact]
     public void rejects_a_null_settings_action()
     {
-        Assert.Throws<ArgumentNullException>(() => TaskViewScreen.Create(new CountingAddScreen(), null!, new RecordingScreenOpener(), Logger));
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(new CountingAddScreen(), null!, new RecordingScreenOpener(), Logger));
     }
 
     [Fact]
     public void rejects_a_null_opener()
     {
-        Assert.Throws<ArgumentNullException>(() => TaskViewScreen.Create(new CountingAddScreen(), () => { }, null!, Logger));
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(new CountingAddScreen(), () => { }, null!, Logger));
     }
 
     [Fact]
     public void rejects_a_null_logger()
     {
-        Assert.Throws<ArgumentNullException>(() => TaskViewScreen.Create(new CountingAddScreen(), () => { }, new RecordingScreenOpener(), null!));
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(new CountingAddScreen(), () => { }, new RecordingScreenOpener(), null!));
     }
 
     [Fact]
     public void opens_the_task_view_activity_once_per_show()
     {
         var opener = new RecordingScreenOpener();
-        var screen = TaskViewScreen.Create(new CountingAddScreen(), () => { }, opener, Logger);
+        var screen = TaskViewTestServices.Create(new CountingAddScreen(), () => { }, opener, Logger);
 
         screen.Show();
 
@@ -73,7 +73,7 @@ public sealed class TaskViewScreen_handling_taps
     {
         var add = new CountingAddScreen();
         var settingsOpened = 0;
-        TaskViewScreen.Create(add, () => settingsOpened++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
+        TaskViewTestServices.Create(add, () => settingsOpened++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
         TaskViewServices.Current.Get().AddTapped();
 
@@ -86,7 +86,7 @@ public sealed class TaskViewScreen_handling_taps
     {
         var add = new CountingAddScreen();
         var settingsOpened = 0;
-        TaskViewScreen.Create(add, () => settingsOpened++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
+        TaskViewTestServices.Create(add, () => settingsOpened++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
         TaskViewServices.Current.Get().SettingsTapped();
 
@@ -99,8 +99,8 @@ public sealed class TaskViewScreen_handling_taps
     {
         var earlier = new CountingAddScreen();
         var later = new CountingAddScreen();
-        TaskViewScreen.Create(earlier, () => { }, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
-        TaskViewScreen.Create(later, () => { }, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
+        TaskViewTestServices.Create(earlier, () => { }, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
+        TaskViewTestServices.Create(later, () => { }, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
         TaskViewServices.Current.Get().AddTapped();
 
@@ -112,7 +112,7 @@ public sealed class TaskViewScreen_handling_taps
     public void creating_showing_and_tapping_write_nothing_at_information_or_above()
     {
         var sink = new InMemoryLogSink();
-        var screen = TaskViewScreen.Create(new CountingAddScreen(), () => { }, new RecordingScreenOpener(), sink.CreateLogger());
+        var screen = TaskViewTestServices.Create(new CountingAddScreen(), () => { }, new RecordingScreenOpener(), sink.CreateLogger());
 
         screen.Show();
         TaskViewServices.Current.Get().AddTapped();

@@ -1,10 +1,13 @@
 using Memoria.ToDo.Android.TaskEditor;
+using Memoria.ToDo.Shared.Tasks;
 
 namespace Memoria.ToDo.Android.TaskList;
 
 /// <summary>What Task View does when tapped. Its activity passes each tap on.</summary>
-internal sealed class TaskViewActions(IAddScreen add, Action openSettings)
+internal sealed class TaskViewActions(IAddScreen add, Action openSettings, TaskViewModel model, ITagColors tagColors)
 {
+    public TaskViewModel Model => model;
+    public ITagColors TagColors => tagColors;
     private readonly IAddScreen _add = add;
     private readonly Action _openSettings = openSettings;
 

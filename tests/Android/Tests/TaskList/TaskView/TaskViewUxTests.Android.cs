@@ -16,7 +16,7 @@ public sealed class TaskViewUxTests
         var add = new CountingAddScreen();
         var settings = 0;
         await MainThread.InvokeOnMainThreadAsync(() =>
-            TaskViewScreen.Create(add, () => settings++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger()));
+            TaskViewTestServices.Create(add, () => settings++, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger()));
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {

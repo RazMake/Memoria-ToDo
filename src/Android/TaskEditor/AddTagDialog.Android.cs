@@ -10,7 +10,7 @@ namespace Memoria.ToDo.Android.TaskEditor;
 internal static class AddTagDialog
 {
     /// <summary>Asks for a tag; <paramref name="add"/> gets the typed text when the user confirms.</summary>
-    public static void Show(Context context, AddEditor editor, Action<string> add)
+    public static void Show(Context context, EditorFields editor, Action<string> add)
     {
         var input = new EditText(context) { Hint = context.GetString(Resource.String.taskeditor_add_tag_hint) };
         input.SetSingleLine(true);

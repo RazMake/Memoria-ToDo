@@ -335,10 +335,9 @@ local value and registration and reports the failure, including any restoration 
 reserved-key, Esc, focus release/restore, and taken-shortcut behavior stays unchanged. Settings notices arriving
 off-thread dispatch to the UI; a notice during a focused shortcut edit does not re-register a released action.
 
-The deletion delay is shown in days inside Sync settings, using Tasks' range and defaults rather than new literals.
-A failed delay read shows its error and retains the last successfully shown text, or leaves the field blank if no
-value has been shown. It never substitutes or writes a guessed default. A successful refresh shows the current value
-and clears the stale read error.
+The deletion delay is shown in days inside Sync settings. How it's read, checked, saved, and worded is Tasks'
+[deletion delay field](../tasks.md#both-apps-configure-screens-share-the-deletion-delay-fields-rules), which the phone's
+Configure shares.
 The settings/shortcut watcher outlives an ordinary window close and ends when Shell disposes Configure.
 Queued UI callbacks do nothing after disposal.
 

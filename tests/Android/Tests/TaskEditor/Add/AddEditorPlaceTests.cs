@@ -8,7 +8,7 @@ namespace Memoria.ToDo.Android.TaskEditor.Tests.Add;
 
 /// <summary>
 /// Android recreates the Add activity on rotation, or after the process ended while the Photo Picker was in front. The activity
-/// saves <see cref="AddEditor.Place"/> then and hands it back to the new editor in <c>Open(kept)</c>.
+/// saves <see cref="EditorFields.Place"/> then and hands it back to the new editor in <c>Open(kept)</c>.
 /// </summary>
 [Unit]
 public sealed class AddEditor_opening_where_the_user_was : AddEditorTestBase

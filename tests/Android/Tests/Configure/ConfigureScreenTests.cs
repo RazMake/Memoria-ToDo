@@ -14,20 +14,20 @@ public sealed class ConfigureScreen_creating_and_showing
     {
         var logger = new InMemoryLogSink().CreateLogger();
 
-        Assert.Throws<ArgumentNullException>(() => ConfigureScreen.Create(null!, logger));
+        Assert.Throws<ArgumentNullException>(() => ConfigureTestServices.Create(null!, logger));
     }
 
     [Fact]
     public void rejects_a_null_logger()
     {
-        Assert.Throws<ArgumentNullException>(() => ConfigureScreen.Create(new RecordingScreenOpener(), null!));
+        Assert.Throws<ArgumentNullException>(() => ConfigureTestServices.Create(new RecordingScreenOpener(), null!));
     }
 
     [Fact]
     public void opens_the_configure_activity_once_per_show()
     {
         var opener = new RecordingScreenOpener();
-        var screen = ConfigureScreen.Create(opener, new InMemoryLogSink().CreateLogger());
+        var screen = ConfigureTestServices.Create(opener, new InMemoryLogSink().CreateLogger());
 
         screen.Show();
         Assert.Equal([ConfigureActivity], opener.Opened);
@@ -41,7 +41,7 @@ public sealed class ConfigureScreen_creating_and_showing
     {
         var sink = new InMemoryLogSink();
 
-        ConfigureScreen.Create(new RecordingScreenOpener(), sink.CreateLogger()).Show();
+        ConfigureTestServices.Create(new RecordingScreenOpener(), sink.CreateLogger()).Show();
 
         sink.Events.AssertNothingAtInformationOrAbove();
     }

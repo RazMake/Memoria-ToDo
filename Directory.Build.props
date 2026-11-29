@@ -96,6 +96,7 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+    <AdditionalFiles Include="AndroidAPI\PublicAPI.Shipped.txt;AndroidAPI\PublicAPI.Unshipped.txt" Condition="'$(TargetFramework)' != '' And $(TargetFramework.EndsWith('-android')) And Exists('$(MSBuildProjectDirectory)\AndroidAPI\PublicAPI.Shipped.txt')" />
   </ItemGroup>
 
 </Project>

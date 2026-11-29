@@ -16,7 +16,13 @@ A floating Add button opens Add from the [Task editor](task-editor.md#public-int
 
 Proposed: one Android WebView shows every description, as [Rendering](../rendering.md#the-web-view-runs-no-scripts-and-loads-images-only-from-the-clones-address) allows. It's created the first time a task expands, not when Task View opens, so opening the app never waits for it. It's released when Task View closes. This is a decision to confirm.
 
-Android screens get UX tests on an emulator, as the [technology stack](../technology-stack.md#wpf-screens-get-ux-tests-on-the-pc-and-android-screens-on-an-emulator) decides, once the implementation finds a test runner that can host them. If they do, the Task list gets its web view the way the desktop's [Formatted view](../desktop/formatted-view.md#the-app-supplies-the-web-view-and-the-browser) does: through an interface it publishes, which the composition root implements with Android's WebView.
+Android screens get UX tests on an emulator, through the [DeviceRunners host](../technology-stack.md#devicerunners-runs-the-android-test-app), so the Task list gets its web view the way the desktop's [Formatted view](../desktop/formatted-view.md#the-app-supplies-the-web-view-and-the-browser) does: through an interface it publishes, which the composition root implements with Android's WebView and UX tests replace with a fake. Links open through a second interface for the browser, as on the desktop. Its view is an Android-only public part under the [platform's rule](platform.md#each-project-builds-for-the-pc-and-android-except-the-composition-root), chosen on November 28, 2026.
+
+Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
+
+- **The web view runs no scripts, opens no files itself, and loads images only from the clone's address**, as [Rendering](../rendering.md#the-web-view-runs-no-scripts-and-loads-images-only-from-the-clones-address) requires. It answers each request to that address itself, through Android's [shouldInterceptRequest](https://developer.android.com/reference/android/webkit/WebViewClient#shouldInterceptRequest(android.webkit.WebView,%20android.webkit.WebResourceRequest)), with what [Tasks' page images](../tasks.md#both-apps-web-views-serve-images-through-one-rule) find. The phone has no edit preview, so the composition root gives page images the clone's folder only. It needs no package beyond Android's own WebView.
+- **The web view never navigates.** It reports each link the user taps, and the Task list applies Rendering's [browser check](../rendering.md#only-web-links-open-in-the-browser). A link in a title works the same way, and tapping it doesn't also expand the task.
+- **A task link expands that task and scrolls to it.** When the task is resolved, "N resolved" opens first; when a tag or search hides it, the filter clears. Filters that still match the target stay. The user decided that a link to a task awaiting deletion first uses that task's Undo, then opens it. When the task no longer exists, the list stays as it is and the message line says "This task no longer exists.", the desktop's words for a task deleted meanwhile.
 
 ### Swipes resolve and delete, and a long press moves a task
 
@@ -28,9 +34,17 @@ RecyclerView's [ItemTouchHelper](https://developer.android.com/reference/android
 
 Proposed: the task's file is deleted when the Undo bar goes away or Task View closes, as on the [desktop](../desktop/task-list.md#keys-and-the-mouse-reorder-resolve-and-delete). This is a decision to confirm.
 
+Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
+
+- **The Undo bar works as the desktop's**: it shows for about 10 seconds, one bar at a time, and a new delete or discarded edit finishes the earlier one at once. Resolve has no Undo bar, as on the [desktop](../desktop/task-list.md#resolved-tasks-wait-behind-a-count-at-the-bottom).
+- **Task View closes when its screen stops**, Android's [onStop](https://developer.android.com/guide/components/activities/activity-lifecycle#onstop), which runs on Back, on Home, and when another app or screen comes in front. So a pending delete happens then, as Add keeps its draft then, since Android may end a stopped app without warning. A delete that fails then shows its message the next time Task View shows, as on the desktop.
+- **A drag moves a task between the neighbors it's dropped between**, through Tasks' [move](../tasks.md#rank-is-a-text-key-that-sorts-between-its-neighbors), also while a tag or search narrows the list, as on the desktop. A task can't be dragged between the open and resolved lists.
+- **Edit and its Undo follow the desktop's [discarded edit](../desktop/task-list.md#edit-description-turns-the-right-side-into-the-editor)**: Back from an Edit with changes shows the same Undo bar, labeled "Edit discarded", and the edit's waiting images are deleted when the bar goes away or Task View closes. Starting an Edit first finishes that task's pending Undo bar, then deletes any images an earlier edit of it left. You chose the Task editor's [discarded-edit event](task-editor.md#public-interface) on November 28, 2026: it gives the task as the edit started and the edited draft, and Undo reopens Edit with both, so a later Save still checks the task against where the edit started.
+- **Opening Edit, Add, or Configure finishes every pending Undo bar**, not only the edited task's, because each screen comes in front and stops Task View, as the bullet above says. The desktop keeps other tasks' bars when an edit starts, since its editor opens beside the list.
+
 ### Tags and search narrow the list
 
-The user decided that Task View's tag chips come in the [tags' order](../tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips) that Tasks keeps, the order of the desktop's [tag groups](../desktop/task-list.md#tasks-show-grouped-by-tag-beside-the-selected-tasks-description). A group moved on the PC moves its chip on the phone after the next sync, and a tag never moved shows first. The composition root gives the Task list Tasks' tag order, as the desktop's does, and the chips are the [Task editor's](task-editor.md#public-interface), given the tags in that order.
+The user decided that Task View's tag chips come in the [tags' order](../tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips) that Tasks keeps, the order of the desktop's [tag groups](../desktop/task-list.md#tasks-show-grouped-by-tag-beside-the-selected-tasks-description). A group moved on the PC moves its chip on the phone after the next sync, and a tag never moved shows first. The composition root gives the Task list Tasks' tag order, as the desktop's does; the shared row and its filter states are described below.
 
 Proposed, each a decision to confirm:
 
@@ -38,7 +52,7 @@ Proposed, each a decision to confirm:
 - The phone doesn't move tags: the order changes only by dragging groups on the desktop, and a long press and drag on the phone moves tasks only.
 - Tag chips filter the list one tag at a time, keeping the tasks that have that tag anywhere in their tags, and choosing a tag again clears the filter; search works as on the [desktop](../desktop/task-list.md#search-narrows-the-list), and opens from a button in the top app bar. The desktop dropped its tag filter, since its tag groups collapse.
 
-Deferred: the desktop shows tags as [colored badges](../desktop/task-list.md#tags-show-as-colored-badges-and-change-without-edit) on group headings, and changes them on the selected task without Edit. Whether the phone's chips take each tag's color, and whether a tag changes without Edit, follows the [Task editor's](task-editor.md#tags-sit-as-chips-under-the-title) answer when the Android app is built.
+The filter's chips are colored as Add's are, since the user decided the [Task editor's chips](task-editor.md#tags-sit-as-chips-under-the-title) are colored. Task View supplies the [shared row](task-editor.md#public-interface) with one chip per tag in tag order, all enabled, with only the filter's tag checked. A tag changes only through Edit, as the Task editor's chips do nothing more. Decided by the session, each a decision to confirm: search matches as [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case) decides, a tag filter and search narrow the list together, and closing the search box with its button clears the search. An active search stays visible when Android recreates the screen. The search box's "@" contact matching waits for [mentions](README.md#delivery-backlog).
 
 ### Resolved tasks wait behind a count at the bottom
 
@@ -72,33 +86,95 @@ Shell uses these parts:
 - **Show a banner**: a message and its action, at the top of the list.
 - **The top open tasks**: the first open tasks in rank order, with a notice when they change. Shell's widget shows them.
 
-Proposed for [delivery step 1](README.md#delivery-backlog), Show Task View with an empty list, its floating Add button, and its [Settings item](#a-settings-item-opens-configure); later steps add the rest:
+[Delivery step 4](README.md#delivery-backlog) gives Task View what it shows and changes, and its swipe direction. Banners and the top open tasks wait for later steps:
 
 ```csharp
 namespace Memoria.ToDo.Android.TaskList;
 
-/// Task View.
 public interface ITaskViewScreen
 {
     /// Opens Task View in front of the app's other screens.
     void Show();
+
+    /// Whether swiping left resolves a task and swiping right deletes it. False, so swipe right resolves,
+    /// until Shell sets it. A change applies from the next swipe.
+    bool ResolveSwipesLeft { get; set; }
+}
+
+/// The system's default browser.
+public interface IDefaultBrowser
+{
+    /// Opens the address. Task View passes only addresses that pass Rendering's browser check.
+    /// Throws InvalidOperationException when no app can open it.
+    void Open(string address);
 }
 
 public static class TaskViewScreen
 {
-    /// Prepares Task View. Its Show asks screens to open Task View's activity, its floating button calls
-    /// add's Show, and its Settings item calls openSettings. Throws ArgumentNullException when an argument is null.
+    /// Prepares Task View. Its Show asks screens to open Task View's activity, which shows, moves, resolves,
+    /// reopens, deletes, and searches tasks through tasks, orders the tag chips by tagOrder and colors them
+    /// from tagColors, creates one web view from webViews the first time a task expands, opens web links
+    /// through browser, opens add from its floating button and edit from Edit, and times its Undo bar with time.
+    /// Throws ArgumentNullException when an argument is null.
     public static ITaskViewScreen Create(
-        Memoria.ToDo.Android.TaskEditor.IAddScreen add, System.Action openSettings,
-        Memoria.ToDo.Android.Platform.IScreenOpener screens, Serilog.ILogger logger);
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Tasks.ITagOrder tagOrder,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.Func<IDescriptionWebView> webViews,
+        IDefaultBrowser browser,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Memoria.ToDo.Android.TaskEditor.IEditScreen edit,
+        System.Action openSettings,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
 }
 ```
 
-Each screen opens through the platform's [screen opener](platform.md#screens-open-through-one-opener-the-composition-root-supplies), as Add and Configure do.
+The web view's common interface follows the desktop's [port](../desktop/formatted-view.md#the-app-supplies-the-web-view-and-the-browser), without the image resize the phone doesn't have. PC unit tests replace these members:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskList;
+
+/// The web view an expanded task's description shows in. Its members are used, and its events raised,
+/// on the UI thread. Task View releases it when it closes.
+public partial interface IDescriptionWebView : System.IDisposable
+{
+    /// The address the clone's images load from: absolute, http or https, and ending in "/".
+    System.Uri CloneAddress { get; }
+
+    /// Shows the page in place of the one shown, with scripts off.
+    void Show(string page);
+
+    /// Raised with the address of a link the user tapped. The web view opens nothing itself.
+    event System.EventHandler<string>? LinkClicked;
+
+    /// Raised once, with the reason, when the web view can't show pages any more, such as when Android
+    /// ends its renderer.
+    event System.EventHandler<string>? Failed;
+}
+```
+
+Its Android-only partial declaration, in `IDescriptionWebView.Android.cs`, adds the native view. Its public API lines live in the module's `AndroidAPI` folder, as the [platform's rule](platform.md#each-project-builds-for-the-pc-and-android-except-the-composition-root) says:
+
+```csharp
+using Android.Views;
+
+namespace Memoria.ToDo.Android.TaskList;
+
+public partial interface IDescriptionWebView
+{
+    /// The view that shows the page, as tall as the shown page at the view's width.
+    View View { get; }
+}
+```
+
+The Task list's project gains references to Tasks' and Rendering's, which the [module map](../modules.md#module-map) allows. Each screen opens through the platform's [screen opener](platform.md#screens-open-through-one-opener-the-composition-root-supplies), as Add and Configure do.
 
 ## Failure modes
 
-- **The web view can't start, or a move, resolve, or delete can't be saved**: Task View handles it as the [desktop does](../desktop/task-list.md#failure-modes).
+- **The web view can't start, or a move, resolve, reopen, or delete can't be saved, or an edit's images can't be removed**: Task View handles it as the [desktop does](../desktop/task-list.md#failure-modes), including several failures at once (`AggregateException`) and a saved change whose notice failed (`NoticeFailedException`), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#public-interface). Decided by the session, each a decision to confirm: the message shows in a line under the top app bar, as Add's does. When the web view fails, the line says "Descriptions can't show formatted: " and the reason, and the expanded task shows its description as plain Markdown text. The next time Task View starts, it tries a new web view again.
+- **No app can open a web link**: the message line shows the browser's reason, and the list stays as it is.
 - **A sync started from Task View fails**: the status line shows the error.
 - **`tags.json` can't be read, or has a newer version**: the chips come in alphabetical order, as [Tasks](../tasks.md#failure-modes) says, and the list still loads.
 
@@ -116,3 +192,13 @@ The options below were considered and rejected, grouped by decision.
 - How a configured phone reaches Configure:
   - **A second app shortcut, "Settings", beside "Add task"**: few users find long-press shortcuts.
   - **A second icon in the app list that opens Configure**: the phone would show two icons for one app.
+- Sharing native controls:
+  - **Keep every public interface Android-independent and draw controls in each module**: duplicates the tag-chip controls and prevents replacing the web view in UX tests.
+  - **Share chip data only**: still duplicates the native drawing code.
+- Leaving an unsaved edit:
+  - **Ask before discarding, with no Undo**: adds a tap and differs from the desktop.
+  - **Save on Back**: saves a change the user meant to discard.
+
+## Open questions
+
+None.

@@ -10,4 +10,18 @@
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize"
       app:title="@string/configure_title" />
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="16dp" android:text="@string/configure_delay_label" />
+  <EditText android:id="@+id/configure_deletion_delay"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:paddingHorizontal="16dp" android:inputType="number" android:singleLine="true" />
+  <Button android:id="@+id/configure_save_delay"
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:text="@string/configure_save_delay" />
+  <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/configure_swipe_left"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="16dp" android:text="@string/configure_swipe_left" />
+  <TextView android:id="@+id/configure_message"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="16dp" android:textColor="?attr/colorError" android:visibility="gone" />
 </LinearLayout>

@@ -1,34 +1,36 @@
 using System.IO;
 using Memoria.ToDo.Shared.Platform;
-using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
-namespace Memoria.ToDo.Desktop.App;
+namespace Memoria.ToDo.Shared.Tasks;
 
 /// <summary>What the clone's address answers to one request: an HTTP status, and for an image its content type and bytes.</summary>
-internal readonly record struct PageImage(int Status, string? ContentType, byte[]? Content);
+public readonly record struct PageImage(int Status, string? ContentType, byte[]? Content);
 
 /// <summary>
-/// Decides what the clone's address serves: an image of the clone, else an image waiting for an open edit, read-only.
+/// Serves permitted repository images from the allowed folders in their supplied order, read-only.
 /// Anything else is "404 Not Found", and a failed read "500 Internal Server Error".
 /// </summary>
-internal sealed class PageImages
+public sealed class PageImages
 {
     /// <param name="files">Reads the images.</param>
     /// <param name="rules">Tasks' file rules, which say which paths are images.</param>
-    /// <param name="cloneFolder">The clone, looked in first, or null when there is no clone yet.</param>
-    /// <param name="editImagesFolder">The folder of the images that wait for an open edit.</param>
+    /// <param name="folders">Fully qualified image folders, searched in order.</param>
     /// <param name="logger">Gets a Warning for each failed read.</param>
-    public PageImages(IFileSystem files, IRepositoryFileRules rules, string? cloneFolder, string editImagesFolder, ILogger logger)
+    public PageImages(IFileSystem files, IRepositoryFileRules rules, IReadOnlyList<string> folders, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(rules);
-        ArgumentException.ThrowIfNullOrWhiteSpace(editImagesFolder);
+        ArgumentNullException.ThrowIfNull(folders);
+        if (folders.Count == 0 || folders.Any(folder => string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder)))
+        {
+            throw new ArgumentException("At least one fully qualified image folder is required.", nameof(folders));
+        }
         ArgumentNullException.ThrowIfNull(logger);
         _files = files;
         _rules = rules;
         _logger = logger;
-        _folders = cloneFolder is null ? [editImagesFolder] : [cloneFolder, editImagesFolder];
+        _folders = [.. folders];
     }
 
     private static readonly PageImage NotFound = new(404, null, null);
@@ -54,7 +56,14 @@ internal sealed class PageImages
         {
             try
             {
-                return new PageImage(200, contentType, _files.ReadFile(Path.Combine(folder, relative)));
+                var fullPath = Path.Combine(folder, relative);
+                if (!_files.IsSameOrDescendantDirectory(Path.GetDirectoryName(fullPath)!, folder))
+                {
+                    _logger.Warning("Image request {Path} resolved outside allowed folder {Folder}", path, folder);
+                    return NotFound;
+                }
+
+                return new PageImage(200, contentType, _files.ReadFile(fullPath));
             }
             catch (FileNotFoundException)
             {
@@ -64,7 +73,7 @@ internal sealed class PageImages
             {
                 // The link is images/<task id>/<file>, as the image rules checked.
                 var parts = path[1..].Split('/');
-                _logger.Warning(failure, "Reading the image {File} of task {TaskId} failed", parts[^1], parts[^2]);
+                _logger.Warning(failure, "Reading the image {File} of task {TaskId} from {Folder} failed", parts[^1], parts[^2], folder);
                 return ServerError;
             }
         }

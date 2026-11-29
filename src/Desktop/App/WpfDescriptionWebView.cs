@@ -70,7 +70,7 @@ internal sealed class WpfDescriptionWebView : IDescriptionWebView
         ArgumentNullException.ThrowIfNull(logger);
         _measure = measure;
         _logger = logger;
-        _images = new PageImages(files, rules, cloneFolder, editImagesFolder, logger);
+        _images = new PageImages(files, rules, cloneFolder is null ? [editImagesFolder] : [cloneFolder, editImagesFolder], logger);
         _dragPause = dragPause;
         _control = new WebView2CompositionControl
         {

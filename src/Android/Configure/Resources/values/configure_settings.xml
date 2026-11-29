@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="configure_delay_label">Delete resolved tasks after (days)</string>
+  <string name="configure_save_delay">Save deletion delay</string>
+  <string name="configure_swipe_left">Swipe left to resolve</string>
+</resources>

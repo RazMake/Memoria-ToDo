@@ -3,7 +3,7 @@ using Memoria.ToDo.Android.DeviceHost;
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Android.Configure.Tests;
+namespace Memoria.ToDo.Android.Configure.Tests.Configure;
 
 [UX("Configure"), Collection(NativeScreenCollection.Name)]
 public sealed class ConfigureUxTests
@@ -11,6 +11,7 @@ public sealed class ConfigureUxTests
     [Fact]
     public async Task shows_the_configure_toolbar_in_the_native_screen()
     {
+        await MainThread.InvokeOnMainThreadAsync(() => ConfigureTestServices.Create(new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger()));
         await using var screen = await NativeScreen<ConfigureActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {

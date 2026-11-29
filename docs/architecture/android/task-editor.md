@@ -103,7 +103,16 @@ The draft and its images live in the phone's [device folder](configure.md#each-s
 
 An expanded task's Edit button in [Task View](task-list.md#swipes-resolve-and-delete-and-a-long-press-moves-a-task) opens this screen with the task. Saving works as in Add.
 
-Proposed: Back discards the change, and Task View shows an Undo bar, as Esc does on the [desktop](../desktop/task-list.md#edit-description-turns-the-right-side-into-the-editor). This is a decision to confirm.
+Back discards the change, and Task View shows an Undo bar, as Esc does on the [desktop](../desktop/task-list.md#edit-description-turns-the-right-side-into-the-editor). You chose the discarded-edit event for this on November 28, 2026.
+
+Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
+
+- **Edit is its own screen, `memoria.todo.taskeditor.EditActivity`, on the same fields, toolbar, and chips as Add.** It has no Clear button and no draft: an edit's text lives only while the screen is open, as on the desktop.
+- **Edit keeps the task it started from, its text, and its cursors when Android recreates its screen**, through Android's saved screen state, so rotating the phone or a process ended while the Photo Picker was in front loses nothing. The state holds a JSON copy of the starting task and the edited draft, written by a source-generated serializer, beside the focused field and both fields' cursors.
+- **An edit has changes when its title, description, or tags differ from the task it started from**, tags in order, as on the [desktop](../desktop/task-list.md#tags-changed-during-an-edit-save-with-the-edit). Back with no changes deletes the edit's waiting images, closes Edit, and reports nothing. When the images can't be deleted, Edit stays open and shows why, in Task View's [words for a failed change](task-list.md#failure-modes).
+- **A successful Save also deletes the edit's waiting images**, even when nothing changed, since the saved task no longer needs the ones it doesn't link. When they can't be deleted, the task stays saved: Edit shows "The task was saved, but its unused editing images could not be removed." with the reason in a dialog, as for a [saved task whose notice failed](#failure-modes), closes when the user dismisses it, and logs the failure at Error.
+- **A picture picked in Edit waits in Tasks' edit images folder until Save**, as the desktop's pasted images do, and Task View deletes it when a discarded edit's Undo bar goes away.
+- **The "/" list still leaves out the task reference**, since step 4 brings no task picker; tapping a task link is how the phone follows one.
 
 ### The editor styles Markdown in place, with no preview
 
@@ -134,7 +143,7 @@ Shell and the Task list use these parts:
 
 The composition root gives the Task editor [Contacts](../contacts.md#public-interface), for the "@" list and the chips, as the desktop's does.
 
-Proposed for [delivery step 1](README.md#delivery-backlog), Show Add with an empty screen; later steps add the rest:
+Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Create` takes what Add saves into and shows. The tag colors color the chips:
 
 ```csharp
 namespace Memoria.ToDo.Android.TaskEditor;
@@ -145,19 +154,6 @@ public interface IAddScreen
     /// Opens Add in front of the app's other screens.
     void Show();
 }
-
-public static class AddScreen
-{
-    /// Prepares Add. Its Show asks screens to open Add's activity.
-    /// Throws ArgumentNullException when an argument is null.
-    public static IAddScreen Create(Memoria.ToDo.Android.Platform.IScreenOpener screens, Serilog.ILogger logger);
-}
-```
-
-Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Create` also takes what Add saves into and shows. It replaces step 1's `Create`. The tag colors color the chips:
-
-```csharp
-namespace Memoria.ToDo.Android.TaskEditor;
 
 public static class AddScreen
 {
@@ -175,6 +171,94 @@ public static class AddScreen
 
 The palette's names come from [Rendering](../rendering.md#six-colors-read-well-in-light-and-dark-themes), which the Task editor may use, so `Create` doesn't take them.
 
+For [delivery step 4](README.md#delivery-backlog), Edit is created as Add is. Saving reports nothing, since Task View shows the saved task when it comes back in front:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskEditor;
+
+/// An edit the user left with changes, without saving: the task it started from, and its text and tags then.
+public sealed record DiscardedEdit(Memoria.ToDo.Shared.Tasks.TaskItem Started, Memoria.ToDo.Shared.Tasks.TaskDraft Edited);
+
+/// The Edit screen.
+public interface IEditScreen
+{
+    /// Opens Edit in front of the app's other screens, with the task's title, description, and tags.
+    void Show(Memoria.ToDo.Shared.Tasks.TaskItem task);
+
+    /// Opens Edit again with an edit the user left, for Undo, as if it had never closed.
+    void Show(DiscardedEdit discarded);
+
+    /// Raised on the UI thread when the user leaves an edit with changes, without saving.
+    event System.EventHandler<DiscardedEdit>? Discarded;
+}
+
+public static class EditScreen
+{
+    /// Prepares Edit. Its Show asks screens to open Edit's activity, which saves the edit through tasks,
+    /// colors the tag chips from tagColors, and dates the date stamps with time.
+    /// Throws ArgumentNullException when an argument is null.
+    public static IEditScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+The user decided that each caller supplies the shared row with chips it has already worked out. Add and Edit keep their selection and tag-limit rules in the editor; Task View supplies its filter state. The value type has no Android types and builds for both targets, with its API lines in the module's common public API file:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskEditor;
+
+public sealed record TagChip(string Tag, bool IsChecked, bool IsEnabled, Memoria.ToDo.Shared.Rendering.TagColor Color);
+```
+
+The row hands over an Android view, so it builds only for Android under the [platform's rule](platform.md#each-project-builds-for-the-pc-and-android-except-the-composition-root), chosen on November 28, 2026. Its public API lines live in the module's `AndroidAPI` folder. The user also chose to remove its unused color-service argument: the caller has already chosen the colors.
+
+```csharp
+using Android.Content;
+using Android.Views;
+
+namespace Memoria.ToDo.Android.TaskEditor;
+
+/// A row of tag chips that scrolls sideways, each in its tag's color. Used on the UI thread.
+public interface ITagChipRow
+{
+    /// The view that shows the row.
+    View View { get; }
+
+    /// Shows the chips in order, each checked, enabled, and colored as it says, in the phone's theme.
+    void Show(System.Collections.Generic.IReadOnlyList<TagChip> chips);
+
+    /// Raised with a chip's tag when the user taps it. The row doesn't check or clear the chip itself.
+    event System.EventHandler<string>? Tapped;
+}
+
+public static class TagChipRow
+{
+    /// Makes a chip row in context. Throws ArgumentNullException when context is null.
+    public static ITagChipRow Create(Context context);
+}
+```
+
+Task View's titles show with the same styling as the editor's fields, so the Task editor shares it, Android-only too. Decided by the session for step 4, a decision to confirm: one public helper, rather than a copy of the field styling in the Task list:
+
+```csharp
+using Android.Widget;
+
+namespace Memoria.ToDo.Android.TaskEditor;
+
+public static class MarkdownText
+{
+    /// Shows a title's Markdown in view as styled text, from Rendering's spans in the phone's theme, with the
+    /// Markdown markers hidden. A tap on a link calls openLink with its address, without triggering the view's
+    /// ordinary click action. Other taps still reach that action; the view opens nothing itself.
+    /// Throws ArgumentNullException when an argument is null.
+    public static void ShowTitle(TextView view, string markdown, System.Action<string> openLink);
+}
+```
+
 ## Failure modes
 
 - **Saving fails, an image can't be saved, or the draft can't be read**: Add handles it as the [desktop does](../desktop/task-editor.md#failure-modes), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), as the user decided on 2026-11-28. Decided by the session, a decision to confirm: Add shows the message in a line under the top app bar, which stays until the next save, Clear, or edit, rather than in a bar that disappears on its own.
@@ -187,6 +271,7 @@ The palette's names come from [Rendering](../rendering.md#six-colors-read-well-i
 
 The options below were considered and rejected.
 
+- **The chip row recomputing selection, enabled state, and color from tag names**: the editor's rules would have two homes. Keeping a color-service argument that it no longer uses would also make its public interface misleading.
 - **An expanding bottom sheet**, and **full screen with "/" only, and no toolbar**: offered, and not chosen.
 - **Mentions only shown on the phone, with no "@" list until a later design**: the user chose the full list and the chips on the phone too.
 - **Following one tag per task only when the Android app is built**, with the Deferred tag questions: fewer edits now, but this page would describe several checked chips that Tasks rejects. Superseded once Tasks took [several tags in order](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it).

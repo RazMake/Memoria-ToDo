@@ -1,11 +1,9 @@
 using System.IO;
-using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Shared.Platform;
-using Memoria.ToDo.Shared.Tasks;
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.Configure.Tests;
+namespace Memoria.ToDo.Shared.Tasks.Tests;
 
 /// <summary>
 /// The deletion delay behind its box: what it shows, how it validates text, and what it says when reading or
@@ -54,6 +52,19 @@ public class DeletionDelaySettingTests
         setting.Commit("  30 ");
 
         Assert.Equal([30], settings.SavedDelays);
+    }
+
+    [Fact]
+    public void rejects_null_text_before_changing_the_saved_delay()
+    {
+        var (setting, settings) = Open();
+        var shown = setting.Shown;
+
+        Assert.Throws<ArgumentNullException>(() => setting.Commit(null!));
+
+        Assert.Empty(settings.SavedDelays);
+        Assert.Equal(shown, setting.Shown);
+        Assert.Null(setting.Message);
     }
 
     [Theory]

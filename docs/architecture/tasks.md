@@ -110,6 +110,41 @@ Proposed, each a decision to confirm:
 
 The approved range, stored format, and settings merge rules are defined in the [shared settings format](#one-versioned-file-holds-the-three-shared-settings).
 
+### Both apps' Configure screens share the deletion delay field's rules
+
+The desktop's [Configure](desktop/configure.md) and the phone's [Configure](android/configure.md#each-setting-has-one-owner) each show the delay in a days field. You chose on November 28, 2026 to move the field's rules from the desktop's Configure to Tasks, with no change in the desktop's behavior, so the phone shows and checks the delay the same way. Each screen keeps only its own layout.
+
+- **Refresh reads the saved delay and shows it in days.** When the settings can't be read, the field keeps the last value shown, or stays empty when none was, and the message says "The deletion delay couldn't be read: " followed by the reason, logged at Error. It never shows or writes a guessed default. A later read that works clears that message.
+- **Commit saves the typed text, trimmed.** Text that isn't a whole number says "The deletion delay wasn't changed: "…" isn't a whole number of days." A number outside the [allowed range](#one-versioned-file-holds-the-three-shared-settings) says "The deletion delay wasn't changed: … is outside the allowed range." A save that fails says "The deletion delay wasn't saved: " followed by the reason, through the shared [store failures](modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way), which log it at Error. Either way the field keeps the value it showed.
+- **A delay saved before a notice failed counts as saved**: the field shows the new delay, with the store failures' message for it.
+- **A successful Commit clears the message.**
+
+Proposed, a decision to confirm: this declaration, which each Configure screen makes for its field:
+
+```csharp
+namespace Memoria.ToDo.Shared.Tasks;
+
+/// The deletion delay, in days, behind its field.
+public sealed class DeletionDelaySetting
+{
+    /// Reads and saves through settings; logs a failed read or save to logger. Does no I/O.
+    /// Throws ArgumentNullException for a null argument.
+    public DeletionDelaySetting(ISharedTaskSettings settings, Serilog.ILogger logger);
+
+    /// The delay to show: the last one read or saved, empty until a read succeeds.
+    public string Shown { get; }
+
+    /// What to tell the user, or null when there's nothing to say.
+    public string? Message { get; }
+
+    /// Reads the saved delay.
+    public void Refresh();
+
+    /// Saves the typed text as the delay.
+    public void Commit(string text);
+}
+```
+
 ### One versioned file holds the three shared settings
 
 The approved `settings.json` format is one object with these fields, in this order:
@@ -255,6 +290,39 @@ Proposed, each a decision to confirm:
 - The app passes in each image's alt text, and Tasks escapes any bracket or backslash in it, so the alt text shows as written.
 
 Git history keeps every task and image ever saved, so the repository only grows. This is an [accepted risk](overview.md#risks-the-later-rows-must-resolve); the 1 MB cap limits each image.
+
+### Both apps' web views serve images through one rule
+
+Both apps' web views load a description's images from the clone's address and answer each request themselves, as [Rendering](rendering.md#the-web-view-runs-no-scripts-and-loads-images-only-from-the-clones-address) requires: the [desktop's](desktop/formatted-view.md#the-clones-address-also-serves-an-open-edits-waiting-images) and [Android's](android/task-list.md#one-web-view-starts-the-first-time-a-task-expands). What an address serves is one rule, so it lives in Tasks, in `PageImages`, and each web view only passes the request on and sends back the answer. You chose on November 28, 2026 to move it there from the desktop's web view, with callers giving the folders it may read.
+
+- **The caller gives the folders, in the order they're searched.** The phone gives the clone only, since it has no edit preview. The desktop gives the clone, then the folder where an open edit's images wait, or that folder alone when no clone is set.
+- **Only a `GET` of an image path is served**, the path an image link names, `/images/<task-id>/<file>`, as the address spells it, which Tasks' [file rules](../../src/Shared/Tasks/Synchronization/IRepositoryFileRules.cs) classify as an image. The file name must also hold only ASCII letters, digits, and hyphens, and end in `.png` or `.jpg`, the names Tasks gives images. Anything else, such as `..`, a backslash, or an escaped character, or an image in none of the folders, is "404 Not Found".
+- **An image is never read from outside its folder.** Before reading, `PageImages` checks, through the [file system interface](modules.md#the-file-system-interface-reads-and-writes-whole-files), that the image's directory is physically inside the folder, so a link or alias can't lead out of it. One that leads out is "404 Not Found", with a Warning carrying the requested path and allowed folder. Decided by the session, a decision to confirm: this ends the request rather than trying another folder; a failed physical check instead follows the failed-read rule below.
+- **A read that fails for a reason other than a missing file is "500 Internal Server Error"**, with a Warning naming the image and its task. A missing file only tries the next folder.
+
+Proposed, a decision to confirm: this declaration. Each app's composition root makes one, and its web view asks it for each request:
+
+```csharp
+namespace Memoria.ToDo.Shared.Tasks;
+
+/// What the clone's address answers to one request: an HTTP status, and for an image its content type and bytes.
+public readonly record struct PageImage(int Status, string? ContentType, byte[]? Content);
+
+/// What the clone's address serves, read-only.
+public sealed class PageImages
+{
+    /// Reads images through files, judges image paths by rules, and looks in folders in order.
+    /// Throws ArgumentNullException for a null argument, and ArgumentException when folders is empty or
+    /// holds a folder that isn't a fully qualified path.
+    public PageImages(Memoria.ToDo.Shared.Platform.IFileSystem files,
+        IRepositoryFileRules rules,
+        System.Collections.Generic.IReadOnlyList<string> folders, Serilog.ILogger logger);
+
+    /// The answer to a request with this method for this path, such as "/images/<task-id>/<file>.png",
+    /// as the request's address spells it.
+    public PageImage Find(string method, string path);
+}
+```
 
 ### A draft waits on this device until it's saved
 
@@ -404,7 +472,8 @@ Each app's modules and Sync use these parts:
 - **Tags and search**: the tags in use with how many tasks use each, a task's group tag, and the tasks matching a search and a set of tags.
 - **Task links**: a task's link, and the task ID in a link's address, if it's a task link.
 - **Drafts**: start, load, keep, and discard this device's draft of a new task, with its images.
-- **Images**: save an image for a draft or an open edit and get its Markdown, discard an open edit's images, and the folder where an open edit's images wait.
+- **Images**: save an image for a draft or an open edit and get its Markdown, discard an open edit's images, the folder where an open edit's images wait, and [what a web view answers](#both-apps-web-views-serve-images-through-one-rule) to an image request.
+- **[The deletion delay field](#both-apps-configure-screens-share-the-deletion-delay-fields-rules)**: what each app's Configure shows for the delay, and how it saves typed text.
 - **[Shared settings](../../src/Shared/Tasks/ISharedTaskSettings.cs)**: the typed settings capability used by Configure.
 - **[Tag colors](#tag-colors-are-a-capability-of-their-own)**: the color name kept for a tag, and keeping a new one.
 - **[Tag order](#tag-order-is-a-capability-of-its-own)**: tags sorted in the user's order, and moving a tag to a new place.
@@ -887,6 +956,13 @@ namespace Memoria.ToDo.Shared.Tasks;
 /// The words an editor shows when saving a task, or adding an image to it, fails.
 public static class TaskFailureText
 {
+    /// "This task no longer exists.", the words a Task View shows for a task deleted meanwhile.
+    public const string TaskMissingMessage = "This task no longer exists.";
+
+    /// The words a Task View shows when a change to a task fails: TaskMissingMessage for TaskNotFoundException;
+    /// StoreFailures.Incomplete's words for AggregateException; StoreFailures.MessageOf's words otherwise.
+    public static string? ListMessageOf(Exception failure);
+
     /// "This task no longer exists. Copy your changes before leaving the editor." for TaskNotFoundException;
     /// StoreFailures.Incomplete's words for AggregateException; "The task wasn't saved: " followed by the
     /// failure's own message for IOException, UnauthorizedAccessException, InvalidDataException,
@@ -915,6 +991,8 @@ public static class DraftOpening
     public static OpenedDraft Open(ITasks tasks, Serilog.ILogger logger);
 }
 ```
+
+Decided by the session for [Android delivery step 4](android/README.md#delivery-backlog), a decision to confirm: `TaskMissingMessage` and `ListMessageOf` are public, so Android's Task View and the desktop's Task list word a failed change to a task the same way, rather than each keeping a copy. The desktop's Task list adds only its own words, for a missing repository folder, after them.
 
 The user decided on 2026-11-28 that the words for an image that couldn't be added live here too, in `ImageMessageOf`, so the phone's Add and the desktop's editor say the same. Each runs the image's save through the shared [`StoreFailures.Run`](modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way), which logs the failure at Error. `ImageMessageOf` gives no words for an `ArgumentException`: `SaveImage` throws it only for a task ID that isn't valid, the caller's mistake, so it passes on. The desktop words only its clipboard's own failure, before `ImageMessageOf`, with the shared `ImageFailedPrefix`, as its [Task editor](desktop/task-editor.md#failure-modes) says. Decided by the session, a decision to confirm: the prefix is a public constant, rather than the desktop wrapping the clipboard's failure in an `IOException` only to have it worded, which would make an exception that nothing throws.
 

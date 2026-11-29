@@ -1,8 +1,7 @@
-using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.TaskList.Tests;
+namespace Memoria.ToDo.Shared.Platform.Tests;
 
 /// <summary>
 /// The one thing the Undo bar can undo at a time: it ends when its ten seconds are up, when another one replaces it, when

@@ -1,4 +1,31 @@
 Memoria.ToDo.Shared.Tasks.IImageEncoder
+Memoria.ToDo.Shared.Tasks.PageImages
+Memoria.ToDo.Shared.Tasks.PageImages.PageImages(Memoria.ToDo.Shared.Platform.IFileSystem! files, Memoria.ToDo.Shared.Tasks.IRepositoryFileRules! rules, System.Collections.Generic.IReadOnlyList<string!>! folders, Serilog.ILogger! logger) -> void
+Memoria.ToDo.Shared.Tasks.PageImages.Find(string! method, string! path) -> Memoria.ToDo.Shared.Tasks.PageImage
+Memoria.ToDo.Shared.Tasks.PageImage
+Memoria.ToDo.Shared.Tasks.PageImage.PageImage() -> void
+~override Memoria.ToDo.Shared.Tasks.PageImage.ToString() -> string
+~override Memoria.ToDo.Shared.Tasks.PageImage.Equals(object obj) -> bool
+override Memoria.ToDo.Shared.Tasks.PageImage.GetHashCode() -> int
+static Memoria.ToDo.Shared.Tasks.PageImage.operator !=(Memoria.ToDo.Shared.Tasks.PageImage left, Memoria.ToDo.Shared.Tasks.PageImage right) -> bool
+static Memoria.ToDo.Shared.Tasks.PageImage.operator ==(Memoria.ToDo.Shared.Tasks.PageImage left, Memoria.ToDo.Shared.Tasks.PageImage right) -> bool
+Memoria.ToDo.Shared.Tasks.PageImage.PageImage(int Status, string? ContentType, byte[]? Content) -> void
+Memoria.ToDo.Shared.Tasks.PageImage.Deconstruct(out int Status, out string? ContentType, out byte[]? Content) -> void
+Memoria.ToDo.Shared.Tasks.PageImage.Equals(Memoria.ToDo.Shared.Tasks.PageImage other) -> bool
+Memoria.ToDo.Shared.Tasks.PageImage.Status.get -> int
+Memoria.ToDo.Shared.Tasks.PageImage.Status.init -> void
+Memoria.ToDo.Shared.Tasks.PageImage.ContentType.get -> string?
+Memoria.ToDo.Shared.Tasks.PageImage.ContentType.init -> void
+Memoria.ToDo.Shared.Tasks.PageImage.Content.get -> byte[]?
+Memoria.ToDo.Shared.Tasks.PageImage.Content.init -> void
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting.DeletionDelaySetting(Memoria.ToDo.Shared.Tasks.ISharedTaskSettings! settings, Serilog.ILogger! logger) -> void
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting.Shown.get -> string!
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting.Message.get -> string?
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting.Refresh() -> void
+Memoria.ToDo.Shared.Tasks.DeletionDelaySetting.Commit(string! text) -> void
+const Memoria.ToDo.Shared.Tasks.TaskFailureText.TaskMissingMessage = "This task no longer exists." -> string!
+static Memoria.ToDo.Shared.Tasks.TaskFailureText.ListMessageOf(System.Exception! failure) -> string?
 Memoria.ToDo.Shared.Tasks.IImageEncoder.Read(byte[]! image) -> Memoria.ToDo.Shared.Tasks.ImageInfo!
 Memoria.ToDo.Shared.Tasks.IImageEncoder.SaveJpeg(byte[]! image, int longestSide, int quality) -> byte[]!
 Memoria.ToDo.Shared.Tasks.IImageEncoder.SavePng(byte[]! image, int longestSide) -> byte[]!

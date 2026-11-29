@@ -1,4 +1,42 @@
 Memoria.ToDo.Android.TaskEditor.AddScreen
+Memoria.ToDo.Android.TaskEditor.TagChip
+override Memoria.ToDo.Android.TaskEditor.TagChip.Equals(object? obj) -> bool
+override Memoria.ToDo.Android.TaskEditor.TagChip.GetHashCode() -> int
+override Memoria.ToDo.Android.TaskEditor.TagChip.ToString() -> string!
+static Memoria.ToDo.Android.TaskEditor.TagChip.operator !=(Memoria.ToDo.Android.TaskEditor.TagChip? left, Memoria.ToDo.Android.TaskEditor.TagChip? right) -> bool
+static Memoria.ToDo.Android.TaskEditor.TagChip.operator ==(Memoria.ToDo.Android.TaskEditor.TagChip? left, Memoria.ToDo.Android.TaskEditor.TagChip? right) -> bool
+Memoria.ToDo.Android.TaskEditor.TagChip.<Clone>$() -> Memoria.ToDo.Android.TaskEditor.TagChip!
+Memoria.ToDo.Android.TaskEditor.TagChip.Deconstruct(out string! Tag, out bool IsChecked, out bool IsEnabled, out Memoria.ToDo.Shared.Rendering.TagColor! Color) -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.TagChip(string! Tag, bool IsChecked, bool IsEnabled, Memoria.ToDo.Shared.Rendering.TagColor! Color) -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.Tag.get -> string!
+Memoria.ToDo.Android.TaskEditor.TagChip.Tag.init -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.IsChecked.get -> bool
+Memoria.ToDo.Android.TaskEditor.TagChip.IsChecked.init -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.IsEnabled.get -> bool
+Memoria.ToDo.Android.TaskEditor.TagChip.IsEnabled.init -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.Color.get -> Memoria.ToDo.Shared.Rendering.TagColor!
+Memoria.ToDo.Android.TaskEditor.TagChip.Color.init -> void
+Memoria.ToDo.Android.TaskEditor.TagChip.Equals(Memoria.ToDo.Android.TaskEditor.TagChip? other) -> bool
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit
+override Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Equals(object? obj) -> bool
+override Memoria.ToDo.Android.TaskEditor.DiscardedEdit.GetHashCode() -> int
+override Memoria.ToDo.Android.TaskEditor.DiscardedEdit.ToString() -> string!
+static Memoria.ToDo.Android.TaskEditor.DiscardedEdit.operator !=(Memoria.ToDo.Android.TaskEditor.DiscardedEdit? left, Memoria.ToDo.Android.TaskEditor.DiscardedEdit? right) -> bool
+static Memoria.ToDo.Android.TaskEditor.DiscardedEdit.operator ==(Memoria.ToDo.Android.TaskEditor.DiscardedEdit? left, Memoria.ToDo.Android.TaskEditor.DiscardedEdit? right) -> bool
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.<Clone>$() -> Memoria.ToDo.Android.TaskEditor.DiscardedEdit!
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Deconstruct(out Memoria.ToDo.Shared.Tasks.TaskItem! Started, out Memoria.ToDo.Shared.Tasks.TaskDraft! Edited) -> void
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.DiscardedEdit(Memoria.ToDo.Shared.Tasks.TaskItem! Started, Memoria.ToDo.Shared.Tasks.TaskDraft! Edited) -> void
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Edited.get -> Memoria.ToDo.Shared.Tasks.TaskDraft!
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Edited.init -> void
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Started.get -> Memoria.ToDo.Shared.Tasks.TaskItem!
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Started.init -> void
+Memoria.ToDo.Android.TaskEditor.DiscardedEdit.Equals(Memoria.ToDo.Android.TaskEditor.DiscardedEdit? other) -> bool
+Memoria.ToDo.Android.TaskEditor.IEditScreen
+Memoria.ToDo.Android.TaskEditor.IEditScreen.Show(Memoria.ToDo.Shared.Tasks.TaskItem! task) -> void
+Memoria.ToDo.Android.TaskEditor.IEditScreen.Show(Memoria.ToDo.Android.TaskEditor.DiscardedEdit! discarded) -> void
+Memoria.ToDo.Android.TaskEditor.IEditScreen.Discarded -> System.EventHandler<Memoria.ToDo.Android.TaskEditor.DiscardedEdit!>?
+Memoria.ToDo.Android.TaskEditor.EditScreen
+static Memoria.ToDo.Android.TaskEditor.EditScreen.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, System.TimeProvider! time, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskEditor.IEditScreen!
 Memoria.ToDo.Android.TaskEditor.IAddScreen
 Memoria.ToDo.Android.TaskEditor.IAddScreen.Show() -> void
 static Memoria.ToDo.Android.TaskEditor.AddScreen.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, System.TimeProvider! time, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskEditor.IAddScreen!

@@ -35,7 +35,9 @@ public sealed class AddUxTests
 
     private static List<Chip> ChipsOf(AddActivity activity)
     {
-        var group = Assert.IsType<ChipGroup>(activity.FindViewById(Resource.Id.taskeditor_tag_chips));
+        var host = Assert.IsType<FrameLayout>(activity.FindViewById(Resource.Id.taskeditor_tag_chips));
+        var scroll = Assert.IsType<HorizontalScrollView>(host.GetChildAt(0));
+        var group = Assert.IsType<ChipGroup>(scroll.GetChildAt(0));
         return [.. Enumerable.Range(0, group.ChildCount).Select(index => Assert.IsType<Chip>(group.GetChildAt(index)))];
     }
 

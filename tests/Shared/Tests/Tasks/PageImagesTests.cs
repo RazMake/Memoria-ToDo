@@ -1,12 +1,10 @@
 using System.IO;
 using System.Text;
-using Memoria.ToDo.Shared.Fakes;
-using Memoria.ToDo.Shared.Tasks;
 using Memoria.ToDo.Testing;
 using Serilog.Events;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Shared.Tasks.Tests;
 
 /// <summary>
 /// What the clone's address serves, through <c>PageImages</c>: an image of the clone first, then an image waiting for an
@@ -32,13 +30,54 @@ public class PageImagesTests
         _rules = store.Synchronization.Files;
     }
 
-    private PageImages Images(string? clone = "") => new(_files, _rules, clone == "" ? _clone : clone, _waiting, _log.CreateLogger());
+    private PageImages Images(string? clone = "") =>
+        new(_files, _rules, clone is null ? [_waiting] : [clone == "" ? _clone : clone, _waiting], _log.CreateLogger());
 
     private void InClone(string link, byte[]? bytes = null) => _files.WriteFile(Path.Combine(_clone, link.Replace('/', Path.DirectorySeparatorChar)), bytes ?? CloneBytes);
 
     private void Waiting(string link, byte[]? bytes = null) => _files.WriteFile(Path.Combine(_waiting, link.Replace('/', Path.DirectorySeparatorChar)), bytes ?? WaitingBytes);
 
     private static string Link(string file) => $"images/{TaskId}/{file}";
+
+    [Fact]
+    public void refuses_an_image_directory_that_resolves_outside_the_allowed_folder()
+    {
+        InClone(Link("photo.png"));
+        _files.AddAlias(Path.Combine(_clone, "images", TaskId), Path.GetFullPath("outside"));
+
+        AssertNotFound(Images().Find("GET", "/" + Link("photo.png")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void logs_the_requested_path_and_allowed_folder_when_an_image_directory_escapes(bool waiting)
+    {
+        var folder = waiting ? _waiting : _clone;
+        var path = "/" + Link("photo.png");
+        _files.WriteFile(Path.Combine(folder, Link("photo.png").Replace('/', Path.DirectorySeparatorChar)), CloneBytes);
+        _files.AddAlias(Path.Combine(folder, "images", TaskId), Path.GetFullPath("outside"));
+
+        AssertNotFound(Images().Find("GET", path));
+
+        var warning = Assert.Single(_log.Events, entry => entry.Level == LogEventLevel.Warning);
+        Assert.Contains(warning.Properties.Values, value => value is ScalarValue { Value: string text } && text == path);
+        Assert.Contains(warning.Properties.Values, value => value is ScalarValue { Value: string text } && text == folder);
+    }
+
+    [Fact]
+    public void an_unreadable_image_directory_returns_server_error_and_logs_the_failure()
+    {
+        InClone(Link("photo.png"));
+        _files.FailPhysicalChecks(new IOException("The image directory cannot be resolved."));
+
+        var answer = Images().Find("GET", "/" + Link("photo.png"));
+
+        Assert.Equal(500, answer.Status);
+        Assert.Null(answer.Content);
+        var warning = Assert.Single(_log.Events, entry => entry.Level == LogEventLevel.Warning);
+        Assert.IsType<IOException>(warning.Exception);
+    }
 
     private static void AssertNotFound(PageImage answer)
     {

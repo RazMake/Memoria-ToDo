@@ -22,7 +22,7 @@ namespace Memoria.ToDo.Desktop.TaskList;
 /// </summary>
 internal sealed class TaskListWindow : Window
 {
-    private const string GoneText = "This task no longer exists.";
+    private const string GoneText = TaskFailureText.TaskMissingMessage;
 
     private readonly ITasks _tasks;
     private readonly ITagColors _tagColors;

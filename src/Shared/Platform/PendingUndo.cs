@@ -1,11 +1,11 @@
-namespace Memoria.ToDo.Desktop.TaskList;
+namespace Memoria.ToDo.Shared.Platform;
 
 /// <summary>
 /// The one thing the Undo bar can undo at a time. It is finished for good when its time is up, when another one
 /// replaces it, or when <see cref="Commit"/> is called, for example as the window closes. The timer fires on any
 /// thread, so it finishes the pending one through <paramref name="post"/>, which runs the action on the window's thread.
 /// </summary>
-internal sealed class PendingUndo(TimeProvider time, Action<Action> post, Action changed) : IDisposable
+public sealed class PendingUndo(TimeProvider time, Action<Action> post, Action changed) : IDisposable
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(10);
 

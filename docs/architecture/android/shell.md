@@ -79,25 +79,14 @@ Proposed: the app follows the phone's light or dark setting. On Android 12 and l
 
 ## Public interface
 
-None. Shell is the Android app's entry point, and no module uses it. Only the composition root does, through one part, proposed for [delivery step 1](README.md#delivery-backlog) with what step 1 needs; later steps add the screens and services each way in needs:
+None. Shell is the Android app's entry point, and no module uses it. Only the composition root does, through one part; each [delivery step](README.md#delivery-backlog) adds the screens and services its ways in need.
+
+Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Connect` takes Task View, and Add for the app shortcut:
 
 ```csharp
 namespace Memoria.ToDo.Android.Shell;
 
 /// The ways into the app.
-public static class AppEntry
-{
-    /// Connects opening the app to Task View. The composition root calls it once, last, before Android
-    /// opens any screen. Throws ArgumentNullException when an argument is null.
-    public static void Connect(ITaskViewScreen taskView, Serilog.ILogger logger);
-}
-```
-
-Proposed for [delivery step 3](README.md#delivery-backlog), a decision to confirm: `Connect` also takes Add, for the app shortcut. It replaces step 1's `Connect`:
-
-```csharp
-namespace Memoria.ToDo.Android.Shell;
-
 public static class AppEntry
 {
     /// Connects opening the app to Task View, and the app shortcut to Add. The composition root calls it
@@ -110,6 +99,26 @@ public static class AppEntry
 ```
 
 The shortcut's action, like the entry screen's name, is an internal constant in Shell, which the composition root's build reads from Shell's source. Shell's project gains a reference to the Task editor's, which the [module map](../modules.md#module-map) allows.
+
+Proposed for [delivery step 4](README.md#delivery-backlog), a decision to confirm: a second `Connect` also takes this phone's settings, and sets Task View's swipe direction from them, at once and on each change, logging each value it applies at Debug. Step 3's `Connect` stays beside it:
+
+```csharp
+namespace Memoria.ToDo.Android.Shell;
+
+public static class AppEntry
+{
+    /// Connects opening the app to Task View, the app shortcut to Add, and Task View's swipe direction to
+    /// phoneSettings. The composition root calls it once, last, before Android opens any screen.
+    /// Throws ArgumentNullException when an argument is null.
+    public static void Connect(
+        Memoria.ToDo.Android.TaskList.ITaskViewScreen taskView,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Memoria.ToDo.Android.Configure.IPhoneSettings phoneSettings,
+        Serilog.ILogger logger);
+}
+```
+
+Shell's project gains a reference to Configure's, which the module map allows.
 
 Opening the app starts Shell's own entry screen, which shows nothing: it opens where the [ways in](#four-ways-lead-into-the-app) lead, then closes. So the way each start leads stays Shell's, even when Configure comes first. Proposed, each a decision to confirm:
 

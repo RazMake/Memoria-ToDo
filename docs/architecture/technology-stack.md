@@ -633,7 +633,7 @@ The proof needed these setup choices:
 - **Android properties before selecting source files.** The source's Windows path checks select PC builds on Linux. The proof applies its Android properties to each referenced module before the source build properties can exclude Android-only files. It leaves production projects unchanged.
 - **The launcher name DeviceRunners expects.** Its CLI defaults to `<package>.MainActivity`. The host generates that name from its application ID rather than repeating the ID in code.
 
-**Not confirmed by a production run:** [DeviceRunners adoption](#devicerunners-runs-the-android-test-app), with isolated VSTest device commands and MTP for PC tests. The production host and device command exist, but no production native test has passed yet. The proof does not check a dual-targeted test project, a Windows device run, every Android screen, or the affected-test script's final-validation commands. The proof branch is never merged.
+**Confirmed by one production run:** [DeviceRunners adoption](#devicerunners-runs-the-android-test-app), with isolated VSTest device commands and MTP for PC tests. Android workflow run 46121207273 passed the PC and device tests for commit aee10ba; no device run covers later changes yet. The proof does not check a dual-targeted test project, a Windows device run, every Android screen, or the affected-test script's final-validation commands. The proof branch is never merged.
 
 ### The pinned workload set decides the JDK and Android SDK
 

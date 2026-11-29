@@ -1,9 +1,8 @@
 using System.IO;
 using System.Text;
-using Memoria.ToDo.Shared.Platform;
 using Serilog;
 
-namespace Memoria.ToDo.Desktop.Platform;
+namespace Memoria.ToDo.Shared.Platform;
 
 /// <summary>One switch kept in a file on this device as <c>on</c> or <c>off</c>.</summary>
 public sealed class OnOffSettingFile

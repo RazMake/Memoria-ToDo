@@ -6,7 +6,7 @@ using Xunit;
 namespace Memoria.ToDo.Android.TaskEditor.Tests.Add;
 
 /// <summary>
-/// What the activity sees from the keyboard: each typed character reaches <see cref="AddEditor.Edit"/> as the field's new text and
+/// What the activity sees from the keyboard: each typed character reaches <see cref="EditorFields.Edit"/> as the field's new text and
 /// selection, so these tests type one character at a time, as a soft keyboard does.
 /// </summary>
 public abstract class AddEditorTypingTestBase : AddEditorTestBase
