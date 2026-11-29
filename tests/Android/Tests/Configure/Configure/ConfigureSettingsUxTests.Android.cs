@@ -24,7 +24,7 @@ public sealed class ConfigureSettingsUxTests
         await using var screen = await NativeScreen<ConfigureActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {
-            var days = Assert.IsType<EditText>(activity.FindViewById(Resource.Id.configure_deletion_delay));
+            var days = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.configure_deletion_delay));
             Assert.Equal("7", days.Text);
             days.Text = "14";
             Assert.True(activity.FindViewById<Button>(Resource.Id.configure_save_delay)!.PerformClick());

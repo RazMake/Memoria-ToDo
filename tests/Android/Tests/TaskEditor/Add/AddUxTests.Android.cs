@@ -25,7 +25,7 @@ public sealed class AddUxTests
         AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger());
     }
 
-    private static EditText Field(AddActivity activity, int id) => Assert.IsType<EditText>(activity.FindViewById(id));
+    private static EditText Field(AddActivity activity, int id) => Assert.IsAssignableFrom<EditText>(activity.FindViewById(id));
 
     private static void Tap(AddActivity activity, int menuItemId)
     {
@@ -188,7 +188,7 @@ public sealed class AddUxTests
         await using var screen = await NativeScreen<AddActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {
-            var message = Assert.IsType<TextView>(activity.FindViewById(Resource.Id.taskeditor_message));
+            var message = Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.taskeditor_message));
             Type(Field(activity, Resource.Id.taskeditor_title), "Buy milk");
 
             Tap(activity, Resource.Id.taskeditor_save);

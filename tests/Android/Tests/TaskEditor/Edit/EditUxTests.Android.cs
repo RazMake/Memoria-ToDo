@@ -21,7 +21,7 @@ public sealed class EditUxTests
         await using var screen = await NativeScreen<EditActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {
-            var title = Assert.IsType<EditText>(activity.FindViewById(Resource.Id.taskeditor_title));
+            var title = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.taskeditor_title));
             Assert.Equal("Original", title.Text);
             title.Text = "Edited on phone";
             var toolbar = Assert.IsType<MaterialToolbar>(activity.FindViewById(Resource.Id.taskeditor_toolbar));

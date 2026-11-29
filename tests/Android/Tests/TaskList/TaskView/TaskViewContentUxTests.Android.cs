@@ -45,7 +45,7 @@ public sealed class TaskViewContentUxTests
             var toolbar = Assert.IsType<MaterialToolbar>(activity.FindViewById(Resource.Id.tasklist_toolbar));
             var menu = Assert.IsAssignableFrom<IMenu>(toolbar.Menu);
             Assert.True(menu.PerformIdentifierAction(Resource.Id.tasklist_search_action, 0));
-            var search = Assert.IsType<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
+            var search = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
             search.Text = "Find";
         });
 
@@ -53,7 +53,7 @@ public sealed class TaskViewContentUxTests
 
         await screen.CheckAsync(activity =>
         {
-            var search = Assert.IsType<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
+            var search = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
             Assert.Equal(ViewStates.Visible, search.Visibility);
             Assert.Equal("Find", search.Text);
             var title = Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.tasklist_task_title));
