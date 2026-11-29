@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Platform\Memoria.ToDo.Android.Platform.csproj" />
     <ProjectReference Include="..\..\Shared\Tasks\Memoria.ToDo.Shared.Tasks.csproj" />
+    <ProjectReference Include="..\..\Shared\Sync\Memoria.ToDo.Shared.Sync.csproj" />
     <PackageReference Include="Serilog" />
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>

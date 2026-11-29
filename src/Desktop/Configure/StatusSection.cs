@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-
+using Memoria.ToDo.Shared.Sync;
 namespace Memoria.ToDo.Desktop.Configure;
 
 /// <summary>
@@ -32,8 +32,8 @@ internal sealed class StatusSection : StackPanel
     /// <summary>Shows the sync status the service holds now.</summary>
     public void Refresh()
     {
-        _lastSync.Text = SyncText.LastSync(_ui.Sync.Status);
-        ThemedText.ShowMessage(_details, SyncText.StatusDetails(_ui.Sync.Status));
+        _lastSync.Text = SyncStatusText.LastSync(_ui.Sync.Status);
+        ThemedText.ShowMessage(_details, SyncStatusText.Details(_ui.Sync.Status));
     }
 
     private async Task SyncNowAsync()

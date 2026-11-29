@@ -5,6 +5,7 @@
     <ProjectReference Include="..\TaskEditor\Memoria.ToDo.Android.TaskEditor.csproj" />
     <ProjectReference Include="..\..\Shared\Tasks\Memoria.ToDo.Shared.Tasks.csproj" />
     <ProjectReference Include="..\..\Shared\Rendering\Memoria.ToDo.Shared.Rendering.csproj" />
+    <ProjectReference Include="..\..\Shared\Sync\Memoria.ToDo.Shared.Sync.csproj" />
     <PackageReference Include="Serilog" />
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>
@@ -13,6 +14,8 @@
     <!-- The floating button and top app bar. The package doesn't restore for the PC build. -->
     <PackageReference Include="Xamarin.Google.Android.Material" />
     <PackageReference Include="Xamarin.AndroidX.RecyclerView" />
+    <!-- The pull-down that starts a sync. -->
+    <PackageReference Include="Xamarin.AndroidX.SwipeRefreshLayout" />
   </ItemGroup>
 
 </Project>

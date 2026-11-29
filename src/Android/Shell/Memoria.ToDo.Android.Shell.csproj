@@ -5,6 +5,7 @@
     <ProjectReference Include="..\TaskEditor\Memoria.ToDo.Android.TaskEditor.csproj" />
     <ProjectReference Include="..\TaskList\Memoria.ToDo.Android.TaskList.csproj" />
     <ProjectReference Include="..\Configure\Memoria.ToDo.Android.Configure.csproj" />
+    <ProjectReference Include="..\..\Shared\Sync\Memoria.ToDo.Shared.Sync.csproj" />
     <PackageReference Include="Serilog" />
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>

@@ -112,24 +112,7 @@ internal sealed class TasksFixture
     public void Seed(string id, string title = "Seeded", string rank = "a0", string description = "",
         string[]? tags = null, string? resolved = null, int version = 1,
         string created = "2026-01-01T00:00:00.000Z", string updated = "2026-01-01T00:00:00.000Z")
-    {
-        var tagList = string.Join(", ", (tags ?? []).Select(Quote));
-        var resolvedValue = resolved is null ? "null" : Quote(resolved);
-        WriteText(TaskFile(id),
-            $$"""
-            {
-              "id": {{Quote(id)}},
-              "title": {{Quote(title)}},
-              "description": {{Quote(description)}},
-              "rank": {{Quote(rank)}},
-              "tags": [{{tagList}}],
-              "created": {{Quote(created)}},
-              "updated": {{Quote(updated)}},
-              "resolved": {{resolvedValue}},
-              "version": {{version}}
-            }
-            """);
-    }
+        => WriteText(TaskFile(id), TaskJson.Build(id, title, rank, description, tags, resolved, version, created, updated));
 
     /// <summary>Seeds a task and has Tasks read the clone.</summary>
     public void SeedAndUse(string id, string title = "Seeded", string rank = "a0", string[]? tags = null, string description = "", string? resolved = null)
@@ -174,5 +157,5 @@ internal sealed class TasksFixture
         public int Count { get; set; }
     }
 
-    private static string Quote(string value) => JsonSerializer.Serialize(value);
+    private static string Quote(string value) => TaskJson.Quote(value);
 }

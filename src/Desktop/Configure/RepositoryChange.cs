@@ -128,7 +128,7 @@ internal sealed class RepositoryChange
             {
                 var setup = _ui.Sync.Setup;
                 await (choice == RepositoryChoice.Clone
-                    ? setup.CloneAsync(address, folder, token)
+                    ? setup.CloneAsync(address, folder, null, token)
                     : setup.UseExistingAsync(address, folder, token));
                 await _ui.SyncNowAsync(Show, token);
             },

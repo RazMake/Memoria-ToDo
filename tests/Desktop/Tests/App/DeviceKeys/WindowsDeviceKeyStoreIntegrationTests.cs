@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Testing;

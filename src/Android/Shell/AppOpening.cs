@@ -1,28 +1,42 @@
 using Memoria.ToDo.Android.TaskEditor;
-using Memoria.ToDo.Android.TaskList;
 
 namespace Memoria.ToDo.Android.Shell;
 
 /// <summary>What opening the app does. The entry activity calls it, then closes.</summary>
-internal sealed class AppOpening(ITaskViewScreen taskView, IAddScreen add, Serilog.ILogger logger)
+internal sealed class AppOpening(IAddScreen add, IAppHome home, ComingBack? comingBack, IScreenWatcher? watcher, Serilog.ILogger logger)
 {
-    private readonly ITaskViewScreen _taskView = taskView;
-    private readonly IAddScreen _add = add;
-    private readonly Serilog.ILogger _logger = logger;
-
-    /// <summary>Opens Add when <paramref name="action"/> is the app shortcut's, and Task View for any other, or none.</summary>
-    public void Open(string? action)
+    /// <summary>
+    /// Opens Add at once when <paramref name="action"/> is the app shortcut's, and where opening the app leads for any
+    /// other, or none. Completes when the screen is open, which is at once unless the app waits to learn where it leads.
+    /// </summary>
+    public Task Open(string? action)
     {
+        watcher?.Opening();
         if (action == AddActionName.Value)
         {
-            _logger.Information("Opening the app from the app shortcut");
-            _logger.Debug("The app shortcut leads to Add");
-            _add.Show();
-            return;
+            logger.Information("Opening the app from the app shortcut");
+            logger.Debug("The app shortcut leads to Add");
+            add.Show();
+            return Task.CompletedTask;
         }
 
-        _logger.Information("Opening the app");
-        _logger.Debug("Opening the app leads to Task View, for the action {Action}", action);
-        _taskView.Show();
+        logger.Information("Opening the app");
+        logger.Debug("Opening the app, for the action {Action}", action);
+        return home.OpenAsync();
     }
+
+    /// <summary>Android started one of the app's screens, named by its class name.</summary>
+    internal void ScreenStarted(string screen) => comingBack?.ScreenStarted();
+
+    /// <summary>
+    /// Android stopped one of the app's screens. <paramref name="recreating"/> is whether it stops it only to recreate it,
+    /// as after a rotation, which isn't the user leaving.
+    /// </summary>
+    internal void ScreenStopped(string screen, bool recreating) => comingBack?.ScreenStopped(recreating);
+
+    /// <summary>Android resumed one of the app's screens, named by its class name: it's in front.</summary>
+    internal void ScreenResumed(string screen) => watcher?.ScreenResumed(screen);
+
+    /// <summary>Android paused one of the app's screens, named by its class name: it's no longer in front.</summary>
+    internal void ScreenPaused(string screen) => watcher?.ScreenPaused(screen);
 }

@@ -28,6 +28,12 @@ public sealed class TaskViewScreen_creating_and_showing
     private static readonly Serilog.ILogger Logger = new InMemoryLogSink().CreateLogger();
 
     [Fact]
+    public void rejects_a_null_sync_service()
+    {
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.CreateWithSync(null!));
+    }
+
+    [Fact]
     public void rejects_a_null_add_screen()
     {
         Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(null!, () => { }, new RecordingScreenOpener(), Logger));

@@ -6,7 +6,9 @@
     <ApplicationTitle>$(Product)</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!-- Release builds are for phones; debug builds add the emulator's ABI. .NET Android packs native libraries only for these. -->
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(Configuration)' == 'Release'">android-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,10 +17,14 @@
     <ProjectReference Include="..\Configure\Memoria.ToDo.Android.Configure.csproj" />
     <ProjectReference Include="..\TaskList\Memoria.ToDo.Android.TaskList.csproj" />
     <ProjectReference Include="..\Shell\Memoria.ToDo.Android.Shell.csproj" />
+    <ProjectReference Include="..\SyncAdapters\Memoria.ToDo.Android.SyncAdapters.csproj" />
+    <ProjectReference Include="..\..\Shared\Sync\Memoria.ToDo.Shared.Sync.csproj" />
+    <ProjectReference Include="..\..\Shared\Contacts\Memoria.ToDo.Shared.Contacts.csproj" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Xamarin.Google.Android.Material" />
   </ItemGroup>
 
   <Import Project="Shortcuts.targets" />
+  <Import Project="..\SyncAdapters\libgit2\libgit2.targets" />
 
 </Project>

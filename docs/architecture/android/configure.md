@@ -26,15 +26,22 @@ Decided by the session for [delivery step 4](README.md#delivery-backlog), each a
 Proposed, each a decision to confirm:
 
 - The swipe direction is this phone's setting and never syncs.
-- This phone's settings, the clone, and the trusted host keys live in the app's private storage, which Android removes when the app is uninstalled. The clone has one fixed folder there, so Configure has no folder field, unlike the [desktop](../desktop/configure.md#each-setting-has-one-owner). Android lets an app give libgit2 a file path only inside its own storage; folders the user picks elsewhere come as content addresses, not paths ([storage access framework](https://developer.android.com/training/data-storage/shared/documents-files)).
-- Decided by the session, a decision to confirm: the clone's folder is `clone` and this phone's own files, such as Add's [draft](task-editor.md#back-keeps-a-draft-on-this-phone), are in `device`, both in the app's files folder ([Context.getFilesDir](https://developer.android.com/reference/android/content/Context#getFilesDir())). From [delivery step 3](README.md#delivery-backlog), the phone keeps the tasks it adds in the clone's folder before sync exists, as the [composition root](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) says. So when Configure first sets up sync, the folder may already hold tasks. The user decided that setup carries them into the clone: in [delivery step 5](README.md#delivery-backlog), Configure clones into a new folder, copies in the tasks the clone doesn't have, syncs them, and then swaps the folders, so nothing the user added before sync is lost. Step 5's design says how a first sync takes files that aren't yet committed.
+- This phone's settings, the clone, and the trusted host keys live in the app's private storage, which Android removes when the app is uninstalled. Setup picks the clone's folder there itself, as below, so Configure has no folder field, unlike the [desktop](../desktop/configure.md#each-setting-has-one-owner). Android lets an app give libgit2 a file path only inside its own storage; folders the user picks elsewhere come as content addresses, not paths ([storage access framework](https://developer.android.com/training/data-storage/shared/documents-files)).
+- Decided by the session, a decision to confirm: the first clone's folder is `clone` and this phone's own files, such as Add's [draft](task-editor.md#back-keeps-a-draft-on-this-phone), are in `device`, both in the app's files folder ([Context.getFilesDir](https://developer.android.com/reference/android/content/Context#getFilesDir())). From [delivery step 3](README.md#delivery-backlog), the phone keeps the tasks it adds in the clone's folder before sync exists, as the [composition root](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) says. So when Configure first sets up sync, the folder may already hold tasks. The user decided that setup carries them into the clone: in [delivery step 5](README.md#delivery-backlog), Configure clones into a new folder, copies in the tasks the clone doesn't have, syncs them, and then swaps the folders, so nothing the user added before sync is lost. [Setup carries the phone's tasks into the new clone](#setup-carries-the-phones-tasks-into-the-new-clone) says how.
+- **The phone remembers its clone's folder as the desktop does.** You chose on November 28, 2026 that `device/repository-folder.txt` holds the selected folder's full path, in the desktop's [format](../desktop/configure.md#the-sync-settings-section-sets-the-devices-clone), through Sync's [saved selection](../sync.md#both-apps-use-four-helpers-sync-publishes). When the file is missing, the phone uses `clone`. Each setup clones into a new folder, named `clone-` and the setup's UTC time. The composition root reads the file at start, before it builds the stores, so Add never waits for Sync. Its cost: the clone's folder name changes with each setup.
 - Android's Auto Backup is off for the app. Otherwise Android copies app data to the user's cloud backup by default ([Auto Backup](https://developer.android.com/identity/data/autobackup)), which would put every task there, and restore a clone without its key.
 
 ### The key is made inside the Android Keystore and never leaves it
 
 Proposed: Generate makes the phone's RSA 3072-bit key, the type [Sync through git](../sync.md#each-device-signs-in-with-its-own-rsa-key) decides, inside the Android Keystore, which never lets it out. This is a decision to confirm.
 
-The key lives in the phone's trusted execution environment (TEE), the protected part of its main processor. StrongBox, the separate security chip some phones have, holds RSA keys of 2048 bits only ([Android Keystore](https://developer.android.com/privacy-and-security/keystore)).
+The Keystore keeps the key in the phone's trusted execution environment (TEE), the protected part of its main processor, when the phone has one. Android 7 and later require one on phones with a lock screen. StrongBox, the separate security chip some phones have, holds RSA keys of 2048 bits only ([Android Keystore](https://developer.android.com/privacy-and-security/keystore)).
+
+You chose on November 29, 2026 to accept a key the Keystore keeps in software too, as on an emulator, since the private key never leaves the Keystore either way. After making the key, the app reads where the Keystore keeps it, in the TEE, StrongBox, or software, and logs that at Information. Rejected: refusing a key outside secure hardware, which would fail on an emulator that reports software, and the emulator's Keystore tests can't avoid that without a test-only switch.
+
+You chose on November 28, 2026 that the app may use the key whenever it runs, with no unlock or confirmation, like the desktop's key, which any program the user runs can use. So background sync, from step 6, signs while the phone is locked. The key is RSA 3072 in the Keystore, for signing only, with SHA-256 and SHA-512 and PKCS#1 v1.5 padding, as [Sync](../sync.md#each-device-signs-in-with-its-own-rsa-key) needs, under one fixed alias. StrongBox isn't asked for. Its cost: anyone who can run the app on an unlocked phone can push to the repository.
+
+You also chose that the key lives in `Memoria.ToDo.Android.SyncAdapters`, a new Android project in `src/Android/SyncAdapters/`, beside the committed [libgit2 files](../technology-stack.md#a-script-in-this-repository-builds-libgit2-for-android-and-its-binaries-are-committed). It isn't a module, and Configure doesn't hold the key: [Modules](../modules.md#the-android-apps-adapters-for-sync-have-their-own-project) says what the project may use. Only the composition root and the Android test app use it. So its integration tests run on the emulator's Keystore in the [Linux job](../technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release): the key is made, signs data its public key verifies, opens again, and is deleted, and Sync starts with libgit2 loaded.
 
 Proposed: Configure shows the public key with Share and Copy buttons, so the user can send it to the computer where they add it on the git host. This is a decision to confirm.
 
@@ -44,13 +51,48 @@ The rest of the setup follows Sync's steps: the host key check, the clone, and t
 
 As on the [desktop](../desktop/configure.md#configure-shows-how-sync-is-doing), Configure shows the last successful sync time, the files sync skipped, and the error's details while sync fails. Its Sync now button starts a sync at once.
 
+### Step 5 sets up sync in one guided section
+
+Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm:
+
+- **Setup runs top to bottom**: the device name, then Generate key with the public key and its Share and Copy buttons, then the repository's address, then Set up. Set up checks the host key, clones, [carries in the phone's tasks](#setup-carries-the-phones-tasks-into-the-new-clone), and runs the first sync. A custom host's key shows its fingerprint with Accept, as on the [desktop](../desktop/configure.md#git-access-accepts-a-custom-hosts-new-or-changed-key). Each step calls [Sync's setup](../sync.md#public-interface); Configure keeps no setup state of its own.
+- **The device name starts as the name the user gave the phone**, Android's [`Settings.Global.DEVICE_NAME`](https://developer.android.com/reference/android/provider/Settings.Global#DEVICE_NAME), or the model name, [`Build.MODEL`](https://developer.android.com/reference/android/os/Build#MODEL), when that's blank. The composition root reads it and passes it to Sync as the default name.
+- **Share and Copy run in Configure's own screen**, through Android's share sheet ([sending content](https://developer.android.com/training/sharing/send)) and clipboard. Configure's screen is an activity, so it needs no port for them. The host's add-key page opens in the browser, as on the desktop.
+- **A first sync that fails leaves a Try again button**, which runs Sync now. The clone stays selected, as [Sync](../sync.md#public-interface) says, so setup isn't repeated.
+- **The phone has no Forget key in step 5.** A new key needs a reinstall. The desktop's [Forget key](../desktop/configure.md#git-access-makes-copies-and-forgets-the-devices-key) can come later without changing what step 5 builds.
+- **Configure shows the sync status only once the phone is configured**, so a phone halfway through setup shows the setup's own messages, not a pass's. You chose this on November 28, 2026, with Shell's [rule for passes before setup](shell.md#nothing-shows-the-passes-that-run-before-the-phone-is-configured).
+
+### Setup carries the phone's tasks into the new clone
+
+Setup's clone comes with the tasks the phone added before it, through Sync's [preparation step](../sync.md#a-new-clone-is-prepared-before-selection), which runs after the clone and before Sync selects it. You chose this on November 28, 2026. Configure passes Sync the step, which copies from the selected folder:
+
+- **Each task file whose task the new clone lacks, with its images.** A sync commits every managed file that isn't committed, new ones included ([ManagedCommit.cs](../../../src/Shared/Sync/Git/ManagedCommit.cs)), so the copied tasks go out with the first sync.
+- **Each task both folders hold, merged** with Tasks' [merge rules](../tasks.md#two-versions-of-a-task-merge-field-by-field) and no common basis, so the version edited later wins, with the images the clone lacks. You chose this on November 28, 2026, so a second setup keeps the phone's unsent edits.
+- **`settings.json` and `tags.json`, merged** with Tasks' own [merge rules](../tasks.md#two-versions-of-a-task-merge-field-by-field), with no common basis, so neither side's settings or tags are dropped.
+
+Setup then runs the first sync, and deletes the old folder only once that sync succeeds. Every setup does this, the first one and any later one, so nothing waiting to be sent is lost.
+
+A task saved in the moment between the copy and the switch lands in the old folder. So just before deleting it, Configure carries the old folder in once more, through the synced repository's [locked update](../modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload). The same rules apply, so a task edited since in the clone keeps its later edit. The stores then reload with the late task, and the next sync sends it. After the switch, every save goes to the clone, so nothing can land in the old folder after this catch-up. You chose this on November 29, 2026. Rejected: running the copy and the switch under one lock, which changes the platform's and Sync's interfaces; keeping a changed old folder, which hides the late task; and accepting the loss.
+
+The catch-up carries only the task files that are new or changed since the copy, with their images. At the copy, Configure remembers a hash of each task file it read, in memory, until the old folder is deleted. So a task deleted in the clone since the copy, by the first sync's [automatic deletion](../tasks.md#resolved-tasks-are-deleted-after-a-delay-every-device-shares) or by the user, stays deleted. A late edit of such a task still brings it back, as Tasks' rule that an edit wins over a deletion says. `settings.json` and `tags.json` are carried as before, since nothing in them is ever deleted. A task deleted in the old folder in the moment before the switch stays in the clone. You chose this on November 29, 2026. Rejected: a three-way catch-up with the copy as the basis, which keeps every task file's bytes in memory and has Configure delete tasks, which only Tasks does; and carrying everything again, which brings deleted tasks back.
+
+Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm:
+
+- **The selected folder is the one Sync's setup state names.** When it names none, there's nothing to carry in.
+- **The new folder's name is `clone-` and the UTC time to the millisecond**, `clone-yyyyMMddTHHmmssfffZ`, read from the `TimeProvider` Configure is given. If two setups pick the same name, such as after the clock went back, Sync refuses to clone into the folder, which isn't empty, and never touches it. Setup then fails, and Set up again picks a new name.
+- **With no hashes from the copy, the catch-up carries every task file**, as when a later setup's copy failed partway and cleared them. It may bring back a task deleted in the clone, but it never drops one of the phone's edits.
+- **The old folder is deleted after the first sync Configure sees succeed**, whether from Set up or Try again. When it can't be deleted, Configure logs a Warning and shows nothing, since a leftover folder only takes space.
+- **A setup step is never cancelled by leaving the screen, and only one runs at a time.** Stopping the screen only stops Configure listening, so rotating or backgrounding doesn't abort a clone. A second request while one runs is ignored. A cancelled step shows "Cancelled.".
+- **A first sync Configure can't confirm shows Try again and keeps the old folder.** That is when a pass was already running or the screen stopped during it.
+- **An "Open key page" button next to Share and Copy** opens the host's add-key page in the browser, when Sync knows it for the address.
 ## Public interface
 
 Shell uses these parts:
 
 - **Show Configure**: opens the settings screen.
-- **Whether the phone is configured**, from Sync's setup.
 - **This phone's settings**: the swipe direction, with a notice when it changes. Shell hands it to the Task list.
+
+Decided by the session for [delivery step 5](README.md#delivery-backlog), a decision to confirm: Configure doesn't publish whether the phone is configured. Shell reads it from [Sync's setup](../sync.md#public-interface), which the [module map](../modules.md#module-map) lets it use, so the answer has one home.
 
 For [delivery step 4](README.md#delivery-backlog), `Create` takes the shared settings and the switch's file, and publishes this phone's settings. Whether the phone is configured waits for step 5. The Task list can't use Configure, so the setting is a plain `bool` that Shell copies:
 
@@ -92,10 +134,44 @@ public interface IConfigureScreen
 
 The composition root makes the switch's file in the phone's `device` folder, off when missing. You chose on November 28, 2026 to move the desktop's [`OnOffSettingFile`](../modules.md#an-on-or-off-setting-file-keeps-one-switch-on-this-device) to the shared platform and reuse it, rather than copy its storage logic. Configure's project gains a reference to Tasks', which the [module map](../modules.md#module-map) allows.
 
+Decided for [delivery step 5](README.md#delivery-backlog), by your choices of November 28, 2026 on [carrying in the tasks](#setup-carries-the-phones-tasks-into-the-new-clone) and [remembering the clone's folder](#each-setting-has-one-owner): `Create` also takes Sync, Tasks' file rules, the file system, and the folder new clones go in, so setup can clone and carry in the phone's tasks. It replaces step 4's `Create`, which only the composition root calls. Configure's project gains a reference to Sync's, which the module map allows:
+
+```csharp
+namespace Memoria.ToDo.Android.Configure;
+
+public static class ConfigureScreen
+{
+    /// Prepares Configure, and reads this phone's settings. Its Show asks screens to open Configure's
+    /// activity, which sets up and shows sync through sync, changes the deletion delay through
+    /// sharedSettings, and the swipe direction in swipeLeftResolves. Setup clones into a new folder inside
+    /// clonesFolder, named from time, and carries in the selected folder's tasks through files and
+    /// repositoryRules. Before deleting the old folder, it carries it in again through repository's update.
+    /// Throws ArgumentNullException when an argument is null, and ArgumentException when clonesFolder
+    /// isn't a full path.
+    public static IConfigureScreen Create(
+        Memoria.ToDo.Shared.Tasks.ISharedTaskSettings sharedSettings,
+        Memoria.ToDo.Shared.Platform.OnOffSettingFile swipeLeftResolves,
+        Memoria.ToDo.Shared.Sync.ISyncService sync,
+        Memoria.ToDo.Shared.Platform.ISyncedRepository repository,
+        Memoria.ToDo.Shared.Tasks.IRepositoryFileRules repositoryRules,
+        Memoria.ToDo.Shared.Platform.IFileSystem files,
+        System.TimeProvider time,
+        string clonesFolder,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+You chose on November 29, 2026, after the step's review, that `Create` also takes the synced repository, for the [catch-up](#setup-carries-the-phones-tasks-into-the-new-clone) before the old folder is deleted, and a `TimeProvider`, for the new folder's name, as [Modules](../modules.md#the-platform-serves-every-module-and-knows-none) requires of every module.
+
+The Keystore key lives in [Sync's Android adapters](#the-key-is-made-inside-the-android-keystore-and-never-leaves-it), not in Configure, so Configure reaches the key only through Sync's setup.
+
 ## Failure modes
 
 - **The Keystore can't make the key**: Configure shows the error, and the phone stays unconfigured.
 - **Setting up sync fails**, such as when the host rejects the key: Configure shows the error, as [Sync through git](../sync.md#failure-modes) lists, and the phone stays unconfigured until setup succeeds.
+- **Carrying the tasks in fails**: Sync leaves the new clone unselected, as its [preparation step](../sync.md#a-new-clone-is-prepared-before-selection) says, so the phone keeps its old folder with every task in it. Configure shows the error. Decided by the session, a decision to confirm: the step then deletes the new `clone-<time>` folder, since Sync leaves undoing the step's changes to it, and logs a Warning when it can't. The folder is never selected, so a leftover only takes space.
+- **The catch-up before deleting the old folder fails**: Configure keeps the old folder, logs the failure at Error, and shows it, so nothing waiting to be sent is deleted. Decided by the session, a decision to confirm. The kept folder may hold the only copy of a late task, and Try again runs the catch-up again.
 - **The settings can't be read**: Configure says so. The app runs with the default settings, and leaves the stored settings as they are until the user saves.
 
 ## Ruled out
@@ -108,6 +184,18 @@ Most of the settings Configure shows were chosen elsewhere, with their rejected 
 - Keeping the swipe direction:
   - **Android SharedPreferences**: PC unit tests can't reach it, and phone settings would use two kinds of store.
   - **A new versioned JSON file for one switch**: adds a stored format when the shared on-off file already serves it.
+- How setup carries the phone's tasks into the clone:
+  - **Configure copies the tasks after Sync selects the clone**: a queued sync could commit half the tasks, Task View would show the clone without them until the copy ends, and Configure can't reload the stores.
+  - **Only tasks and images are copied, and the clone's `settings.json` and `tags.json` are kept**: a deletion delay, tag color, or tag place set on the phone before sync would be lost.
+- How the phone remembers which folder holds its clone:
+  - **The new clone is renamed to `clone` at the next start**: a start must finish a rename before anything opens, and a rename that fails halfway leaves two folders to sort out.
+  - **Setup moves the old folder aside and clones into `clone`**: the preparation step must read the moved folder, and a failed clone must move it back, which adds failure states to every setup.
+- Where the Keystore key lives:
+  - **Configure holds it, and libgit2 stays in the composition root**: a screen module would hold a security adapter, and libgit2's packing would be checked only on a phone.
+  - **The composition root holds both**: nothing would check the key or libgit2 until a hand check on a phone.
+- When the Keystore lets the app use the key:
+  - **Only while the phone is unlocked**, Android's [`setUnlockedDeviceRequired`](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder#setUnlockedDeviceRequired(boolean)): background syncs would fail while the phone is locked, most of the time, and Android 8 phones don't get the protection.
+  - **The user confirms each use** with a fingerprint or PIN: every sync would ask, and background sync couldn't run at all.
 
 ## Open questions
 

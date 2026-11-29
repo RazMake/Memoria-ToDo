@@ -242,13 +242,14 @@ internal sealed class Device : IAsyncDisposable
     public ISyncService Sync { get; }
 
     /// <summary>Makes a key, clones the origin, and trusts the server's host key when it is offered, as the person setting up would.</summary>
-    public async Task ConnectAsync(CancellationToken cancellationToken)
+    /// <param name="prepare">The preparation step <see cref="ISyncSetup.CloneAsync"/> runs on the new clone; none by default.</param>
+    public async Task ConnectAsync(CancellationToken cancellationToken, Func<string, CancellationToken, Task>? prepare = null)
     {
         await Sync.Setup.GenerateKeyAsync(cancellationToken);
-        if (!await TryCloneAsync(cancellationToken))
+        if (!await TryCloneAsync(cancellationToken, prepare))
         {
             await Sync.Setup.AcceptHostKeyAsync(Sync.Setup.State.HostKey!.Fingerprint, cancellationToken);
-            Assert.True(await TryCloneAsync(cancellationToken));
+            Assert.True(await TryCloneAsync(cancellationToken, prepare));
         }
     }
 
@@ -261,11 +262,11 @@ internal sealed class Device : IAsyncDisposable
             $"The first sync did not configure the device: state {status.State}, failure {status.Failure}.");
     }
 
-    public async Task<bool> TryCloneAsync(CancellationToken cancellationToken)
+    public async Task<bool> TryCloneAsync(CancellationToken cancellationToken, Func<string, CancellationToken, Task>? prepare = null)
     {
         try
         {
-            await Sync.Setup.CloneAsync(world.Address, CloneFolder, cancellationToken);
+            await Sync.Setup.CloneAsync(world.Address, CloneFolder, prepare, cancellationToken);
             return true;
         }
         catch (Exception) when (Sync.Setup.State.HostKey is { CanAccept: true })

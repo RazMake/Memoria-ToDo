@@ -1,13 +1,18 @@
 using Android.App;
 using Android.Content.PM;
+using Android.OS;
+using Android.Provider;
 using Android.Runtime;
 using Google.Android.Material.Color;
 using Memoria.ToDo.Android.Configure;
 using Memoria.ToDo.Android.Platform;
 using Memoria.ToDo.Android.Shell;
+using Memoria.ToDo.Android.SyncAdapters;
 using Memoria.ToDo.Android.TaskEditor;
 using Memoria.ToDo.Android.TaskList;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Platform;
+using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 using Serilog.Core;
@@ -37,25 +42,43 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         var files = AndroidFileSystem.Create();
         var repository = new SyncedRepository(ForComponent("Platform"));
         var deviceFolder = Path.Combine(FilesDir!.AbsolutePath, "device");
+
+        // The phone always has a repository folder: the saved one, or "clone" until the user sets up sync, which makes a
+        // folder of its own. It's selected before any store is built, so no store reads the wrong folder first. A failure ends the app.
+        var defaultFolder = Directory.CreateDirectory(Path.Combine(FilesDir.AbsolutePath, "clone")).FullName;
+        var repositories = SavedRepositorySelection.Create(
+            files, repository.Select, Path.Combine(deviceFolder, "repository-folder.txt"), defaultFolder, ForComponent("App"));
+        repositories.Load();
+
         var tasks = TaskStore.Create(
             files, new BitmapImageEncoder(ForComponent("App")), TimeProvider.System, deviceFolder, repository, ForComponent("Tasks"));
-
-        // The phone always has its repository folder: created here, selected once, never chosen by the user. A failure ends the app.
-        var cloneFolder = Directory.CreateDirectory(Path.Combine(FilesDir.AbsolutePath, "clone")).FullName;
-        repository.Select(cloneFolder);
+        var contacts = ContactStore.Create(files, repository, ForComponent("Contacts"));
+        var sync = SyncService.Create(
+            repository, tasks.Synchronization, contacts.Files, files, KeystoreDeviceKeys.Create(ForComponent("Sync")), repositories,
+            TimeProvider.System, deviceFolder, PhoneName(), periodicInterval: null, ForComponent("Sync"));
 
         var add = AddScreen.Create(tasks, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
         var edit = EditScreen.Create(tasks, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
         var configure = ConfigureScreen.Create(tasks.Settings,
             new OnOffSettingFile(files, Path.Combine(deviceFolder, "swipe-left-resolves.txt"),
-                false, "Swipe direction's file", ForComponent("Configure")), opener, ForComponent("Configure"));
-        var images = new PageImages(files, tasks.Synchronization.Files, [cloneFolder], ForComponent("Task list"));
+                false, "Swipe direction's file", ForComponent("Configure")),
+            sync, repository, tasks.Synchronization.Files, files, TimeProvider.System, FilesDir.AbsolutePath, opener, ForComponent("Configure"));
+        // Each open of a description web view serves the folder the repository is in then, as the desktop's does.
+        PageImages Images() => new(files, tasks.Synchronization.Files,
+            [repository.Folder ?? throw new InvalidOperationException("No repository folder is selected.")], ForComponent("Task list"));
         var taskView = TaskViewScreen.Create(tasks, tasks.TagOrder, tasks.TagColors,
-            () => new DescriptionWebView(this, images), new DefaultBrowser(this), add, edit, configure.Show,
+            () => new DescriptionWebView(this, Images()), new DefaultBrowser(this), add, edit, sync, configure.Show,
             TimeProvider.System, opener, ForComponent("Task list"));
-        AppEntry.Connect(taskView, add, configure.PhoneSettings, ForComponent("Shell"));
+        AppEntry.Connect(taskView, add, configure, sync, ForComponent("Shell"));
 
         log.Information("The app started, version {Version}", VersionName());
+    }
+
+    // The name the user gave the phone, or its model when that's blank.
+    private string PhoneName()
+    {
+        var name = Settings.Global.GetString(ContentResolver, Settings.Global.DeviceName);
+        return string.IsNullOrWhiteSpace(name) ? Build.Model! : name;
     }
 
     private string? VersionName()

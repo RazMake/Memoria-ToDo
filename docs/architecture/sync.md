@@ -295,7 +295,8 @@ The Android app runs the same code with the same libgit2, so it needs nothing mo
 ### Device metadata has one owner and never travels in task commits
 
 The app remains the only owner of the selected path. Sync receives a small
-[selection port](../../src/Shared/Sync/IRepositorySelection.cs) implemented beside App's composition root.
+[selection port](../../src/Shared/Sync/IRepositorySelection.cs), which each app's composition root makes with
+Sync's [saved selection](#both-apps-use-four-helpers-sync-publishes) and the app's own setting file.
 It adapts the existing selection operation: persist `repository-folder.txt` once and select that same folder through
 the [synced repository](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), which
 loads every store. Sync does not write another selected-path setting. Initial loading follows the
@@ -355,7 +356,7 @@ library types are not public. The user decided that Contacts is a shared module 
 | [`ISshHostKey`](../../src/Shared/Sync/Setup/ISshHostKey.cs) | The endpoint and fingerprint actually observed, including whether acceptance is allowed |
 | [`IDeviceKeyStore`](../../src/Shared/Sync/DeviceKeys/IDeviceKeyStore.cs) | App's synchronous secure-store adapter, called only on the owned worker |
 | [`IDeviceSigningKey`](../../src/Shared/Sync/DeviceKeys/IDeviceSigningKey.cs) | An owned signing handle: public blob and RSA SHA-2 signing, never private-key export |
-| [`IRepositorySelection`](../../src/Shared/Sync/IRepositorySelection.cs) | App's adapter over the single existing selected-path owner |
+| [`IRepositorySelection`](../../src/Shared/Sync/IRepositorySelection.cs) | App: the one owner of the selected path, made with Sync's [saved selection](#both-apps-use-four-helpers-sync-publishes) |
 
 **Decided by the user:** when `SyncNowAsync` can't start a pass because sync isn't ready, it throws a type of its own, so a caller such as the [local API](local-api-contract.md#each-failure-maps-to-one-grpc-status) tells it from a failure inside the app without matching messages. Sync isn't ready in exactly three cases: no repository is selected, the device has no key yet, or the selected repository contains the device folder. The type derives from `InvalidOperationException`, so callers that catch that keep working. Every other failure keeps its current type. Proposed, a decision to confirm: this declaration, and that `ISyncService.SyncNowAsync`'s summary names it.
 
@@ -444,11 +445,11 @@ must commit, fetch, merge, and push through the configured repository rather tha
 
 ### A new clone is prepared before selection
 
-The user approved an optional preparation callback on `ISyncSetup.CloneAsync`, for the desktop's [examples](desktop/configure.md#cloning-an-empty-repository-adds-examples-on-the-desktop-only). Sync contains no example data or generation logic. Android passes `null`; Use existing repo clone has no preparation step.
+The user approved an optional preparation callback on `ISyncSetup.CloneAsync`, for the desktop's [examples](desktop/configure.md#cloning-an-empty-repository-adds-examples-on-the-desktop-only). Sync contains no example data or generation logic. Android's Configure passes a step that [carries the phone's tasks into the new clone](android/configure.md#setup-carries-the-phones-tasks-into-the-new-clone), so Android's [delivery step 5](android/README.md#delivery-backlog) builds this declaration. Use existing repo clone has no preparation step.
 
 After cloning and checking push access succeed, Sync awaits the callback inside its existing setup-operation gate, before persisting or adopting the new folder. Stores and the desktop watch remain on the previous selection. Queued sync passes cannot observe an incomplete new clone. The callback runs off the UI thread and must not call Sync or select the repository itself.
 
-Preparation failure or cancellation leaves the new clone unselected and preserves the previous selection, including across restart. The callback owns undoing its changes and reporting any cleanup failures. Sync does not delete a successfully cloned folder because preparation failed; existing cleanup for native clone or push-access failure is unchanged. Setup reports the preparation failure through its normal status and exception boundary, and Configure shows and logs it.
+Preparation failure or cancellation leaves the new clone unselected and preserves the previous selection, including across restart. The callback owns undoing its changes and reporting any cleanup failures. Sync does not delete a successfully cloned folder because preparation failed; existing cleanup for native clone or push-access failure is unchanged. Setup reports the preparation failure through its normal status and exception boundary, and Configure shows and logs it. Every exception from the callback counts as a preparation failure, an argument or state error included, as a backend's own does; only cancellation of the operation's token is reported as cancellation.
 
 This designed declaration replaces the current one at implementation, with all callers adapted and no compatibility overload:
 
@@ -472,6 +473,78 @@ void RequestSync(string expectedFolder);
 The request uses the existing scheduler and owned worker, not another sync loop. It is bound to the expected clone, so a delayed request cannot sync a replacement folder. A running pass is never taken as proof that it included this edit. Failures, pending-file reporting, and retries follow the existing sync policy. Manual, local-save, startup, periodic, and retry triggers are unchanged.
 
 Focused unit tests cover an idle request without extra delay, an active pass followed by a fresh pass, request coalescing, obsolete-folder cancellation, not-ready errors, and unchanged manual and periodic behavior. These contracts and tests are deferred to design backlog rows 27 and 28.
+
+### Both apps use four helpers Sync publishes
+
+Sync publishes four small helpers that the desktop wrote first and the Android app's [delivery step 5](android/README.md#delivery-backlog) needs too. You chose on November 28, 2026 to move all four from the desktop into Sync, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) asks of a second use. The desktop then uses them with no change to what it does. Each depends only on Sync's own interfaces and the shared platform, so no module gains a dependency, and no project is added:
+
+- **The SSH form of an RSA public key**, which the phone's Keystore key gives Sync as the desktop's key file does: [SshRsaPublicKey.cs](../../src/Shared/Sync/DeviceKeys/SshRsaPublicKey.cs).
+- **The saved repository selection**, one text file that keeps the clone's folder: [SavedRepositorySelection.cs](../../src/Shared/Sync/SavedRepositorySelection.cs). It also takes a folder to use when the file is missing, which the phone [sets to `clone`](android/configure.md#each-setting-has-one-owner) and the desktop leaves empty.
+- **The words for the sync status**: the last successful sync, waiting changes, the failure's details, and skipped files, in [SyncStatusText.cs](../../src/Shared/Sync/Status/SyncStatusText.cs). Both apps' Configure and Task View show them.
+- **One screen's requests for a pass**, which know a pass is running and keep why the screen's own pass failed, in [SyncRequests.cs](../../src/Shared/Sync/Service/SyncRequests.cs). Android's pull-down uses it as the desktop's Sync button does.
+
+The declarations:
+
+```csharp
+namespace Memoria.ToDo.Shared.Sync;
+
+/// The SSH form of a public RSA key.
+public static class SshRsaPublicKey
+{
+    /// The "ssh-rsa" public key blob of RFC 4253, section 6.6: the name, the exponent, then the modulus.
+    /// Throws ArgumentException when the exponent or the modulus is missing or empty.
+    public static byte[] Blob(System.Security.Cryptography.RSAParameters publicKey);
+}
+
+/// The selected clone's folder, kept as one full path in a text file on this device.
+public static class SavedRepositorySelection
+{
+    /// Load makes the stores read the saved folder through useRepositoryFolder, or defaultFolder when
+    /// the file is missing; only a missing file counts as none saved, and an empty file selects no folder. Select saves the folder first, and
+    /// restores the file when the stores can't read the folder. Throws ArgumentNullException when an
+    /// argument other than defaultFolder is null, and ArgumentException when settingFile or defaultFolder
+    /// isn't a full path.
+    public static IRepositorySelection Create(
+        Memoria.ToDo.Shared.Platform.IFileSystem files,
+        System.Action<string?> useRepositoryFolder,
+        string settingFile,
+        string? defaultFolder,
+        Serilog.ILogger logger);
+}
+
+/// The words both apps show for the sync status.
+public static class SyncStatusText
+{
+    /// "Last successful sync: " and the time, in the current culture's short form, or "Not synced yet."
+    public static string LastSync(ISyncStatus status);
+
+    /// One line each for waiting changes, the failure's details while sync fails, and each skipped
+    /// file, or null when there are none.
+    public static string? Details(ISyncStatus status);
+
+    /// Whether the sync failed, or can't reach the host.
+    public static bool IsFailure(ISyncStatus status);
+}
+
+/// One screen's requests for sync passes. It never stops the shared pass: disposing it cancels only
+/// this screen's wait. Status changes reach changed through post, which runs an action on the UI thread.
+public sealed class SyncRequests : System.IDisposable
+{
+    public SyncRequests(ISyncService service, System.Action<System.Action> post, System.Action changed, Serilog.ILogger logger);
+
+    /// Whether a pass this screen requested, or any other, is running.
+    public bool IsWorking { get; }
+
+    /// Why the last pass this screen requested failed, or empty.
+    public string FailureText { get; }
+
+    /// Requests a pass and waits for it, or does nothing while one runs. A failure is kept in
+    /// FailureText and logged, never thrown.
+    public System.Threading.Tasks.Task SyncAsync();
+
+    public void Dispose();
+}
+```
 
 ### Implementation and focused checks
 
@@ -716,3 +789,11 @@ The options below were considered and rejected, grouped by decision. The git and
     [Extend, don't edit](../../AGENTS.md#code-design) rules out.
   - **One merge method on Tasks' file rules that takes the kind**: a public interface change, for a choice Sync can
     make inside itself.
+- What Sync publishes for the code both apps need:
+  - **Sync publishes the key's SSH form and the saved selection, and a new shared project holds the status words and
+    the pass requests**: Sync's interface would keep no screen helpers, but it adds a project and a module map row for
+    about 150 lines.
+
+## Open questions
+
+None.

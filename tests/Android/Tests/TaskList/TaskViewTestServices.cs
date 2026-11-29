@@ -1,4 +1,6 @@
 using Memoria.ToDo.Android.TaskEditor;
+using Memoria.ToDo.Shared.Fakes;
+using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Shared.Tasks;
 
 namespace Memoria.ToDo.Android.TaskList.Tests;
@@ -9,11 +11,17 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
     {
         var services = new TaskViewTestServices();
         return TaskViewScreen.Create(services.Tasks, services.TagOrder, services.TagColors, services.NewView,
-            services.Browser, add, services.Edit, settings, services.Time, opener, logger);
+            services.Browser, add, services.Edit, services.Sync, settings, services.Time, opener, logger);
     }
+
+    public static ITaskViewScreen CreateWithSync(ISyncService sync) =>
+        TaskViewScreen.Create(new TaskViewTestServices().Tasks, new FakeTagOrder(), new FakeTagColors(), () => new FakeDescriptionView(),
+            new RecordingBrowser(), new CountingAddScreen(), new RecordingEditScreen(), sync, () => { }, TimeProvider.System,
+            new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
     public TaskViewTestServices() : base("android-task-view-tests") => UseRepository();
 
+    public FakeSyncService Sync { get; } = new();
     public FakeTagOrder TagOrder { get; } = new();
     public FakeTagColors TagColors { get; } = new();
     public RecordingEditScreen Edit { get; } = new();
@@ -35,7 +43,7 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
 
     public ITaskViewScreen Screen(CountingAddScreen? add = null, Action? settings = null, RecordingScreenOpener? opener = null) =>
         TaskViewScreen.Create(Tasks, TagOrder, TagColors, NewView, Browser, add ?? new CountingAddScreen(),
-            Edit, settings ?? (() => { }), Time, opener ?? new RecordingScreenOpener(), Log.CreateLogger());
+            Edit, Sync, settings ?? (() => { }), Time, opener ?? new RecordingScreenOpener(), Log.CreateLogger());
 }
 
 internal sealed class RecordingEditScreen : IEditScreen

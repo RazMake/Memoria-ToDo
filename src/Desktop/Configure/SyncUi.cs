@@ -70,7 +70,7 @@ internal sealed class SyncUi : IDisposable
     public async Task SyncNowAsync(Action<string?> showFailure, CancellationToken token)
     {
         var status = await Sync.SyncNowAsync(token);
-        if (SyncText.IsFailure(status))
+        if (SyncStatusText.IsFailure(status))
         {
             showFailure(status.Details);
         }

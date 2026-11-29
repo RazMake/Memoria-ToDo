@@ -25,12 +25,6 @@ public sealed class FakeSyncService : ISyncService
     public SyncNotReadyException? NotReady { get; set; }
     public Func<CancellationToken, Task>? StopOperation { get; set; }
 
-    /// <summary>
-    /// The task the last <see cref="SyncNowAsync"/> call returned. Awaiting it on the UI thread resumes after the caller's
-    /// own continuation, because both are posted to the dispatcher in the order they were registered.
-    /// </summary>
-    public Task<ISyncStatus>? LastSync { get; private set; }
-
     public void Publish(ISyncStatus status)
     {
         Status = status;
@@ -49,10 +43,9 @@ public sealed class FakeSyncService : ISyncService
     public Task<ISyncStatus> SyncNowAsync(CancellationToken cancellationToken)
     {
         SyncCount++;
-        LastSync = (NotReady is { } notReady
+        return (NotReady is { } notReady
             ? Task.FromException<ISyncStatus>(notReady)
             : SyncOperation?.Invoke(cancellationToken) ?? Task.FromResult(Status)).WaitAsync(cancellationToken);
-        return LastSync;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Sync\Memoria.ToDo.Shared.Sync.csproj" />
+    <PackageReference Include="Serilog" />
+    <!-- The Android SDK packs every .so under the project, for every ABI. The apps pack the libgit2 files instead, for the
+         ABIs their build needs: libgit2\libgit2.targets. -->
+    <AndroidNativeLibrary Remove="libgit2\**" />
+  </ItemGroup>
+
+</Project>

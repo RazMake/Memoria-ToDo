@@ -25,8 +25,19 @@ Every module follows the rules below, and the [module map](#module-map) lists th
 - **Every project outside the modules marks its public interface as modules do.** The platform's projects, and each app's projects outside its modules, such as the one with its composition root, keep everything else `internal` and list their public interface in the two public API files.
 - **Code shared by two modules moves to the platform**, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. Code shared only inside one module stays in that module.
 - **Only the composition root names modules.** Each app has one. It creates each module's parts and connects them, and it chooses the implementation of every interface a module or the platform publishes, as [AGENTS.md](../../AGENTS.md#code-design) says. A module wires its own `internal` code itself, as Sync does with its git code.
-- **Each app's own implementations of shared interfaces live beside its composition root**, such as its image shrinking for Tasks, because they name a module's interface.
+- **Each app's own implementations of shared interfaces live beside its composition root**, such as its image shrinking for Tasks, because they name a module's interface. The one exception is the Android app's [adapters for Sync](#the-android-apps-adapters-for-sync-have-their-own-project).
 - **The git code both apps share lives inside Sync**, the only module that uses git. Sync's project references LibGit2Sharp and SSH.NET, which [How the apps fit together](overview.md#both-apps-reach-git-through-libgit2sharp-and-one-ssh-transport) picks, and keeps its git code `internal`. Sync's unit tests check its git-free rules and its worker through its internal classes, with a fake of its internal git interface; tests that run real git are integration tests. How two versions of a task merge belongs to Tasks, which doesn't touch git, so those rules keep unit tests.
+
+### The Android app's adapters for Sync have their own project
+
+The Android app's Keystore key and its libgit2 files sit in one project, `Memoria.ToDo.Android.SyncAdapters`, in `src/Android/SyncAdapters/`, not beside its composition root, so the Android test app can check them on an emulator. You chose this on November 28, 2026, as [Configure](android/configure.md#the-key-is-made-inside-the-android-keystore-and-never-leaves-it) records.
+
+- **It isn't a module**, so the [module map](#module-map) has no row for it. It has no screen and no capability of its own: it implements Sync's key store on Android's Keystore, and carries the [libgit2 files](technology-stack.md#a-script-in-this-repository-builds-libgit2-for-android-and-its-binaries-are-committed).
+- **It may use Sync and the platforms**, through their public interfaces.
+- **Only the Android composition root and the Android test app use it.** No module may.
+- Decided by the session, each a decision to confirm:
+  - **It builds only for Android**, like the composition root, since all its code calls Android. So the [Android test project](technology-stack.md#each-part-keeps-its-tests-in-one-test-project) references it only in its Android build, and its tests are integration tests on an emulator.
+  - **The [architecture tests](technology-stack.md#architecture-tests-check-the-module-map) know it by its name**, as they know each platform and composition root, and check its references by the rules above.
 
 ### The file system interface reads and writes whole files
 
@@ -532,7 +543,7 @@ The shared library has five modules:
 | --- | --- | --- | --- |
 | Tasks | Task files and their format, the in-memory list, every task operation, tags and search, task links, how two versions of a task merge, images and their shrinking, this device's draft of a new task, [shared settings](../../src/Shared/Tasks/ISharedTaskSettings.cs), and [each tag's color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place in the tags' order](tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips) | [Tasks](tasks.md) | None |
 | Contacts | Contact files, their data types and mention templates, relations, search, saving, the group order, how two versions merge, and mentions' stored form and live text | [Contacts](contacts.md) | None |
-| Sync | Commit, fetch, merge, and push in the background through its own git code on LibGit2Sharp and SSH.NET, and the device's repository settings, SSH key, and known host keys | [Sync through git](sync.md) | Tasks, Contacts |
+| Sync | Commit, fetch, merge, and push in the background through its own git code on LibGit2Sharp and SSH.NET, the device's repository settings, SSH key, and known host keys, and the [helpers both apps use](sync.md#both-apps-use-four-helpers-sync-publishes) for the saved clone, the status words, and a screen's sync requests | [Sync through git](sync.md) | Tasks, Contacts |
 | Editing | Formatting, snippet, and list commands on plain text and a selection, and the snippet picker's and mention list's rules | [Editing](editing.md) | None |
 | Rendering | Markdown to an HTML page for the web view and to styled text for titles and the editor, the color palette, the 30 tag colors and each tag's default color, the text look of headings, links, mentions, code, and italic text, and which links may open in the browser | [Rendering](rendering.md) | None |
 
@@ -590,6 +601,8 @@ The Android app has four modules with the same names as the desktop app's first 
 | Task editor | The full-screen Add screen with its toolbar and tag chips, the "@" list and mention chips, which also edits a task from Task View | [Task editor](android/task-editor.md) | Tasks, Contacts, Editing, Rendering |
 | Task list | Task View: open tasks in rank order, expanded in place, with swipes, reordering, the tag filter with its chips in the tags' order, search, resolved tasks, mentions with their contacts' current details, the floating Add button, and the top tasks the widget shows | [Task list](android/task-list.md) | Tasks, Contacts, Rendering, Task editor, Sync |
 | Configure | The phone's key and repository, the shared deletion delay, the swipe direction, and Sync's status | [Configure](android/configure.md) | Tasks, Sync |
+
+The Android app's [adapters for Sync](#the-android-apps-adapters-for-sync-have-their-own-project) have a project of their own, but aren't a module, so they have no row.
 
 Proposed, each a decision to confirm:
 

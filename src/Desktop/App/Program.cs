@@ -64,10 +64,11 @@ internal static class Program
             var appLog = log.ForModule("App");
             var watching = new CloneReloads(new WindowsFolderWatcher(), repository, TimeProvider.System, appLog);
             reloads = watching;
-            var repositories = new RepositorySelection(
+            var repositories = SavedRepositorySelection.Create(
                 files,
                 selected => watching.Select(selected, repository.Select),
                 System.IO.Path.Combine(deviceFolder, "repository-folder.txt"),
+                null,
                 appLog);
             var closeWindowKeys = new CloseWindowKeys();
             // Each open of a description web view serves the folder the repository is in then.

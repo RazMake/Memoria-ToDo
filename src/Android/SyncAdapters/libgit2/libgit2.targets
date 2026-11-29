@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- The libgit2 settings both Android apps share: each builds its own APK, and the package's assets flow to each.
+       Design: docs/architecture/technology-stack.md, "A script in this repository builds libgit2 for Android". -->
+
+  <ItemGroup>
+    <!-- LibGit2Sharp's own libgit2 builds are for desktop systems, and Android would pick a glibc Linux one.
+         The package's build settings stay: they name the file LibGit2Sharp loads, $(libgit2_filename). -->
+    <PackageReference Include="LibGit2Sharp.NativeBinaries" ExcludeAssets="native;runtime" />
+    <!-- .NET Android packs native libraries only for the build's runtime identifiers, so a build packs the libgit2 of the ABIs it targets. -->
+    <MemoriaLibgit2Abi Include="arm64-v8a" />
+    <MemoriaLibgit2Abi Include="x86_64" />
+    <AndroidNativeLibrary Include="$(MSBuildThisFileDirectory)arm64-v8a\*.so" Abi="arm64-v8a" />
+    <AndroidNativeLibrary Include="$(MSBuildThisFileDirectory)x86_64\*.so" Abi="x86_64" />
+  </ItemGroup>
+
+  <Target Name="MemoriaCheckLibgit2Files" BeforeTargets="Build">
+    <ItemGroup>
+      <MemoriaLibgit2Missing Include="@(MemoriaLibgit2Abi)" Condition="!Exists('$(MSBuildThisFileDirectory)%(Identity)\lib$(libgit2_filename).so')" />
+    </ItemGroup>
+    <Error Condition="'@(MemoriaLibgit2Missing)' != ''"
+           Text="No committed libgit2 file lib$(libgit2_filename).so for: @(MemoriaLibgit2Missing). LibGit2Sharp loads that name, so run src/Android/SyncAdapters/libgit2/build-libgit2.ps1 and commit its files." />
+  </Target>
+
+</Project>

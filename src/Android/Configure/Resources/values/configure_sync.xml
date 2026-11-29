@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="configure_device_name_label">Device name</string>
+  <string name="configure_save_device_name">Save device name</string>
+  <string name="configure_generate_key">Generate key</string>
+  <string name="configure_share_key">Share</string>
+  <string name="configure_copy_key">Copy</string>
+  <string name="configure_open_key_page">Open key page</string>
+  <string name="configure_share_title">Share the public key</string>
+  <string name="configure_key_label">Public key</string>
+  <string name="configure_address_label">Repository address</string>
+  <string name="configure_set_up">Set up</string>
+  <string name="configure_accept_host_key">Accept</string>
+  <string name="configure_try_again">Try again</string>
+  <string name="configure_sync_now">Sync now</string>
+</resources>

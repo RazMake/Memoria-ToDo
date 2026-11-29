@@ -26,6 +26,7 @@
     <Project Path="src/Android/Configure/Memoria.ToDo.Android.Configure.csproj" />
     <Project Path="src/Android/TaskList/Memoria.ToDo.Android.TaskList.csproj" />
     <Project Path="src/Android/Shell/Memoria.ToDo.Android.Shell.csproj" />
+    <Project Path="src/Android/SyncAdapters/Memoria.ToDo.Android.SyncAdapters.csproj" />
     <!-- Built only by its path until the SDK fixes dotnet test. Design: docs/architecture/technology-stack.md,
          "The solution doesn't build the Android app until a fixed .NET SDK ships". -->
     <Project Path="src/Android/App/Memoria.ToDo.Android.App.csproj">

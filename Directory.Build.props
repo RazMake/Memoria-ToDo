@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <!-- Android modules and their platform build for the PC and Android; a default TargetFramework would stop the
-       cross-targeting build. The Android App builds only for Android. Design: technology-stack.md,
+       cross-targeting build. The Android App and the Sync adapters build only for Android. Design: technology-stack.md,
        "Each Android module builds for both the PC and Android". -->
   <PropertyGroup>
     <MemoriaRelativeDirectory>$([System.IO.Path]::GetRelativePath('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').Replace('\', '/'))/</MemoriaRelativeDirectory>
@@ -22,9 +22,10 @@
   <PropertyGroup Condition="$(MemoriaRelativeDirectory.StartsWith('src/Android/')) Or '$(MemoriaIsAndroidDeviceTarget)' == 'true'">
     <MemoriaIsAndroidProject>true</MemoriaIsAndroidProject>
     <TargetFramework Condition="'$(MemoriaAndroidTestTarget)' == 'android'">$(MemoriaPcTargetFramework)-android</TargetFramework>
-    <TargetFramework Condition="'$(MemoriaAndroidTestTarget)' == 'pc' And !$(MSBuildProjectName.EndsWith('.App'))">$(MemoriaPcTargetFramework)</TargetFramework>
-    <TargetFramework Condition="$(MSBuildProjectName.EndsWith('.App'))">$(MemoriaPcTargetFramework)-android</TargetFramework>
-    <TargetFrameworks Condition="!$(MSBuildProjectName.EndsWith('.App')) And '$(MemoriaAndroidTestTarget)' == ''">$(MemoriaPcTargetFramework);$(MemoriaPcTargetFramework)-android</TargetFrameworks>
+    <MemoriaIsAndroidOnly Condition="$(MSBuildProjectName.EndsWith('.App')) Or $(MSBuildProjectName.EndsWith('.SyncAdapters'))">true</MemoriaIsAndroidOnly>
+    <TargetFramework Condition="'$(MemoriaAndroidTestTarget)' == 'pc' And '$(MemoriaIsAndroidOnly)' != 'true'">$(MemoriaPcTargetFramework)</TargetFramework>
+    <TargetFramework Condition="'$(MemoriaIsAndroidOnly)' == 'true'">$(MemoriaPcTargetFramework)-android</TargetFramework>
+    <TargetFrameworks Condition="'$(MemoriaIsAndroidOnly)' != 'true' And '$(MemoriaAndroidTestTarget)' == ''">$(MemoriaPcTargetFramework);$(MemoriaPcTargetFramework)-android</TargetFrameworks>
     <SupportedOSPlatformVersion Condition="'$(TargetFramework)' != '' And $(TargetFramework.EndsWith('-android'))">26</SupportedOSPlatformVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MemoriaIsAndroidProject)' != 'true'">

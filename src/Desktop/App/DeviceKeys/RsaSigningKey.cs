@@ -1,7 +1,4 @@
-using System.Buffers.Binary;
-using System.IO;
 using System.Security.Cryptography;
-using System.Text;
 using Memoria.ToDo.Shared.Sync;
 
 namespace Memoria.ToDo.Desktop.App;
@@ -14,7 +11,7 @@ internal sealed class RsaSigningKey : IDeviceSigningKey
     public RsaSigningKey(RSA rsa)
     {
         _rsa = rsa;
-        PublicKeyBlob = SshPublicBlob(rsa.ExportParameters(includePrivateParameters: false));
+        PublicKeyBlob = SshRsaPublicKey.Blob(rsa.ExportParameters(includePrivateParameters: false));
     }
 
     public ReadOnlyMemory<byte> PublicKeyBlob { get; }
@@ -31,25 +28,4 @@ internal sealed class RsaSigningKey : IDeviceSigningKey
     }
 
     public void Dispose() => _rsa.Dispose();
-
-    // RFC 4253 section 6.6: the "ssh-rsa" name, then the exponent and the modulus as multiple-precision integers.
-    private static byte[] SshPublicBlob(RSAParameters publicKey)
-    {
-        using var blob = new MemoryStream();
-        WriteField(blob, Encoding.ASCII.GetBytes("ssh-rsa"));
-        WriteInteger(blob, publicKey.Exponent!);
-        WriteInteger(blob, publicKey.Modulus!);
-        return blob.ToArray();
-    }
-
-    private static void WriteInteger(Stream output, byte[] unsignedBigEndian) =>
-        WriteField(output, unsignedBigEndian[0] < 0x80 ? unsignedBigEndian : [0, .. unsignedBigEndian]);
-
-    private static void WriteField(Stream output, byte[] value)
-    {
-        Span<byte> length = stackalloc byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(length, value.Length);
-        output.Write(length);
-        output.Write(value);
-    }
 }

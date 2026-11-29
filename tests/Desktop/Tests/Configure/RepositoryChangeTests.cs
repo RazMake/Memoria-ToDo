@@ -465,7 +465,9 @@ public class RepositoryChangeTests : IDisposable
 
         public Task GenerateKeyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task CloneAsync(string address, string folder, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task CloneAsync(
+            string address, string folder, Func<string, CancellationToken, Task>? prepare, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task UseExistingAsync(string address, string folder, CancellationToken cancellationToken) => Task.CompletedTask;
 

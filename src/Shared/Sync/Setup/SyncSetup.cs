@@ -67,7 +67,8 @@ internal sealed class SyncSetup(
         }, cancellationToken);
     }
 
-    public Task CloneAsync(string address, string folder, CancellationToken cancellationToken)
+    public Task CloneAsync(
+        string address, string folder, Func<string, CancellationToken, Task>? prepare, CancellationToken cancellationToken)
     {
         var parsed = Validate(address, folder);
         return RunSetupAsync(async token =>
@@ -80,10 +81,38 @@ internal sealed class SyncSetup(
                 await git.Clone(connection, parsed, folder, token).ConfigureAwait(false);
                 return 0;
             })).ConfigureAwait(false);
-            await worker.Run(() => Backend(() => repositories.Select(folder))).ConfigureAwait(false);
+            if (prepare is not null)
+            {
+                await PrepareAsync(prepare, folder, token).ConfigureAwait(false);
+            }
+
+            await worker.Run(() =>
+            {
+                token.ThrowIfCancellationRequested();
+                Backend(() => repositories.Select(folder));
+            }).ConfigureAwait(false);
             logger.Information("Cloned {Address} into {Folder}", address, folder);
             await RefreshAsync().ConfigureAwait(false);
         }, cancellationToken);
+    }
+
+    // The callback's own argument or state error is a preparation failure, like a backend's. It runs on the thread pool,
+    // off the caller's UI thread. The failure isn't logged here: it reaches the caller, which logs it where it ends,
+    // and RunSetupAsync reports it as the status.
+    private async Task PrepareAsync(Func<string, CancellationToken, Task> prepare, string folder, CancellationToken token)
+    {
+        logger.Information("Preparing the new clone in {Folder}", folder);
+        try
+        {
+            await BackendAsync(() => Task.Run(() => prepare(folder, token), CancellationToken.None)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            logger.Information("Preparing the new clone in {Folder} was cancelled; the clone stays unselected", folder);
+            throw;
+        }
+
+        logger.Information("Prepared the new clone in {Folder}", folder);
     }
 
     public Task AcceptHostKeyAsync(string fingerprint, CancellationToken cancellationToken) =>

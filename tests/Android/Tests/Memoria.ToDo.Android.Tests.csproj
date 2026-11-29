@@ -39,6 +39,15 @@
     <PackageReference Include="Serilog" />
   </ItemGroup>
 
+  <!-- The adapters build only for Android, so only the Android build of the tests references them.
+       Design: modules.md, "The Android app's adapters for Sync have their own project". -->
+  <ItemGroup Condition="'$(MemoriaIsAndroidDeviceTarget)' == 'true'">
+    <ProjectReference Include="..\..\..\src\Android\SyncAdapters\Memoria.ToDo.Android.SyncAdapters.csproj" />
+  </ItemGroup>
+
+      <!-- The device test host's own APK packs libgit2, as the app's does. -->
+      <Import Project="..\..\..\src\Android\SyncAdapters\libgit2\libgit2.targets" Condition="'$(MemoriaIsAndroidDeviceTarget)' == 'true'" />
+
   <ItemGroup>
     <Using Include="Memoria.ToDo.Shared.Fakes" />
     <Using Include="Memoria.ToDo.Android.Fakes" />

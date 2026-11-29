@@ -1,12 +1,12 @@
 using System.Buffers.Binary;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Shared.Fakes;
 
-internal static class DevicePublicKey
+/// <summary>Reads the SSH wire-format public-key blob a device key publishes, so tests can verify its signatures.</summary>
+public static class DevicePublicKey
 {
     public static RSA Read(byte[] blob)
     {

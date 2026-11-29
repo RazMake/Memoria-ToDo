@@ -73,6 +73,13 @@ Proposed, each a decision to confirm:
 - When the phone is offline or sync fails, a line under the top app bar says so, with the last successful sync time. [Configure](configure.md#configure-shows-how-sync-is-doing) shows the details.
 - A banner at the top shows a message with an action, such as a newer version to install. Shell uses it for [updates](shell.md#updates-come-from-this-repositorys-github-releases).
 
+Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm. Banners wait for [step 7](README.md#delivery-backlog):
+
+- **The status line uses the desktop's words**, from [Sync's shared status words](../sync.md#both-apps-use-four-helpers-sync-publishes): why sync fails or can't reach the host, then the last successful sync. It shows only once the phone is configured, as you chose on November 28, 2026 with Shell's [rule for passes before setup](shell.md#nothing-shows-the-passes-that-run-before-the-phone-is-configured), and hides when a sync succeeds. Tapping it opens Configure through the same action as the Settings item.
+- **Pulling down while a sync runs waits for that sync**, with the spinner showing, and starts no second one. The spinner shows while the sync this pull asked for runs, then hides.
+- **A pull that fails shows why in the status line**, worded as the desktop's Sync button words it. A phone that isn't ready to sync, such as one with no key, shows Sync's reason. Decided by the session, a decision to confirm: a pull's own failure shows even before the phone is configured, since the user asked for that sync; only the sync status waits for setup.
+- **The spinner mirrors whether a pass runs, and a pull's failure line drops when Sync publishes a new status.** So the spinner also shows for a pass started elsewhere, as on the desktop. Decided by the session, a decision to confirm.- **Task View logs each pull at Information.** A failed pass is logged at Error where it ends, in the shared requests, as on the desktop.
+
 ### A Settings item opens Configure
 
 The menu of Task View's top app bar has a Settings item, where Android apps usually put settings. It's how a configured phone reaches [Configure](configure.md), since [Shell](shell.md#four-ways-lead-into-the-app) opens Configure only until the phone is configured. The Task list can't use Configure, as the [module map](../modules.md#module-map) says, so the item calls an action the composition root passes to Task View's create method. You chose this on November 26, 2026.
@@ -124,6 +131,29 @@ public static class TaskViewScreen
         IDefaultBrowser browser,
         Memoria.ToDo.Android.TaskEditor.IAddScreen add,
         Memoria.ToDo.Android.TaskEditor.IEditScreen edit,
+        System.Action openSettings,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+Proposed for [delivery step 5](README.md#delivery-backlog), a decision to confirm: `Create` also takes Sync, for the pull-down and the status line. This declaration replaces step 4's, with its callers adapted, and the Task list's project gains a reference to Sync's, which the [module map](../modules.md#module-map) proposes:
+
+```csharp
+public static class TaskViewScreen
+{
+    /// As step 4's Create, and also runs a sync through sync when the list is pulled down, and shows sync's
+    /// status under the top app bar. Throws ArgumentNullException when an argument is null.
+    public static ITaskViewScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Tasks.ITagOrder tagOrder,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.Func<IDescriptionWebView> webViews,
+        IDefaultBrowser browser,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Memoria.ToDo.Android.TaskEditor.IEditScreen edit,
+        Memoria.ToDo.Shared.Sync.ISyncService sync,
         System.Action openSettings,
         System.TimeProvider time,
         Memoria.ToDo.Android.Platform.IScreenOpener screens,

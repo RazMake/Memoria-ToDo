@@ -1,7 +1,6 @@
 using Android.Widget;
 using Google.Android.Material.MaterialSwitch;
 using Memoria.ToDo.Android.DeviceHost;
-using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -13,14 +12,10 @@ public sealed class ConfigureSettingsUxTests
     [Fact]
     public async Task changes_the_shared_deletion_delay_and_the_phone_only_swipe_direction()
     {
-        var shared = new FakeSharedTaskSettings();
-        var files = new FakeFileSystem();
-        var logger = new InMemoryLogSink().CreateLogger();
+        var services = new ConfigureTestServices();
+        var shared = services.Shared;
         IConfigureScreen? configured = null;
-        await MainThread.InvokeOnMainThreadAsync(() =>
-            configured = ConfigureScreen.Create(shared,
-                new OnOffSettingFile(files, Path.Combine(Path.GetTempPath(), "phone-swipe"), false, "Swipe", logger),
-                new RecordingScreenOpener(), logger));
+        await MainThread.InvokeOnMainThreadAsync(() => configured = services.Screen());
         await using var screen = await NativeScreen<ConfigureActivity>.ShowAsync();
         await screen.CheckAsync(activity =>
         {

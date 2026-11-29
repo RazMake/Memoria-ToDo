@@ -1,11 +1,9 @@
-using System.IO;
-using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Shared.Platform;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Shared.Fakes;
 
 /// <summary>A file system whose writes work <paramref name="allowedWrites"/> times and then fail with <see cref="RefusalMessage"/>. Everything else is the wrapped fake.</summary>
-internal sealed class WriteLimitedFileSystem(FakeFileSystem inner, int allowedWrites) : IFileSystem
+public sealed class WriteLimitedFileSystem(FakeFileSystem inner, int allowedWrites) : IFileSystem
 {
     public const string RefusalMessage = "This write is refused.";
 

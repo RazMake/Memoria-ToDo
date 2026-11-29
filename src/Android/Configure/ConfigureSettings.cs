@@ -45,8 +45,3 @@ internal sealed class ConfigureSettings : IPhoneSettings
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
-
-internal static class ConfigureServices
-{
-    public static Platform.ScreenServices<ConfigureSettings> Current { get; } = new();
-}

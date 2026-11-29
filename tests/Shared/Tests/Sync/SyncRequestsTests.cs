@@ -1,25 +1,25 @@
-using System.IO;
 using Memoria.ToDo.Shared.Fakes;
-using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Testing;
+using Serilog.Events;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.TaskList.Tests;
+namespace Memoria.ToDo.Shared.Sync.Tests;
 
 /// <summary>
-/// The window's requests for sync passes: it asks the shared service for a pass and waits for it, shows that one is
-/// running, and keeps why a pass failed. It never stops the shared pass; closing the window cancels only its own wait.
+/// One screen's requests for sync passes: it asks the shared service for a pass and waits for it, shows that one is
+/// running, and keeps why a pass failed. It never stops the shared pass; disposing it cancels only its own wait.
 /// </summary>
 [Unit]
-public class SyncRequestsTests
+public sealed class SyncRequestsTests
 {
     private readonly FakeSyncService _service = new();
+    private readonly InMemoryLogSink _log = new();
     private readonly SyncRequests _requests;
     private int _changed;
 
     public SyncRequestsTests()
     {
-        _requests = new SyncRequests(_service, post => post(), () => _changed++, Serilog.Core.Logger.None);
+        _requests = new SyncRequests(_service, post => post(), () => _changed++, _log.CreateLogger());
     }
 
     private static TaskCompletionSource<ISyncStatus> Pass() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -107,7 +107,7 @@ public class SyncRequestsTests
     }
 
     [Fact]
-    public void Tells_the_window_to_change_when_the_shared_status_changes()
+    public void Tells_the_screen_to_change_when_the_shared_status_changes()
     {
         _service.Publish(new FakeSyncStatus { State = SyncState.Working });
 
@@ -178,6 +178,18 @@ public class SyncRequestsTests
     }
 
     [Fact]
+    public async Task An_unexpected_exception_from_the_service_is_logged_as_one_error_with_the_exception_and_is_not_thrown()
+    {
+        var failure = new IOException("Unexpected backend failure");
+        _service.SyncOperation = _ => Task.FromException<ISyncStatus>(failure);
+
+        await _requests.SyncAsync();
+
+        var entries = _log.Events.Where(entry => entry.Level == LogEventLevel.Error).ToList();
+        Assert.Equal(failure, Assert.Single(entries).Exception);
+    }
+
+    [Fact]
     public async Task A_request_during_app_shutdown_finishes_quietly()
     {
         _service.SyncOperation = _ => Task.FromException<ISyncStatus>(new ObjectDisposedException("Sync service"));
@@ -186,6 +198,7 @@ public class SyncRequestsTests
 
         Assert.Equal("", _requests.FailureText);
         Assert.False(_requests.IsWorking);
+        _log.Events.AssertNoProblems();
     }
 
     [Fact]
@@ -220,7 +233,7 @@ public class SyncRequestsTests
     }
 
     [Fact]
-    public void Stops_listening_to_the_service_when_disposed_and_tells_the_window_nothing_more()
+    public void Stops_listening_to_the_service_when_disposed_and_tells_the_screen_nothing_more()
     {
         _requests.Dispose();
         var changed = _changed;
@@ -232,7 +245,7 @@ public class SyncRequestsTests
     }
 
     [Fact]
-    public async Task A_pass_that_ends_after_the_window_closed_tells_the_window_nothing_more()
+    public async Task A_pass_that_ends_after_the_screen_was_disposed_tells_the_screen_nothing_more()
     {
         var pass = Pass();
         _service.SyncOperation = _ => pass.Task;
@@ -248,7 +261,7 @@ public class SyncRequestsTests
     }
 
     [Fact]
-    public void Tells_the_window_through_the_poster_it_was_given_not_on_the_thread_the_service_raised_on()
+    public void Tells_the_screen_through_the_poster_it_was_given_not_on_the_thread_the_service_raised_on()
     {
         _requests.Dispose();
         var posted = new List<Action>();

@@ -1,14 +1,14 @@
-using Memoria.ToDo.Shared.Sync;
 using Serilog;
 
-namespace Memoria.ToDo.Desktop.TaskList;
+namespace Memoria.ToDo.Shared.Sync;
 
 /// <summary>
-/// One Task View window's requests for sync passes. It asks the shared service for a pass and waits for it, knows that
+/// One screen's requests for sync passes. It asks the shared service for a pass and waits for it, knows that
 /// one is running, and keeps why a pass it requested failed. It never stops the shared pass: disposing cancels only this
-/// window's wait. The service raises its status on any thread, so changes are told through <c>post</c>.
+/// screen's wait. The service raises its status on any thread, so changes are told through <c>post</c>, which runs an
+/// action on the UI thread.
 /// </summary>
-internal sealed class SyncRequests : IDisposable
+public sealed class SyncRequests : IDisposable
 {
     private readonly ISyncService _service;
     private readonly Action<Action> _post;
@@ -28,14 +28,14 @@ internal sealed class SyncRequests : IDisposable
         _service.StatusChanged += OnStatusChanged;
     }
 
-    /// <summary>Whether a pass this window requested, or any other, is running.</summary>
+    /// <summary>Whether a pass this screen requested, or any other, is running.</summary>
     public bool IsWorking => _wait is not null || _service.Status.State == SyncState.Working;
 
-    /// <summary>Why the last pass this window requested failed, or empty.</summary>
+    /// <summary>Why the last pass this screen requested failed, or empty.</summary>
     public string FailureText { get; private set; } = "";
 
     /// <summary>
-    /// Requests a pass and waits for it, or does nothing while a pass is running, whether this window requested it or not.
+    /// Requests a pass and waits for it, or does nothing while a pass is running, whether this screen requested it or not.
     /// A failure is kept in <see cref="FailureText"/>, never thrown, so callers may await or observe it freely.
     /// </summary>
     public async Task SyncAsync()
@@ -66,7 +66,7 @@ internal sealed class SyncRequests : IDisposable
         }
         catch (Exception failure)
         {
-            _logger.Error(failure, "A sync pass requested from Task View failed");
+            _logger.Error(failure, "A sync pass requested from a screen failed");
             if (!_closed)
             {
                 FailureText = failure.Message;

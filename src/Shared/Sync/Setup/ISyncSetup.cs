@@ -34,8 +34,13 @@ public interface ISyncSetup
     /// Clones through the device's SSH transport into a new or empty folder, then selects it.
     /// A clone failure keeps the previous selection. A first successful sync is still required.
     /// Rejects a destination containing the supplied device-only folder before creating anything.
+    /// When <paramref name="prepare"/> is given, it runs with the new folder after the clone and the push-access check
+    /// succeed, off the UI thread and before the folder is selected. It must not call Sync. Any exception it throws is
+    /// an operational failure; cancelling the operation's token is a cancellation. After either, the clone stays
+    /// unselected and isn't deleted; the callback undoes its own changes.
     /// </summary>
-    Task CloneAsync(string address, string folder, CancellationToken cancellationToken);
+    Task CloneAsync(
+        string address, string folder, Func<string, CancellationToken, Task>? prepare, CancellationToken cancellationToken);
 
     /// <summary>
     /// Accepts only the currently offered, unknown or changed custom-host key with this exact fingerprint.

@@ -5,6 +5,7 @@ using Android.Views;
 using Android.Widget;
 using AndroidX.AppCompat.App;
 using AndroidX.RecyclerView.Widget;
+using AndroidX.SwipeRefreshLayout.Widget;
 using Google.Android.Material.AppBar;
 using Google.Android.Material.FloatingActionButton;
 using Memoria.ToDo.Android.TaskEditor;
@@ -21,6 +22,8 @@ internal sealed class TaskViewActivity : AppCompatActivity
     private TaskViewActions _actions = null!;
     private TaskViewModel _model = null!;
     private RecyclerView _list = null!;
+    private SwipeRefreshLayout _refresh = null!;
+    private TextView _syncStatus = null!;
     private TaskRows _rows = null!;
     private ITagChipRow _tags = null!;
     private TextView _message = null!;
@@ -70,8 +73,16 @@ internal sealed class TaskViewActivity : AppCompatActivity
         _list.SetLayoutManager(new LinearLayoutManager(this));
         _rows = new TaskRows(this, _model);
         _list.SetAdapter(_rows);
-        FindViewById<FrameLayout>(Resource.Id.tasklist_list)!.AddView(_list,
-            new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        _refresh = FindViewById<SwipeRefreshLayout>(Resource.Id.tasklist_refresh)!;
+        _refresh.AddView(_list,
+            new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        _refresh.Refresh += async (_, _) =>
+        {
+            await _actions.Sync.PullAsync();
+            RenderSync();
+        };
+        _syncStatus = FindViewById<TextView>(Resource.Id.tasklist_sync_status)!;
+        _syncStatus.Click += (_, _) => _actions.Sync.StatusTapped();
         new ItemTouchHelper(new TaskGestures(_rows, _model)).AttachToRecyclerView(_list);
 
         FindViewById<FloatingActionButton>(Resource.Id.tasklist_add_button)!.Click += (_, _) => _actions.AddTapped();
@@ -83,7 +94,10 @@ internal sealed class TaskViewActivity : AppCompatActivity
         _model.Changed += ModelChanged;
         _model.ScrollRequested += ScrollRequested;
         _actions.TagColors.Changed += ModelChanged;
+        _actions.Sync.Changed += SyncChanged;
         _model.Start(action => Ui.Post(action), (Resources!.Configuration!.UiMode & UiMode.NightMask) == UiMode.NightYes);
+        _actions.Sync.Start(action => Ui.Post(action));
+        RenderSync();
     }
 
     protected override void OnStop()
@@ -91,11 +105,23 @@ internal sealed class TaskViewActivity : AppCompatActivity
         _model.Changed -= ModelChanged;
         _model.ScrollRequested -= ScrollRequested;
         _actions.TagColors.Changed -= ModelChanged;
+        _actions.Sync.Changed -= SyncChanged;
+        _actions.Sync.Stop();
         _model.Stop();
         base.OnStop();
     }
 
     private void ModelChanged(object? sender, EventArgs args) => Ui.Post(Render);
+
+    private void SyncChanged(object? sender, EventArgs args) => Ui.Post(RenderSync);
+
+    private void RenderSync()
+    {
+        _refresh.Refreshing = _actions.Sync.Refreshing;
+        var line = _actions.Sync.StatusLine;
+        _syncStatus.Text = line;
+        _syncStatus.Visibility = line is null ? ViewStates.Gone : ViewStates.Visible;
+    }
 
     private void ScrollRequested(object? sender, string id) => Ui.Post(() =>
     {

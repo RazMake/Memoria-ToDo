@@ -17,41 +17,8 @@ public abstract class ModuleMapChecks
     private protected IReadOnlyList<SourceProject> _projects => Scope.Projects;
     private protected ModuleMap _map => Scope.Map;
 
-    private protected static string PlatformOf(string part) => $"Memoria.ToDo.{part}.Platform";
-    private protected static string AppOf(string part) => $"Memoria.ToDo.{part}.App";
-
-    private static bool IsApp(SourceProject p) => p.Name == AppOf(p.Part);
-    private static bool IsPlatform(SourceProject p) => p.Name == PlatformOf(p.Part);
-
-    /// <summary>What a project may reference, by the naming rules and the map. Null when the project isn't one the rules know.</summary>
-    private HashSet<string>? AllowedReferences(SourceProject project)
-    {
-        if (IsApp(project))
-        {
-            return _projects.Where(p => p.Part == project.Part || p.Part == "Shared").Select(p => p.Name).ToHashSet();
-        }
-
-        if (IsPlatform(project))
-        {
-            return project.Part == "Shared" ? [] : [PlatformOf("Shared")];
-        }
-
-        var module = _map.Modules.FirstOrDefault(m => m.ProjectName == project.Name);
-        if (module is null)
-        {
-            return null;
-        }
-
-        var allowed = module.MayUse.Select(use => _map.Resolve(module.Part, use).ProjectName).ToHashSet();
-        if (module.Part != "Api")
-        {
-            // The Api part has no platform: its modules use only what the map lists.
-            allowed.Add(PlatformOf(module.Part));
-            allowed.Add(PlatformOf("Shared"));
-        }
-
-        return allowed;
-    }
+    private protected static string PlatformOf(string part) => ProjectRules.PlatformOf(part);
+    private protected static string AppOf(string part) => ProjectRules.AppOf(part);
 
     [Fact]
     public void Map_lists_the_releases_parts_with_modules_that_each_name_only_listed_modules()
@@ -63,9 +30,7 @@ public abstract class ModuleMapChecks
     [Fact]
     public void Every_project_under_src_is_a_platform_a_composition_root_or_a_module_in_the_map_named_by_the_rules()
     {
-        var unknown = _projects
-            .Where(p => !IsApp(p) && !IsPlatform(p) && !_map.Modules.Any(m => m.ProjectName == p.Name))
-            .Select(p => p.Name);
+        var unknown = _projects.Where(p => !ProjectRules.IsKnown(p, _map)).Select(p => p.Name);
 
         Assert.Empty(unknown);
     }
@@ -84,21 +49,7 @@ public abstract class ModuleMapChecks
     [Fact]
     public void Every_project_references_only_the_projects_the_map_and_the_naming_rules_allow()
     {
-        var violations = new List<string>();
-        foreach (var project in _projects)
-        {
-            var allowed = AllowedReferences(project);
-            if (allowed is null)
-            {
-                continue; // reported by the project-naming test
-            }
-
-            violations.AddRange(project.ProjectReferences
-                .Where(reference => !allowed.Contains(reference))
-                .Select(reference => $"{project.Name} references {reference}"));
-        }
-
-        Assert.Empty(violations);
+        Assert.Empty(ProjectRules.Violations(_projects, _map));
     }
 
     [Fact]

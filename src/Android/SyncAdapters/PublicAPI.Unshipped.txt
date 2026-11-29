@@ -1,0 +1,2 @@
+Memoria.ToDo.Android.SyncAdapters.KeystoreDeviceKeys
+static Memoria.ToDo.Android.SyncAdapters.KeystoreDeviceKeys.Create(Serilog.ILogger! logger) -> Memoria.ToDo.Shared.Sync.IDeviceKeyStore!

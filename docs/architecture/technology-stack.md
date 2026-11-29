@@ -50,7 +50,8 @@ Each module's project and its tests sit in two matching trees at the repository 
 - **A project's name says its part.** Projects are named `Memoria.ToDo.<Part>.<Module>`, such as `Memoria.ToDo.Android.Shell`, because the desktop and Android apps have modules with the same names, such as Shell. A module name with spaces drops them, so the desktop Task editor's project is `Memoria.ToDo.Desktop.TaskEditor`.
 - **Each part's [platform](modules.md#the-platform-serves-every-module-and-knows-none) is one project, `Memoria.ToDo.<Part>.Platform`, in `src/<Part>/Platform/`.**
 - **Each app's composition root is one project, `Memoria.ToDo.<Part>.App`, in `src/<Part>/App/`.** It builds the app you install.
-- **A platform's or composition root's tests sit in `Platform/` or `App/` in its part's test project**, as a module's do.
+- **The Android app's [adapters for Sync](modules.md#the-android-apps-adapters-for-sync-have-their-own-project) are one project, `Memoria.ToDo.Android.SyncAdapters`, in `src/Android/SyncAdapters/`.**
+- **A platform's or composition root's tests sit in `Platform/` or `App/` in its part's test project**, as a module's do, and the adapters' tests in `SyncAdapters/`.
 - **One solution, `Memoria.ToDo.slnx` at the repository root, holds every project.** The `.slnx` format is the default since .NET 10 ([`dotnet new sln`](https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default)).
 
 ### Three files pin every version
@@ -123,7 +124,7 @@ Each part's tests share one test project, with each module's tests in a folder o
   | --- | --- | --- |
   | `Memoria.ToDo.Shared.Tests` | `tests/Shared/Tests/` | The shared library's platform and modules |
   | `Memoria.ToDo.Desktop.Tests` | `tests/Desktop/Tests/` | The desktop platform, composition root, and modules |
-  | `Memoria.ToDo.Android.Tests` | `tests/Android/Tests/` | The Android platform, composition root, and modules, built for [both the PC and Android](#each-android-module-builds-for-both-the-pc-and-android) |
+  | `Memoria.ToDo.Android.Tests` | `tests/Android/Tests/` | The Android platform, composition root, modules, and [adapters for Sync](modules.md#the-android-apps-adapters-for-sync-have-their-own-project), built for [both the PC and Android](#each-android-module-builds-for-both-the-pc-and-android) |
   | `Memoria.ToDo.Testing.Tests` | `tests/Testing/Tests/` | [Our analyzer](#our-analyzer-fails-the-build-when-a-test-class-has-no-kind-attribute-or-two), the [unit-run timing program](#the-workflow-times-the-unit-run-and-a-slow-run-opens-one-issue), and the [architecture tests](#architecture-tests-check-the-module-map) |
 
 - **Each module's tests sit in a folder named after the module**, such as `tests/Shared/Tests/Sync/`, so a change to one module's tests still touches one folder. The architecture tests sit in `tests/Testing/Tests/Architecture/`.
@@ -432,7 +433,7 @@ A test that starts the real WebView2 browser never leaves a browser window on yo
 
 Tests that check every project, rather than one module, sit in `tests/Testing/Tests/Architecture/`, in [`Memoria.ToDo.Testing.Tests`](#each-part-keeps-its-tests-in-one-test-project), since they belong to no part. They're integration tests, marked `[Integration]`, because they read files, which is real I/O. So they run at final validation when a session changes a project file or the module map, as [Test selection](test-selection.md#each-changed-path-selects-tests-by-one-rule) says, and in each platform test workflow, which runs the architecture tests [relevant to its platform](test-selection.md#the-full-suite-runs-only-in-the-cloud).
 
-- **One test compares each project's references with the [module map](modules.md#module-map).** It checks that there are no cycles, no references between the apps, and no module named by the platform. It reads the "May use" columns of the map's tables in `modules.md`, so the map keeps one home, and matches each name there to a project by the [naming rules above](#code-and-tests-sit-in-mirrored-trees-by-part-in-one-solution).
+- **One test compares each project's references with the [module map](modules.md#module-map).** It checks that there are no cycles, no references between the apps, and no module named by the platform. It reads the "May use" columns of the map's tables in `modules.md`, so the map keeps one home, and matches each name there to a project by the [naming rules above](#code-and-tests-sit-in-mirrored-trees-by-part-in-one-solution). Projects outside the map, the platforms, the composition roots, and the Android app's [adapters for Sync](modules.md#the-android-apps-adapters-for-sync-have-their-own-project), it knows by name.
 - **A change to the tables' format fails that test, which then needs a fix.** Code reads a Markdown table, so a new column or a renamed heading breaks it.
 - **Another test checks that only the desktop composition root references the packages that must stay out of modules**: Velopack and the tray icon's package, and, proposed as a decision to confirm, the four Serilog packages that write and read log files, as [Logging](logging.md#five-serilog-packages-do-the-work) says.
 - **The same test checks that only the [MCP server](desktop/mcp-server.md#it-uses-the-official-c-sdk-which-a-proof-checked) module references `ModelContextProtocol.Core`**, the official MCP C# SDK, which the user chose and a proof checked, so no other module or the composition root speaks MCP.
@@ -656,8 +657,8 @@ The Android app ships libgit2 built from the commit LibGit2Sharp pins, so both a
 - **The script runs when a LibGit2Sharp update in `Directory.Packages.props` changes that commit**, and the same change commits the new files and note. So a libgit2 fix waits for a LibGit2Sharp release that carries it: libgit2 1.9.7 shipped August 13, 2026 ([libgit2 releases](https://github.com/libgit2/libgit2/releases)).
 - **It builds for arm64-v8a and x86_64 with NDK r28 or later**, which aligns libraries to the 16 KB memory pages newer phones use ([page sizes](https://developer.android.com/guide/practices/page-sizes)). The released APK holds arm64-v8a, and debug builds add x86_64 for the emulator, as the [Android app](android/README.md#the-app-runs-on-android-80-and-later-with-androidx-and-material) proposes.
 - **It leaves out libgit2's own SSH and HTTPS, and with them OpenSSL and libssh2.** libgit2 tries our registered transport first ([transport.c](https://github.com/libgit2/libgit2/blob/v1.8.6/src/libgit2/transport.c)).
-- **Proposed: the script, its files, and the note live in `src/Android/App/libgit2/`**, beside the composition root that packs them into the APK. The script is `build-libgit2.ps1`, and it starts from the proof's, `proofs/Android/build-libgit2.ps1` on the [proof branch](#the-throwaway-proofs-run-on-a-never-merged-branch-before-this-page-is-decided). This is a decision to confirm.
-- **Proposed: the Android app's build fails, naming the script, when no committed file has the name the pinned LibGit2Sharp loads.** So a LibGit2Sharp update that moves libgit2 can't build until the script runs. This is a decision to confirm.
+- **The script, its files, and the note live in `src/Android/SyncAdapters/libgit2/`**, in the project of the Android app's [adapters for Sync](modules.md#the-android-apps-adapters-for-sync-have-their-own-project), as you chose on November 28, 2026. The APK the composition root builds packs them. Proposed, a decision to confirm: the script is `build-libgit2.ps1`, and it starts from the proof's, `proofs/Android/build-libgit2.ps1` on the [proof branch](#the-throwaway-proofs-run-on-a-never-merged-branch-before-this-page-is-decided).
+- **Proposed: the Android app's build fails, naming the script, `src/Android/SyncAdapters/libgit2/build-libgit2.ps1`, when no committed file has the name the pinned LibGit2Sharp loads.** So a LibGit2Sharp update that moves libgit2 can't build until the script runs. This is a decision to confirm.
 - **Nothing libgit2-related goes to this repository's Releases**, which the apps read for updates.
 
 The proof built libgit2 this way with NDK r30, the latest then ([changelog](https://github.com/android/ndk/wiki/Changelog-r30)), in about 40 seconds per ABI on a cloud dev box, and the [proof on a phone](android/README.md#a-proof-on-a-phone-comes-before-any-other-android-work) showed the result works. The script keeps the three settings the proof found the build needs:
@@ -667,6 +668,13 @@ The proof built libgit2 this way with NDK r30, the latest then ([changelog](http
 - **Stripping with `llvm-strip`.** The NDK compiles with debug information, so each file is about 8.3 MB before and 1.6 MB after.
 
 The proof also left out the files of LibGit2Sharp.NativeBinaries, the package that holds LibGit2Sharp's own libgit2 builds, because Android would otherwise pick its Linux build.
+
+Decided by the session for [delivery step 5](android/README.md#delivery-backlog), each a decision to confirm:
+
+- **The Android build leaves out only the package's native files and keeps its build settings**, with `ExcludeAssets="native;runtime"`, not the proof's `all`. The package's settings name the libgit2 file LibGit2Sharp loads, `$(libgit2_filename)`, so the build check reads the name from there and never repeats it.
+- **The build lists each committed file for its ABI** as an `AndroidNativeLibrary` item, as the proof did, for both ABIs in every configuration. .NET Android packs native libraries only for the build's runtime identifiers, so the app's release builds pack only arm64-v8a, and debug builds both. The libgit2 commit the script builds is read from the package's `libgit2_hash`, so it has no second home.
+- **One MSBuild file beside the libgit2 files holds these settings, the build check, and the packing**, and both the Android app and the [Android test app](#each-part-keeps-its-tests-in-one-test-project) import it, since each builds its own APK and the package's assets flow to each. So the settings have one home.
+- **libgit2's license sits beside the files.** libgit2 is under GPL version 2 with a linking exception, which allows shipping it in an app under another license ([COPYING](https://github.com/libgit2/libgit2/blob/v1.8.6/COPYING)), so its license text ships with it.
 
 Not confirmed: that two runs of the script with the same commit and NDK build identical files. A reviewer can check a committed file only by rebuilding it and comparing.
 
