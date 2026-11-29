@@ -31,7 +31,8 @@ public sealed class ConfigureSettingsUxTests
             Assert.Equal(14, shared.DeletionDelayDays);
             var swipe = Assert.IsType<MaterialSwitch>(activity.FindViewById(Resource.Id.configure_swipe_left));
             Assert.False(swipe.Checked);
-            Assert.True(swipe.PerformClick());
+            swipe.PerformClick();
+            Assert.True(swipe.Checked);
             Assert.True(configured!.PhoneSettings.ResolveSwipesLeft);
         });
     }

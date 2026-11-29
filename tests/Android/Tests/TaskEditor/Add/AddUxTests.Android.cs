@@ -93,7 +93,7 @@ public sealed class AddUxTests
     public async Task keeps_the_draft_when_the_user_leaves_and_shows_it_again_on_the_next_add()
     {
         CreateAdd();
-        var first = await NativeScreen<AddActivity>.ShowAsync();
+        await using var first = await NativeScreen<AddActivity>.ShowAsync();
         await first.CheckAsync(activity =>
         {
             Type(Field(activity, Resource.Id.taskeditor_title), "Buy milk");
@@ -165,7 +165,7 @@ public sealed class AddUxTests
     public async Task clears_the_fields_and_the_kept_draft()
     {
         CreateAdd();
-        var first = await NativeScreen<AddActivity>.ShowAsync();
+        await using var first = await NativeScreen<AddActivity>.ShowAsync();
         await first.CheckAsync(activity => Type(Field(activity, Resource.Id.taskeditor_title), "Buy milk"));
         await first.FinishAsync();
         await using var second = await NativeScreen<AddActivity>.ShowAsync();
