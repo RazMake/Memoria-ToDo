@@ -22,12 +22,14 @@ public static class ConfigureWindow
     /// <param name="mcpServer">The MCP server's status; the AI assistants row in Behavior and its Examples dialog show it and call it for the switch.</param>
     /// <param name="saveKeys">The platform's Save keys; Configure sets them from the stored or default Save shortcut.</param>
     /// <param name="keepAwake">Keep awake's status; the Prevent screen saver row in Behavior shows it and calls it for its switch.</param>
+    /// <param name="examples">Adds the bundled examples to a new, empty clone before Sync selects it.</param>
     /// <param name="logger">Where Configure logs each failure it catches and shows, at Error.</param>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     public static IConfigureWindow Create(IStartWithWindows startWithWindows, ISharedTaskSettings settings,
         ISyncService sync, ISetupActions setupActions, CloseWindowKeys closeWindowKeys, ITheme theme,
-        IUpdateStatus updates, IMcpServerStatus mcpServer, SaveKeys saveKeys, IKeepAwakeStatus keepAwake, ILogger logger) =>
-        new ConfigureShow(startWithWindows, settings, sync, setupActions, closeWindowKeys, theme, updates, mcpServer, saveKeys, keepAwake, logger);
+        IUpdateStatus updates, IMcpServerStatus mcpServer, SaveKeys saveKeys, IKeepAwakeStatus keepAwake,
+        IRepositoryExamples examples, ILogger logger) =>
+        new ConfigureShow(startWithWindows, settings, sync, setupActions, closeWindowKeys, theme, updates, mcpServer, saveKeys, keepAwake, examples, logger);
 }
 
 /// <summary>The Configure window, as Shell uses it.</summary>

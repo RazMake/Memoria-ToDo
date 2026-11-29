@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "careerPaths": [
+    {
+      "id": "engineer",
+      "name": "Example Engineer",
+      "short": "EE"
+    },
+    {
+      "id": "manager",
+      "name": "Example Manager",
+      "short": "EM"
+    }
+  ]
+}

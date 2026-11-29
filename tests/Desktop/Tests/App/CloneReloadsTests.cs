@@ -285,7 +285,8 @@ public sealed class CloneReloadsTests : IDisposable
     public void A_timer_call_that_comes_before_the_wait_after_the_last_change_has_passed_reloads_nothing_and_the_reload_follows_the_real_wait()
     {
         var time = new ManualTimerTime();
-        using var reloads = new CloneReloads(r.Watcher, r.Repository, time, r.Logs.CreateLogger());
+        using var handEdits = new HandEditSyncWait(new FakeSyncService(), new FakeContactFileRules(), r.Time, r.Logs.CreateLogger());
+        using var reloads = new CloneReloads(r.Watcher, r.Repository, handEdits, time, r.Logs.CreateLogger());
         reloads.Watch(Clone);
         var watch = r.Watcher.Watches[^1];
         r.ForgetLoads();

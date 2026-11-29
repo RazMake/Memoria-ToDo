@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "pronouns": [
+    {
+      "id": "he-him",
+      "name": "he/him",
+      "subject": "he",
+      "object": "him"
+    },
+    {
+      "id": "she-her",
+      "name": "she/her",
+      "subject": "she",
+      "object": "her"
+    },
+    {
+      "id": "they-them",
+      "name": "they/them",
+      "subject": "they",
+      "object": "them"
+    }
+  ]
+}

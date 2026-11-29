@@ -1,0 +1,14 @@
+{
+  "id": "019e1f3a-4b10-7c01-8a01-5e0a1b2c3d01",
+  "title": "Example: Try the mentions",
+  "description": "This is an example task. The examples show what the app keeps in your repository. Change or delete them as you like.\n\nType `@` in a description to mention a contact, such as [Ana Example](contact:ana-example \"{fullName}\") or [Bo Sample (EM)](contact:bo-sample \"{fullName} ({careerPath.short})\"). A mention's text comes from the contact, so it follows any change to the contact.\n\nNext example: [Example: Link tasks together](task:019e1f3a-4b10-7c02-8a02-5e0a1b2c3d02).",
+  "rank": "a0",
+  "tags": [
+    "example",
+    "mentions"
+  ],
+  "created": "2026-11-01T09:00:00.000Z",
+  "updated": "2026-11-01T09:00:00.000Z",
+  "resolved": null,
+  "version": 1
+}

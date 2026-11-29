@@ -6,7 +6,8 @@ namespace Memoria.ToDo.Desktop.App;
 /// <summary>
 /// Reloads the selected clone half a second after the last change to a file in it, outside .git. Watch and Dispose may run on any thread;
 /// the watch reports on thread-pool threads and the timer calls back on another. One lock guards the state and is never held
-/// while calling the repository or stopping a watch.
+/// while calling the repository, stopping a watch, or calling the hand-edit sync wait, which has its own lock. Each report
+/// reloads first, then goes to the wait, so a failing wait can't stop a reload.
 /// </summary>
 internal sealed class CloneReloads : IDisposable
 {
@@ -18,9 +19,9 @@ internal sealed class CloneReloads : IDisposable
 
     private readonly IFolderWatcher _watcher;
     private readonly ISyncedRepository _repository;
+    private readonly IHandEditSyncWait _handEdits;
     private readonly ILogger _logger;
-    private readonly TimeProvider _time;
-    private readonly ITimer _timer;
+    private readonly QuietPeriod _quiet;    // used under _gate
     private readonly object _gate = new();
 
     private string? _folder;
@@ -28,21 +29,21 @@ internal sealed class CloneReloads : IDisposable
     private IDisposable? _watch;
     private bool _disposed;
     private string? _reason;        // why a reload is waiting; null when none is
-    private long _restarted;        // when the wait last restarted
     private int _changes;           // the changes seen since the last reload
     private string? _firstPath;     // the first of them
 
-    public CloneReloads(IFolderWatcher watcher, ISyncedRepository repository, TimeProvider time, ILogger logger)
+    public CloneReloads(IFolderWatcher watcher, ISyncedRepository repository, IHandEditSyncWait handEdits, TimeProvider time, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(watcher);
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(handEdits);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
         _watcher = watcher;
         _repository = repository;
+        _handEdits = handEdits;
         _logger = logger;
-        _time = time;
-        _timer = time.CreateTimer(_ => Reload(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _quiet = new QuietPeriod(time, Wait, Reload);
     }
 
     /// <summary>
@@ -86,10 +87,12 @@ internal sealed class CloneReloads : IDisposable
         old?.Dispose();
         if (session is null)
         {
+            _handEdits.Stop();
             _logger.Information("Stopped watching the clone for changes");
             return;
         }
 
+        session.HandEdits = _handEdits.Watching(folder!);
         IDisposable started;
         try
         {
@@ -97,12 +100,16 @@ internal sealed class CloneReloads : IDisposable
         }
         catch (Exception e)
         {
+            bool current;
             lock (_gate)
             {
-                if (_session == session)
+                current = _session == session;
+                if (current)
                     _session = null;
             }
 
+            if (current)
+                _handEdits.Stop();
             _logger.Warning(e, "Can't watch the clone {Folder} for changes, so hand edits wait for the next sync", folder);
             return;
         }
@@ -129,7 +136,8 @@ internal sealed class CloneReloads : IDisposable
         }
 
         old?.Dispose();
-        _timer.Dispose();
+        _handEdits.Stop();
+        _quiet.Dispose();
     }
 
     /// <summary>Ignores the current watch's reports, cancels a waiting reload, and returns the watch to dispose. Call under the lock.</summary>
@@ -141,7 +149,7 @@ internal sealed class CloneReloads : IDisposable
         _reason = null;
         _changes = 0;
         _firstPath = null;
-        _timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _quiet.Cancel();
         return old;
     }
 
@@ -149,8 +157,7 @@ internal sealed class CloneReloads : IDisposable
     private void Schedule(string reason)
     {
         _reason = reason;
-        _restarted = _time.GetTimestamp();
-        _timer.Change(Wait, Timeout.InfiniteTimeSpan);
+        _quiet.Restart();
     }
 
     private void Reload()
@@ -162,13 +169,8 @@ internal sealed class CloneReloads : IDisposable
         {
             if (_reason is null || _folder is null)
                 return;
-            // A callback queued before the last restart can't be taken back; wait out the rest.
-            var left = Wait - _time.GetElapsedTime(_restarted);
-            if (left > TimeSpan.Zero)
-            {
-                _timer.Change(left, Timeout.InfiniteTimeSpan);
+            if (_quiet.WaitOutRest(out _))
                 return;
-            }
 
             (folder, reason, changes, firstPath) = (_folder, _reason, _changes, _firstPath);
             _reason = null;
@@ -194,6 +196,9 @@ internal sealed class CloneReloads : IDisposable
     /// <summary>One watch's reports. Once the watch is replaced, stopped, or failed, they're ignored.</summary>
     private sealed class Session(CloneReloads owner) : IFolderChanges
     {
+        /// <summary>The hand-edit wait's sink for this watch; set before the watch starts.</summary>
+        public volatile IFolderChanges? HandEdits;
+
         public void Changed(string relativePath)
         {
             if (IsInGitFolder(relativePath))
@@ -206,15 +211,20 @@ internal sealed class CloneReloads : IDisposable
                     owner._firstPath = relativePath;
                 owner.Schedule(owner._reason == OverflowReason ? OverflowReason : ChangesReason);
             }
+
+            Forward(static (sink, path) => sink.Changed(path), relativePath);
         }
 
         public void Overflowed()
         {
             lock (owner._gate)
             {
-                if (owner._session == this)
-                    owner.Schedule(OverflowReason);
+                if (owner._session != this)
+                    return;
+                owner.Schedule(OverflowReason);
             }
+
+            Forward(static (sink, _) => sink.Overflowed(), (string?)null);
         }
 
         public void Failed(Exception error)
@@ -234,6 +244,21 @@ internal sealed class CloneReloads : IDisposable
 
             owner._logger.Warning(error, "Watching the clone {Folder} failed, so it reloads once and hand edits wait for the next sync", folder);
             watch?.Dispose();
+            Forward(static (sink, failure) => sink.Failed(failure), error);
+        }
+
+        /// <summary>Passes a report to the hand-edit wait after the reload is scheduled, so a failing wait can't stop the reload.</summary>
+        private void Forward<T>(Action<IFolderChanges, T> report, T argument)
+        {
+            try
+            {
+                if (HandEdits is { } sink)
+                    report(sink, argument);
+            }
+            catch (Exception e)
+            {
+                owner._logger.Error(e, "Passing a change on the clone to the hand-edit sync wait failed");
+            }
         }
 
         private static bool IsInGitFolder(string path)

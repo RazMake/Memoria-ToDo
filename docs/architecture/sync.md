@@ -467,12 +467,27 @@ The user approved a small automatic request on `ISyncService` for the [desktop h
 /// Coalesces requests; if a pass is active, queues a follow-up that reads changes after this request.
 /// Invalid arguments fail before scheduling. Obsolete-folder requests are discarded with a Debug log,
 /// both before scheduling and before dispatch. Throws SyncNotReadyException for the existing not-ready cases.
+/// After the service stops, does nothing and returns, like every automatic trigger.
 void RequestSync(string expectedFolder);
 ```
 
+**Decided by the user:** `RequestSync` throws `SyncNotReadyException` at once only for what Sync already knows, and reads no disk: no folder is selected, or the setup state Sync last read shows no device key. Forget key updates that state at once, so it's current unless the key file vanishes outside the app. A device-folder clash is found when the pass starts, which already logs and shows it for every automatic trigger.
+
+**Also decided by the user, after review:**
+
+- **A key that vanished outside the app is found when the pass starts too.** The requested pass then skips quietly, with no log or status, as every automatic pass already does. Sync now shows the problem.
+- **After the service stops, `RequestSync` does nothing and returns**, as every automatic trigger does. It doesn't throw, so a request during shutdown isn't an error.
+
 The request uses the existing scheduler and owned worker, not another sync loop. It is bound to the expected clone, so a delayed request cannot sync a replacement folder. A running pass is never taken as proof that it included this edit. Failures, pending-file reporting, and retries follow the existing sync policy. Manual, local-save, startup, periodic, and retry triggers are unchanged.
 
-Focused unit tests cover an idle request without extra delay, an active pass followed by a fresh pass, request coalescing, obsolete-folder cancellation, not-ready errors, and unchanged manual and periodic behavior. These contracts and tests are deferred to design backlog rows 27 and 28.
+These details complete it, each a decision to confirm:
+
+- **Before Sync has read its setup**, such as before `Start`, `RequestSync` throws `SyncNotReadyException`, since it knows no folder or key yet and reads no disk. `SyncNowAsync` differs: it reads the disk and runs a pass.
+- **The expected folder must match the selected folder exactly**, as an ordinal string with no path normalization, so callers pass `Setup.State.RepositoryFolder` as it is.
+- **A queued pass keeps only the newest automatic request's folder**, so an older request for another folder is superseded.
+- **The "Sync pass started by" entry names the pass's first trigger**, even when a manual request joined it later.
+
+Focused unit tests cover an idle request without extra delay, an active pass followed by a fresh pass, request coalescing, obsolete-folder cancellation, not-ready errors, and unchanged manual and periodic behavior.
 
 ### Both apps use four helpers Sync publishes
 
@@ -729,6 +744,10 @@ reports cancellation; a cleanup failure must not look like a successfully cancel
 ## Ruled out
 
 The options below were considered and rejected, grouped by decision. The git and SSH libraries ruled out are in [How the apps fit together](overview.md#ruled-out).
+
+- Which not-ready cases an [automatic request](#automatic-requests-start-a-fresh-pass-without-the-local-save-delay) throws at once:
+  - **An awaitable `RequestSyncAsync` that checks every case on the worker**: it changes the approved declaration, and the caller holds a task for a request meant to be fire-and-forget.
+  - **Only when no folder is selected**: on a device with no key yet, a hand edit's request would end silently, with no Warning to explain why the edit didn't sync.
 
 - Key type:
   - **Ed25519**: Azure DevOps rejects it, and the Android Keystore can't hold it.

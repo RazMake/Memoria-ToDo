@@ -239,11 +239,11 @@ After Clone or Use this clone, Configure runs one sync and waits for it, so a re
 
 ### Cloning an empty repository adds examples, on the desktop only
 
-A new user who clones an empty repository sees no task and no contact, so nothing shows what the files look like. The user decided: after **Clone a repo**, the desktop app automatically adds a small set of example files to the new clone, before the first sync pushes it. This design is not implemented yet.
+A new user who clones an empty repository sees no task and no contact, so nothing shows what the files look like. The user decided: after **Clone a repo**, the desktop app automatically adds a small set of example files to the new clone, before the first sync pushes it.
 
 The user decided these rules:
 
-- **An empty clone has no app-data files.** Any file in the task, image, or contact trees, or `tags.json`, prevents adding examples, including an empty, malformed, or unsupported file the stores skipped. An empty directory does not count. A `README.md`, `.gitignore`, license, or `settings.json` does not prevent adding examples, so a repository created with a README, or one a phone set up first, still qualifies. Existing invalid settings still fail through their normal validation; examples never repair or replace them. Use existing repo clone, app startup, and later syncs never add examples.
+- **An empty clone has no app-data files.** Any file in the task, image, or contact trees, or `tags.json`, prevents adding examples, with the trees' folders taken from Tasks' [file rules](../../../src/Shared/Tasks/Synchronization/IRepositoryFileRules.cs) and Contacts' [`FolderName`](../contacts.md#public-interface), which the user chose, including an empty, malformed, or unsupported file the stores skipped. The writer walks those trees through the platform's [`ListFiles` and `ListFolders`](../modules.md#the-file-system-interface-reads-and-writes-whole-files), which the user chose, since images and data type files sit in subfolders. An empty directory does not count. A `README.md`, `.gitignore`, license, or `settings.json` does not prevent adding examples, so a repository created with a README, or one a phone set up first, still qualifies. Existing invalid settings still fail through their normal validation; examples never repair or replace them. Use existing repo clone, app startup, and later syncs never add examples.
 - **The completed setup shows every kind of file the app keeps in the repository**: task files, images, `settings.json`, `tags.json`, contact group files, the user's own contact, both data type files, and the mention templates file, as [Tasks](../tasks.md#the-repository-holds-task-files-image-folders-settings-and-tag-colors) and [Contacts](../contacts.md#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts) define them. Files that stay on the device, such as logs, the draft, keys, and trusted host keys, are never examples.
 - **The own contact is a clearly fictional placeholder to edit**, not the user's identity. The app cannot delete that contact through its normal contact actions, so the example explains replacing its details instead.
 - **Shared settings keep their existing defaults.** The first sync creates a missing `settings.json` through its existing settings initialization; the example bundle does not duplicate those defaults. An existing settings file is left untouched.
@@ -251,6 +251,7 @@ The user decided these rules:
 - **Only the desktop adds examples.** The Android app never does; a phone gets them through sync, like any other file. So no example code lives in the shared library, whose Sync both apps run.
 - **Ready-made files are bundled with the desktop App project**, laid out like the repository, with fixed fictional IDs and fixed content. A private desktop example-writer component implements [Configure's port](#public-interface), and the composition root wires it. It writes through the platform file system, not through new Tasks or Contacts operations. The user approved [preparing the new clone before selection](../sync.md#a-new-clone-is-prepared-before-selection), so no sync or watcher sees incomplete examples. Two desktops using the same bundle therefore produce identical example files.
 - **A failed write stops setup and undoes only that attempt's new files**, including its temporary files, before the first sync. The writer never removes the clone, pre-existing files, or another writer's files. The failure is shown and logged. If cleanup also fails, both failures and the affected paths are reported. The new clone stays unselected and the previous selection stays active, so background sync cannot publish the partial set. After recovery, cloning again into a new or empty folder retries initialization.
+- **The user decided, after review, how the undo spares a file someone replaced.** Before removing an example it already moved into place, the writer reads the file back, and removes it only when its bytes still match what it wrote. A changed file stays where it is. A replacement in the instant between that read and the delete can still be removed; the platform file system has no delete that checks who owns a file, and adding one was ruled out.
 
 The following details complete those choices; they are decisions to confirm:
 
@@ -262,10 +263,12 @@ The following details complete those choices; they are decisions to confirm:
 - **Examples travel with the first sync.** They're written before Configure runs the [first sync](#the-sync-settings-section-sets-the-devices-clone), so its commit pushes them. When that sync fails, such as offline or with a read-only key, the complete examples stay in the clone and go with the next sync, as any local change does. Concurrent remote changes follow the existing [merge rules](../sync.md#each-sync-commits-fetches-merges-and-pushes-one-branch); initialization adds no special conflict policy.
 - **Examples stay readable as formats grow.** Each file uses the format version it was written for, and a newer app reads every older version, by the platform's [version rule](../modules.md#stores-share-one-json-style-and-one-set-of-file-rules). A test loads every example through the real Tasks and Contacts stores and fails when any file is skipped, so a change that breaks them updates them in the same change.
 - **The example files are the one home of their content.** This page states only their intent, and no page repeats their text. The files are written at implementation.
+- **The set is small: one of each kind, and a few where links need them.** Three open example tasks, one example image belonging to one of them, `tags.json`, one team group, `team.json`, of three example contacts so its team fields show, the fictional own contact in `me.json`, both data type files, and the mention templates file. That's about ten files, enough to show every kind and how they link, few enough to delete by hand.
+- **The bundle is built into the app**, as embedded resources of the App project, from the folder `src/Desktop/App/RepositoryExamples/`, laid out like the repository. Each resource's name is its path in the repository under a `RepositoryExamples/` prefix, so the reader tells the examples from the App's other resources. So the bundle can't go missing from the install folder, reading it can't fail on the disk, and the installer's packaging doesn't change. The folder's name keeps it apart from Configure's [Examples dialog](#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them), which is about AI assistants.
 - **Configure says what it did.** After the first sync, the Repository card's message says "The repository was empty, so the app added examples. Change or delete them as you like." A failed sync shows its own message instead, as today.
 - **The log explains it**, as [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) requires. App logs the examples it added at Information, with the folder and the number of files, and at Debug why it added none, naming the first file that made the clone count as not empty. Configure logs a failure it shows at Error.
 
-The change touches Configure's clone step ([RepositoryChange.cs](../../../src/Desktop/Configure/RepositoryChange.cs)), the desktop App's private example-writer component and bundled files, wired in [Program.cs](../../../src/Desktop/App/Program.cs), and Sync's [clone preparation](../sync.md#a-new-clone-is-prepared-before-selection), with their tests. Tasks and Contacts gain no example-generation behavior. Android only adapts its clone call to pass no preparation step. The tests check these behaviors:
+The change touches Configure's clone step ([RepositoryChange.cs](../../../src/Desktop/Configure/RepositoryChange.cs)), the desktop App's private example-writer component and bundled files, wired in [Program.cs](../../../src/Desktop/App/Program.cs), and Sync's [clone preparation](../sync.md#a-new-clone-is-prepared-before-selection), with their tests. Tasks and Contacts gain no example-generation behavior. Android needs no change: it already passes its own preparation step, which [carries the phone's tasks](../android/configure.md#setup-carries-the-phones-tasks-into-the-new-clone), and Sync's preparation is built. The tests check these behaviors:
 
 | Behavior | Kind |
 | --- | --- |
@@ -364,7 +367,8 @@ The composition root and Shell use these parts:
   public static IConfigureWindow Create(
       IStartWithWindows startWithWindows, ISharedTaskSettings settings, ISyncService sync,
       ISetupActions setupActions, CloseWindowKeys closeWindowKeys, ITheme theme, IUpdateStatus updates,
-      IMcpServerStatus mcpServer, SaveKeys saveKeys, IKeepAwakeStatus keepAwake, ILogger logger);
+      IMcpServerStatus mcpServer, SaveKeys saveKeys, IKeepAwakeStatus keepAwake,
+      IRepositoryExamples examples, ILogger logger);
   ```
 - **Show Configure**: opens the window, or brings it forward. Configure also says whether its window is open, so Shell can [ignore shortcuts](shell.md#four-global-shortcuts-and-the-tray-menu-open-the-apps-four-functions) meanwhile.
 - **Close Configure**: closes the window when it's open, and does nothing otherwise, so Shell can close it when the [Logs window](logs.md#the-tray-menus-logs-item-opens-one-window) opens, as the user decided. It closes as Esc does.
@@ -398,7 +402,7 @@ Configure publishes the ports below, and uses the platform's [Start with Windows
 The composition root implements this port. Its real adapter has integration tests; Configure's UX tests use
 the shared fakes.
 
-The user decided that Configure publishes one more port, implemented by a private desktop App component. `Create` takes it after `keepAwake`, before the logger. This interface is designed but not implemented; the folder is the new clone Sync hasn't selected yet:
+The user decided that Configure publishes one more port, [repository examples](../../../src/Desktop/Configure/IRepositoryExamples.cs), implemented by a private desktop App component. `Create` takes it after `keepAwake`, before the logger, and App's [example writer](../../../src/Desktop/App/RepositoryExampleWriter/RepositoryExamples.cs) implements it. The folder is the new clone Sync hasn't selected yet:
 
 ```csharp
 namespace Memoria.ToDo.Desktop.Configure;
@@ -438,6 +442,10 @@ Configure passes Sync a preparation step that calls this port and remembers whet
 ## Ruled out
 
 The options below were considered and rejected, grouped by decision.
+
+- How the example writer finds the contact tree; the user chose Contacts' [`FolderName`](../contacts.md#public-interface):
+  - **Only Contacts' `Holds`**: a file in the contact tree that `Holds` doesn't name, such as `autocomplete/contacts/notes.txt`, wouldn't block examples, and would then sit beside them.
+  - **The bundle's own folders**: the bundle would become a second home of the layout, and its top folder, `autocomplete`, is broader than the contact tree.
 
 - Where the shortcuts are kept:
   - **Each device keeps its own shortcuts, in a file on the device**: each PC could work around its own conflicts, but the same shortcuts on every device were preferred.
@@ -619,4 +627,4 @@ Earlier proposed settings remain marked above.
 
 ## Open questions
 
-None for example initialization. The implementation and its tests are deferred to design backlog row 27.
+None.

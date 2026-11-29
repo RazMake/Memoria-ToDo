@@ -24,6 +24,8 @@ internal sealed class SyncEngine : ISyncService
     private readonly IRepositorySelection repositories;
     private Task<ISyncStatus>? runningPass;
     private Task<ISyncStatus>? queuedPass;
+    private PassRequest? runningRequest;
+    private PassRequest? queuedRequest;
     private Task? initialization;
 
     public SyncEngine(
@@ -152,15 +154,31 @@ internal sealed class SyncEngine : ISyncService
 
     public ValueTask DisposeAsync() => new(StopAsync(CancellationToken.None));
 
+    public void RequestSync(string expectedFolder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedFolder);
+        // Only what Sync already knows: the selection and the last setup read. No disk is read here.
+        var selected = repository.Folder ?? throw new SyncNotReadyException("No repository is selected.");
+        if (setupModel.Snapshot.Current.PublicKey is null)
+            throw new SyncNotReadyException("The device has no key yet.");
+        if (!string.Equals(expectedFolder, selected, StringComparison.Ordinal))
+        {
+            logger.Debug("Dropped a sync request for {Expected} before scheduling: the selected folder is {Selected}", expectedFolder, selected);
+            return;
+        }
+
+        _ = RunScheduledAsync(SyncTrigger.Requested, expectedFolder);
+    }
+
     private void OnLocalSaved(object? sender, EventArgs e) => scheduler.LocalSaved();
 
-    private void RequestPass(SyncTrigger trigger) => _ = RunScheduledAsync(trigger);
+    private void RequestPass(SyncTrigger trigger) => _ = RunScheduledAsync(trigger, null);
 
-    private async Task RunScheduledAsync(SyncTrigger trigger)
+    private async Task RunScheduledAsync(SyncTrigger trigger, string? expectedFolder)
     {
         try
         {
-            await StartOrJoin(trigger).ConfigureAwait(false);
+            await StartOrJoin(trigger, expectedFolder).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is InvalidOperationException and not ObjectDisposedException || IsStopping(default))
         {
@@ -169,7 +187,8 @@ internal sealed class SyncEngine : ISyncService
     }
 
     // A user sync joins the newest pass that hasn't finished. A scheduled request during a pass queues one follow-up.
-    private Task<ISyncStatus> StartOrJoin(SyncTrigger trigger)
+    // Every request is recorded on the pass it lands in, so dropping an obsolete automatic request never drops another's.
+    private Task<ISyncStatus> StartOrJoin(SyncTrigger trigger, string? expectedFolder = null)
     {
         var user = trigger == SyncTrigger.Manual;
         lock (gate)
@@ -177,12 +196,24 @@ internal sealed class SyncEngine : ISyncService
             if (operations.IsStopped)
                 return Task.FromException<ISyncStatus>(new ObjectDisposedException(nameof(SyncEngine)));
             if (runningPass is null)
-                return runningPass = Task.Run(() => TrackedPassAsync(trigger));
-            return user ? queuedPass ?? runningPass : queuedPass ??= Task.Run(() => TrackedPassAsync(trigger));
+            {
+                var first = runningRequest = new PassRequest(trigger, expectedFolder);
+                return runningPass = Task.Run(() => TrackedPassAsync(first));
+            }
+
+            var joined = user && queuedPass is null ? runningRequest : queuedRequest;
+            if (joined is not null)
+            {
+                joined.Add(trigger, expectedFolder);
+                return user ? queuedPass ?? runningPass : queuedPass!;
+            }
+
+            var next = queuedRequest = new PassRequest(trigger, expectedFolder);
+            return queuedPass = Task.Run(() => TrackedPassAsync(next));
         }
     }
 
-    private async Task<ISyncStatus> TrackedPassAsync(SyncTrigger trigger)
+    private async Task<ISyncStatus> TrackedPassAsync(PassRequest request)
     {
         var released = 0;
         void Release()
@@ -192,14 +223,16 @@ internal sealed class SyncEngine : ISyncService
                 lock (gate)
                 {
                     runningPass = queuedPass;
+                    runningRequest = queuedRequest;
                     queuedPass = null;
+                    queuedRequest = null;
                 }
             }
         }
 
         try
         {
-            return await operations.RunAsync(token => PassAsync(token, Release, trigger), CancellationToken.None).ConfigureAwait(false);
+            return await operations.RunAsync(token => PassAsync(token, Release, request), CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -209,12 +242,12 @@ internal sealed class SyncEngine : ISyncService
 
     // The one restore point: whatever ends the pass once stopping began, including its setup refresh, is part of the
     // stop. The status from before the pass comes back, and Operations ends the caller as a stopped service.
-    private async Task<ISyncStatus> PassAsync(CancellationToken token, Action release, SyncTrigger trigger)
+    private async Task<ISyncStatus> PassAsync(CancellationToken token, Action release, PassRequest request)
     {
         var before = status.Current;
         try
         {
-            var result = await RunOnePassAsync(token, release, trigger).ConfigureAwait(false);
+            var result = await RunOnePassAsync(token, release, request).ConfigureAwait(false);
             // Stopping can begin between a stop check and publishing a failure; the failure is still part of the stop.
             if (result.Failure is not null && IsStopping(token))
                 throw new OperationCanceledException(token);
@@ -229,8 +262,28 @@ internal sealed class SyncEngine : ISyncService
         }
     }
 
-    private async Task<ISyncStatus> RunOnePassAsync(CancellationToken token, Action release, SyncTrigger trigger)
+    // The gate is held, so a clone being prepared has been selected or abandoned. Leaving the queue under the engine's
+    // lock means no request can join a pass that is being dropped.
+    private bool DropsObsoleteRequest(PassRequest request, Action release)
     {
+        var selected = repository.Folder;
+        lock (gate)
+        {
+            if (!request.IsObsolete(selected))
+                return false;
+            release();
+        }
+
+        logger.Debug("Dropped a sync request for {Expected} before the pass started: the selected folder is {Selected}", request.ExpectedFolder, selected);
+        return true;
+    }
+
+    private async Task<ISyncStatus> RunOnePassAsync(CancellationToken token, Action release, PassRequest request)
+    {
+        if (DropsObsoleteRequest(request, release))
+            return status.Current;
+
+        var trigger = request.Trigger;
         string folder;
         try
         {

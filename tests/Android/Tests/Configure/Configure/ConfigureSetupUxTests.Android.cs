@@ -21,7 +21,9 @@ public sealed class ConfigureSetupUxTests
         services.Sync.SyncOperation = _ =>
         {
             services.Configured(true);
-            return Task.FromResult<ISyncStatus>(new FakeSyncStatus { LastSuccessfulSync = DateTimeOffset.UtcNow });
+            var status = new FakeSyncStatus { LastSuccessfulSync = DateTimeOffset.UtcNow };
+            services.Sync.Publish(status);
+            return Task.FromResult<ISyncStatus>(status);
         };
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<ConfigureActivity>.ShowAsync();

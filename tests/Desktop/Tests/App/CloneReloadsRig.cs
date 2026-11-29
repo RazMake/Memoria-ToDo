@@ -22,7 +22,8 @@ internal sealed class CloneReloadsRig : IDisposable
         Repository.Add(Part);
         Repository.Select(Clone);
         Repository.LocalSaved += (_, _) => LocalSaves++;
-        Reloads = new CloneReloads(Watcher, decorate?.Invoke(Repository) ?? Repository, Time, Logs.CreateLogger());
+        HandEdits = new HandEditSyncWait(new FakeSyncService(), new FakeContactFileRules(), Time, Logs.CreateLogger());
+        Reloads = new CloneReloads(Watcher, decorate?.Invoke(Repository) ?? Repository, HandEdits, Time, Logs.CreateLogger());
         ForgetLoads();
     }
 
@@ -32,6 +33,7 @@ internal sealed class CloneReloadsRig : IDisposable
     public CountingPart Part { get; } = new();
     public SyncedRepository Repository { get; }
     public CloneReloads Reloads { get; }
+    public HandEditSyncWait HandEdits { get; }
 
     /// <summary>How many local saves the repository reported.</summary>
     public int LocalSaves { get; private set; }
@@ -52,7 +54,11 @@ internal sealed class CloneReloadsRig : IDisposable
         noticesBefore = Part.Notices;
     }
 
-    public void Dispose() => Reloads.Dispose();
+    public void Dispose()
+    {
+        Reloads.Dispose();
+        HandEdits.Dispose();
+    }
 
     /// <summary>A part that loads nothing and counts its successful loads and notices.</summary>
     internal sealed class CountingPart : IRepositoryPart

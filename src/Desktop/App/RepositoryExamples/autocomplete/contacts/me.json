@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "position": 100,
+  "details": {
+    "id": "example-me",
+    "fullName": "Alex Placeholder",
+    "firstName": "Alex",
+    "title": "Example: replace these details with your own",
+    "pronounsKey": "they-them",
+    "careerPathKey": "engineer"
+  }
+}

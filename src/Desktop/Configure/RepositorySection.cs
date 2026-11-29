@@ -28,9 +28,10 @@ internal sealed class RepositorySection : StackPanel
 
     /// <param name="ui">The window's sync service and operations.</param>
     /// <param name="status">The sync status, which shows right after the three lines.</param>
-    public RepositorySection(SyncUi ui, UIElement status)
+    /// <param name="examples">Adds the examples to a new clone.</param>
+    public RepositorySection(SyncUi ui, IRepositoryExamples examples, UIElement status)
     {
-        _change = new RepositoryChange(ui, Show);
+        _change = new RepositoryChange(ui, examples, Show);
         AutomationProperties.SetName(_address, "Repository address");
         AutomationProperties.SetName(_localFolder, "Local folder");
         _clone.Click += async (_, _) => await _change.ChangeAsync(_address.Text, _localFolder.Text);

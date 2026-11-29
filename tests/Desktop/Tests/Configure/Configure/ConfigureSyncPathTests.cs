@@ -123,6 +123,7 @@ public class ConfigureSyncPathTests
         Assert.Equal(2, sync.SyncCount);
         Assert.True(screen.ShowsText(@"Local Path: C:\New Tasks"));
         Assert.False(VisibleButton(screen, "Clone"));
+        Assert.True(screen.ShowsText("The repository was empty, so the app added examples. Change or delete them as you like."));
 
         screen.Click("Sync");
         Assert.Equal(3, sync.SyncCount);

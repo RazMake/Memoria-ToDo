@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "tags": [
+    {
+      "tag": "example",
+      "color": {
+        "value": "blue-2",
+        "updated": "2026-11-01T09:00:00.000Z"
+      },
+      "place": {
+        "value": "a0",
+        "updated": "2026-11-01T09:00:00.000Z"
+      }
+    },
+    {
+      "tag": "images",
+      "color": {
+        "value": "green-2",
+        "updated": "2026-11-01T09:00:00.000Z"
+      },
+      "place": {
+        "value": "a3",
+        "updated": "2026-11-01T09:00:00.000Z"
+      }
+    },
+    {
+      "tag": "links",
+      "color": {
+        "value": "purple-2",
+        "updated": "2026-11-01T09:00:00.000Z"
+      },
+      "place": {
+        "value": "a2",
+        "updated": "2026-11-01T09:00:00.000Z"
+      }
+    },
+    {
+      "tag": "mentions",
+      "color": {
+        "value": "orange-2",
+        "updated": "2026-11-01T09:00:00.000Z"
+      },
+      "place": {
+        "value": "a1",
+        "updated": "2026-11-01T09:00:00.000Z"
+      }
+    }
+  ]
+}

@@ -16,7 +16,8 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            null!, new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(), Logger.None));
+            null!, new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(),
+            new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("closeWindowKeys", failure.ParamName);
     }
@@ -26,7 +27,8 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), null!, new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(), Logger.None));
+            new CloseWindowKeys(), null!, new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(),
+            new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("theme", failure.ParamName);
     }
@@ -36,7 +38,8 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), new FakeTheme(), null!, new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(), Logger.None));
+            new CloseWindowKeys(), new FakeTheme(), null!, new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(),
+            new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("updates", failure.ParamName);
     }
@@ -46,7 +49,8 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), null!, new SaveKeys(), new FakeKeepAwakeStatus(), Logger.None));
+            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), null!, new SaveKeys(), new FakeKeepAwakeStatus(),
+            new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("mcpServer", failure.ParamName);
     }
@@ -56,7 +60,8 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), null!, new FakeKeepAwakeStatus(), Logger.None));
+            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), null!, new FakeKeepAwakeStatus(),
+            new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
     }
@@ -66,17 +71,28 @@ public class ConfigureWindowCreateTests
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), null!, Logger.None));
+            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(),             new SaveKeys(), null!,
+                        new FakeRepositoryExamples(), Logger.None));
 
         Assert.Equal("keepAwake", failure.ParamName);
     }
 
+                [Fact]
+                public void Rejects_a_missing_repository_examples_port()
+                {
+                    var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
+                        new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
+                        new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(),
+                        null!, Logger.None));
+
+                    Assert.Equal("examples", failure.ParamName);
+                }
     [Fact]
     public void Rejects_a_missing_logger()
     {
         var failure = Assert.Throws<ArgumentNullException>(() => ConfigureWindow.Create(
             new FakeStartWithWindows(), new FakeSharedTaskSettings(), new FakeSyncService(), new FakeSetupActions(),
-            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(), null!));
+            new CloseWindowKeys(), new FakeTheme(), new FakeUpdateStatus(), new FakeMcpServerStatus(), new SaveKeys(), new FakeKeepAwakeStatus(), new FakeRepositoryExamples(), null!));
 
         Assert.Equal("logger", failure.ParamName);
     }

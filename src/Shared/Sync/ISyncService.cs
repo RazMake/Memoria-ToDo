@@ -27,6 +27,15 @@ public interface ISyncService : IAsyncDisposable
     Task<ISyncStatus> SyncNowAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Requests a fresh automatic pass for the expected selected clone, without the local-save delay.
+    /// Coalesces requests; if a pass is active, queues a follow-up that reads changes after this request.
+    /// Invalid arguments fail before scheduling. Obsolete-folder requests are discarded with a Debug log,
+    /// both before scheduling and before dispatch. Throws SyncNotReadyException for the existing not-ready cases.
+    /// After the service stops, does nothing and returns, like every automatic trigger.
+    /// </summary>
+    void RequestSync(string expectedFolder);
+
+    /// <summary>
     /// Permanently stops triggers, cancels owned work, and awaits the worker and transport cleanup.
     /// Repeated calls join the same shutdown. Cancellation stops only this caller's wait.
     /// DisposeAsync joins shutdown without caller cancellation; neither operation blocks a UI thread.

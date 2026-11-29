@@ -17,4 +17,7 @@ internal enum SyncTrigger
 
     /// <summary>The periodic interval ended.</summary>
     Periodic,
+
+    /// <summary>An automatic request for a fresh pass, without the local-save delay.</summary>
+    Requested,
 }

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "templates": [
+    "{fullName}",
+    "{firstName}",
+    "{fullName} ({careerPath.short})"
+  ]
+}

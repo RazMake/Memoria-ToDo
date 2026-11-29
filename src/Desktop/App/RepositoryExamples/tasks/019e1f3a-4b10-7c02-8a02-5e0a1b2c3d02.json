@@ -1,0 +1,14 @@
+{
+  "id": "019e1f3a-4b10-7c02-8a02-5e0a1b2c3d02",
+  "title": "Example: Link tasks together",
+  "description": "A task can link to another task, such as [Example: Try the mentions](task:019e1f3a-4b10-7c01-8a01-5e0a1b2c3d01) or [Example: See an image](task:019e1f3a-4b10-7c03-8a03-5e0a1b2c3d03).\n\nA description is Markdown, so it can also hold web links, such as [the example site](https://example.org/), and lists:\n\n- first item\n- second item",
+  "rank": "a1",
+  "tags": [
+    "example",
+    "links"
+  ],
+  "created": "2026-11-01T09:00:00.000Z",
+  "updated": "2026-11-01T09:00:00.000Z",
+  "resolved": null,
+  "version": 1
+}

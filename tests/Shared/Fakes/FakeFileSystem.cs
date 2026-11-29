@@ -122,6 +122,24 @@ public sealed class FakeFileSystem : IFileSystem
         return files.Keys.Where(file => System.IO.Path.GetDirectoryName(file) == full).ToList();
     }
 
+    /// <summary>The fake keeps no folders of its own, so a folder is listed when a file is in it at any depth, and an empty folder never is.</summary>
+    public IReadOnlyList<string> ListFolders(string folder)
+    {
+        var full = System.IO.Path.GetFullPath(folder);
+        if (files.ContainsKey(full))
+            throw new IOException($"A file, not a folder: {full}");
+        var prefixLength = full.Length + 1;
+        var folders = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in files.Keys.Where(file => IsUnder(file, full)))
+        {
+            var separator = file.IndexOf(System.IO.Path.DirectorySeparatorChar, prefixLength);
+            if (separator > 0)
+                folders.Add(file[..separator]);
+        }
+
+        return folders.ToList();
+    }
+
     /// <inheritdoc />
     public void MoveFile(string sourcePath, string targetPath)
     {

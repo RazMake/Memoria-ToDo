@@ -616,13 +616,13 @@ These were ruled out:
 
 ### Hand edits to the data type files sync after 30 quiet seconds
 
-The user chose a full sync, which commits and pushes, 30 seconds after the last hand edit to the [key-field data type files](../contacts.md#key-fields-choose-from-the-users-data-type-files) or the [mention templates file](../contacts.md#mention-templates-come-from-a-synced-file). Edits to other files still wait for the next sync, as [above](#the-composition-root-reloads-the-clone-when-a-file-in-it-changes). Only the desktop watches; Android keeps its existing sync behavior. This design is not implemented yet.
+The user chose a full sync, which commits and pushes, 30 seconds after the last hand edit to the [key-field data type files](../contacts.md#key-fields-choose-from-the-users-data-type-files) or the [mention templates file](../contacts.md#mention-templates-come-from-a-synced-file). Edits to other files still wait for the next sync, as [above](#the-composition-root-reloads-the-clone-when-a-file-in-it-changes). Only the desktop watches; Android keeps its existing sync behavior.
 
 The user approved Contacts' path-identification API and Sync's automatic request API. The user also chose to preserve other sync triggers and the current skipped-file policy. The remaining operational details below are decisions to confirm:
 
 - **The same watch serves both jobs.** The [reload's watch](#the-composition-root-reloads-the-clone-when-a-file-in-it-changes) passes each change to the 500 ms reload, as today, and to a second, separate 30-second wait in a small new component of the composition root. No second watcher, and no second sync schedule.
 - **Contacts says which paths count**, through its [file-rule predicate](../contacts.md#public-interface), so filenames and their parent paths have one home. The app turns the watcher's `\` into `/` and asks Contacts. Other paths, including `.git`, start nothing.
-- **Creating, changing, deleting, or renaming one of the files counts.** A rename counts when its old or its new name is one of the files, so renaming `pronouns.json` away counts as much as renaming a file to it. For that, the watcher reports a rename as two changes, its old path, then its new one. Today it reports only the new path; the reload doesn't mind, since it reloads everything.
+- **Creating, changing, deleting, or renaming one of the files counts.** A rename counts when its old or its new name is one of the files, so renaming `pronouns.json` away counts as much as renaming a file to it. For that, the watcher reports a rename as two changes, its old path, then its new one. The reload doesn't mind the extra change, since it reloads everything.
 - **Each such change restarts the 30-second wait.** At 30 quiet seconds, the app makes one [automatic sync request](../sync.md#automatic-requests-start-a-fresh-pass-without-the-local-save-delay), bound to the watched clone. There is no extra 5-second local-save delay. If a pass is running, the request queues a fresh follow-up rather than joining a pass that may already have read the files. The 30 seconds bounds the request, not completion of network I/O.
 - **The 30 seconds says when the app asks for a sync, not that the file waits that long.** Any sync that runs first carries the edit, as it does for any hand edit today: after another save, at start, when Task View opens, every 30 minutes, on a retry, or when you press Sync. Holding the files back from those syncs would need Sync to leave paths out of its commit.
 - **The wait ends with the folder.** Selecting another folder, a failed selection that moves the watch, or stopping the app cancels it, and a wait that ends late for a folder no longer selected does nothing.
@@ -631,6 +631,8 @@ The user approved Contacts' path-identification API and Sync's automatic request
 - **The app's own writes may start the wait too.** Ignoring every event during sync would lose genuine concurrent hand edits. A merge or template move may cause one redundant no-change pass; a pass that makes no writes must not restart the wait. Preparing an unselected clone produces no watcher request, because its watch starts only after preparation succeeds.
 - **Failures use normal sync handling.** Offline failures retain the files, show the existing status, and use Sync's existing retries, not another retry loop. A request rejected because no repository or key is ready logs a Warning and leaves the changes for the next normal sync. Unexpected request failures are logged at Error at the owned callback boundary, not discarded or reported as success.
 - **The log explains it**, as [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) requires. Information records the sync request, the folder, change count, and first path, not the file's contents. Debug records timer resets, cancellations, and obsolete-folder requests. Sync owns pass results and network-failure logs.
+- **The change count counts only the changes that restarted the wait**, the recognized ones, not every change the watch reported. Proposed; a decision to confirm.
+- **A path Contacts rejects, such as a rooted or dotted one, is logged at Error and starts nothing**; the reload still runs. Windows' watcher never reports such a path, and an exception can't escape the watcher's thread without ending the app. Proposed; a decision to confirm.
 
 The change touches the desktop App's watcher and small debounce component ([WindowsFolderWatcher.cs](../../../src/Desktop/App/WindowsFolderWatcher.cs), [CloneReloads.cs](../../../src/Desktop/App/CloneReloads.cs), wired in [Program.cs](../../../src/Desktop/App/Program.cs)), Contacts' file rule, and Sync's request handling. The tests check these behaviors with fake time and completion signals, never sleeps:
 
@@ -1027,4 +1029,4 @@ The remaining work follows this order:
 
 ## Open questions
 
-None for hand-edit synchronization. Implementation and tests are deferred to design backlog row 28.
+None.

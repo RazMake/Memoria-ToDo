@@ -10,14 +10,19 @@ namespace Memoria.ToDo.Desktop.Configure;
 internal sealed class RepositoryChange
 {
     private readonly SyncUi _ui;
+    private readonly IRepositoryExamples _examples;
     private readonly Action _changed;
     private bool _readFailed;
 
+    private const string ExamplesAddedMessage = "The repository was empty, so the app added examples. Change or delete them as you like.";
+
     /// <param name="ui">The window's sync service and operations.</param>
+    /// <param name="examples">Adds the examples to a new clone, before Sync selects it.</param>
     /// <param name="changed">Called whenever something shown here changed, so the window shows it.</param>
-    public RepositoryChange(SyncUi ui, Action changed)
+    public RepositoryChange(SyncUi ui, IRepositoryExamples examples, Action changed)
     {
         _ui = ui;
+        _examples = examples;
         _changed = changed;
     }
 
@@ -123,14 +128,27 @@ internal sealed class RepositoryChange
         Show(null);
         var choice = Choice;
         var failed = false;
+        var addedExamples = false;
         await _ui.RunAsync(
             async token =>
             {
                 var setup = _ui.Sync.Setup;
                 await (choice == RepositoryChoice.Clone
-                    ? setup.CloneAsync(address, folder, null, token)
+                    ? setup.CloneAsync(address, folder, async (cloneFolder, prepareToken) =>
+                        addedExamples = await _examples.AddIfEmptyAsync(cloneFolder, prepareToken), token)
                     : setup.UseExistingAsync(address, folder, token));
-                await _ui.SyncNowAsync(Show, token);
+                var syncFailed = false;
+                await _ui.SyncNowAsync(
+                    details =>
+                    {
+                        syncFailed = true;
+                        Show(details);
+                    },
+                    token);
+                if (addedExamples && !syncFailed)
+                {
+                    Show(ExamplesAddedMessage);
+                }
             },
             error =>
             {

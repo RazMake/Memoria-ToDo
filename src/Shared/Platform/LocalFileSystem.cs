@@ -60,11 +60,15 @@ public sealed class LocalFileSystem : IFileSystem
 
     // Each operation below runs first and treats only a missing file or folder as nothing to do. File.Exists and
     // Directory.Exists answer false for a path they aren't allowed to see, so they only name the wrong kind after a failure.
-    public IReadOnlyList<string> ListFiles(string folder)
+    public IReadOnlyList<string> ListFiles(string folder) => List(folder, Directory.GetFiles);
+
+    public IReadOnlyList<string> ListFolders(string folder) => List(folder, Directory.GetDirectories);
+
+    private static string[] List(string folder, Func<string, string[]> list)
     {
         try
         {
-            return Directory.GetFiles(folder);
+            return list(folder);
         }
         catch (DirectoryNotFoundException) when (!File.Exists(folder))
         {

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "position": 1000,
+  "members": [
+    {
+      "id": "ana-example",
+      "fullName": "Ana Example",
+      "firstName": "Ana",
+      "nickname": "Annie",
+      "title": "Example Engineer",
+      "location": "Exampleville",
+      "levelId": "L2",
+      "workingType": "Full-time",
+      "pronounsKey": "she-her",
+      "careerPathKey": "engineer",
+      "reportsTo": "bo-sample",
+      "dayStartTime": "09:00",
+      "levelStartDate": "2025-01-15",
+      "teamMemberSince": "2024-03-01"
+    },
+    {
+      "id": "bo-sample",
+      "fullName": "Bo Sample",
+      "firstName": "Bo",
+      "title": "Example Manager",
+      "location": "Exampleville",
+      "levelId": "L4",
+      "workingType": "Full-time",
+      "pronounsKey": "they-them",
+      "careerPathKey": "manager",
+      "dayStartTime": "08:30",
+      "levelStartDate": "2023-06-01",
+      "teamMemberSince": "2022-09-12"
+    },
+    {
+      "id": "cy-placeholder",
+      "fullName": "Cy Placeholder",
+      "firstName": "Cy",
+      "title": "Example Engineer",
+      "location": "Sampletown",
+      "levelId": "L1",
+      "workingType": "Part-time",
+      "pronounsKey": "he-him",
+      "careerPathKey": "engineer",
+      "reportsTo": "bo-sample",
+      "dayStartTime": "10:00",
+      "levelStartDate": "2025-09-01",
+      "teamMemberSince": "2025-09-01"
+    }
+  ]
+}

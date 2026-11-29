@@ -50,6 +50,7 @@ internal static class Program
         AppDomain.CurrentDomain.ProcessExit += (_, _) => log.Dispose();
 
         CloneReloads? reloads = null;
+        HandEditSyncWait? handEdits = null;
         var exitCode = AppRunner.Run(() =>
         {
             var files = new LocalFileSystem(new WindowsDirectoryIdentity());
@@ -62,11 +63,10 @@ internal static class Program
             var browser = new ShellDefaultBrowser();
             var deviceFolder = DeviceFolder();
             var appLog = log.ForModule("App");
-            var watching = new CloneReloads(new WindowsFolderWatcher(), repository, TimeProvider.System, appLog);
-            reloads = watching;
+            // Load calls this only after the whole composition is built, when the reloads exist; they need Sync, which needs this selection.
             var repositories = SavedRepositorySelection.Create(
                 files,
-                selected => watching.Select(selected, repository.Select),
+                selected => reloads!.Select(selected, repository.Select),
                 System.IO.Path.Combine(deviceFolder, "repository-folder.txt"),
                 null,
                 appLog);
@@ -91,6 +91,9 @@ internal static class Program
                 Environment.MachineName,
                 TimeSpan.FromMinutes(30),
                 log.ForModule("Sync"));
+            // The watch starts only when the selection loads, after Sync exists.
+            handEdits = new HandEditSyncWait(sync, contacts.Files, TimeProvider.System, appLog);
+            reloads = new CloneReloads(new WindowsFolderWatcher(), repository, handEdits, TimeProvider.System, appLog);
             // Created here, on the UI thread, because the session lock reports to this thread's dispatcher.
             var keepAwake = KeepAwake.KeepAwake.Create(new PowerDisplayRequest(), new WtsSessionLock(), files, deviceFolder, log.ForModule("Keep awake"));
             var (add, viewTasks) = TaskWindows.Create(
@@ -134,6 +137,7 @@ internal static class Program
                     mcpServer,
                     saveKeys,
                     keepAwake,
+                    new RepositoryExamples(files, tasks.Synchronization.Files, contacts.Files, ExampleBundle.Read(), appLog),
                     log.ForModule("Configure")),
                 logs,
                 updates,
@@ -147,6 +151,7 @@ internal static class Program
                 log.ForModule("Shell"));
         }, TimeSpan.FromSeconds(40), log.ForModule("Platform"));
         reloads?.Dispose();
+        handEdits?.Dispose();
         return exitCode;
     }
 

@@ -15,11 +15,11 @@ internal sealed class SyncSettingsSection : StackPanel
     private readonly StatusSection _status;
     private readonly ITheme _theme;
 
-    public SyncSettingsSection(SyncUi ui, DeletionDelayRow delay, ITheme theme)
+    public SyncSettingsSection(SyncUi ui, IRepositoryExamples examples, DeletionDelayRow delay, ITheme theme)
     {
         _theme = theme;
         _status = new StatusSection(ui);
-        _repository = new RepositorySection(ui, _status);
+        _repository = new RepositorySection(ui, examples, _status);
         _device = new DeviceSection(ui);
         Card("Git Access", _device);
         Card("Repository", _repository);

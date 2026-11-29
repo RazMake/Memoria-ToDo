@@ -19,14 +19,17 @@ public class RepositoryChangeTests : IDisposable
 
     private readonly FakeSyncService _sync = new();
     private readonly FakeSetupActions _actions = new();
+    private readonly FakeRepositoryExamples _examples = new();
+    private readonly InMemoryLogSink _log = new();
     private readonly SyncUi _ui;
     private readonly RepositoryChange _change;
     private int _changed;
 
     public RepositoryChangeTests()
     {
-        _ui = new SyncUi(_sync, _actions, post => post(), Serilog.Core.Logger.None);
-        _change = new RepositoryChange(_ui, () => _changed++);
+        _ui = new SyncUi(_sync, _actions, post => post(), _log.CreateLogger());
+        _change = new RepositoryChange(_ui, _examples, () => _changed++);
+        _examples.Added = false; // A clone that already holds files; the examples tests set it.
     }
 
     public void Dispose() => _ui.Dispose();
@@ -233,6 +236,202 @@ public class RepositoryChangeTests : IDisposable
         Assert.Null(_change.Message);
     }
 
+    // Examples: a new clone of an empty repository gets them before the first sync, on Clone only.
+
+    private const string ExamplesAdded =
+        "The repository was empty, so the app added examples. Change or delete them as you like.";
+
+    [Fact]
+    public async Task Clone_adds_examples_to_the_new_clones_folder_before_the_first_sync_and_before_the_clone_is_selected()
+    {
+        int? syncsAtAdd = null;
+        string? selectedAtAdd = null;
+        _examples.OnCall = _ =>
+        {
+            syncsAtAdd = _sync.SyncCount;
+            selectedAtAdd = Setup.State.RepositoryFolder;
+        };
+        Setup.Publish(new FakeSyncSetupState { RepositoryFolder = @"C:\Old" });
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal([Folder], _examples.Folders);
+        Assert.Equal(0, syncsAtAdd);
+        Assert.Equal(@"C:\Old", selectedAtAdd);
+        Assert.Equal(1, _sync.SyncCount);
+    }
+
+    [Fact]
+    public async Task Clone_adds_examples_under_the_cancellation_of_the_window()
+    {
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        var token = Assert.Single(_examples.Tokens);
+        Assert.True(token.CanBeCanceled);
+        Assert.False(token.IsCancellationRequested);
+        _ui.Dispose();
+        Assert.True(token.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task Use_existing_never_adds_examples()
+    {
+        _examples.Added = true;
+        _change.Choose(RepositoryChoice.UseExisting);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Empty(_examples.Folders);
+        Assert.Equal(1, _sync.SyncCount);
+        Assert.Null(_change.Message);
+    }
+
+    [Fact]
+    public async Task A_clone_that_fails_never_adds_examples()
+    {
+        Setup.Failure = new IOException("Clone refused.");
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Empty(_examples.Folders);
+    }
+
+    [Fact]
+    public async Task Added_examples_are_announced_once_the_first_sync_succeeds()
+    {
+        _examples.Added = true;
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal(ExamplesAdded, _change.Message);
+        Assert.False(_change.ControlsVisible);
+    }
+
+    [Fact]
+    public async Task No_examples_added_means_no_announcement()
+    {
+        _examples.Added = false;
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Null(_change.Message);
+        Assert.Equal(1, _sync.SyncCount);
+    }
+
+    [Fact]
+    public async Task A_failed_first_sync_shows_its_own_message_instead_of_the_announcement()
+    {
+        _examples.Added = true;
+        _sync.SyncOperation = _ => Task.FromResult<ISyncStatus>(
+            new FakeSyncStatus { State = SyncState.Error, Failure = SyncFailure.Authentication, Details = "Read-only key" });
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal("Read-only key", _change.Message);
+        Assert.Equal([Folder], _examples.Folders);
+    }
+
+    [Fact]
+    public async Task A_new_attempt_clears_the_announcement()
+    {
+        _examples.Added = true;
+        _change.Choose(RepositoryChoice.Clone);
+        await _change.ChangeAsync(Address, Folder);
+        Assert.Equal(ExamplesAdded, _change.Message);
+
+        _change.Choose(RepositoryChoice.UseExisting);
+
+        Assert.Null(_change.Message);
+    }
+
+    [Fact]
+    public async Task A_failure_to_add_examples_shows_its_reason_and_the_controls_again()
+    {
+        _examples.Failure = new IOException("Disk is full.");
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal("Disk is full.", _change.Message);
+        Assert.True(_change.ControlsVisible);
+    }
+
+    [Fact]
+    public async Task A_failure_to_add_examples_prevents_the_first_sync()
+    {
+        _examples.Failure = new IOException("Disk is full.");
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal(0, _sync.SyncCount);
+    }
+
+    [Fact]
+    public async Task A_failure_to_add_examples_keeps_the_current_selection()
+    {
+        Setup.Publish(new FakeSyncSetupState { RepositoryAddress = "git@example.com:old.git", RepositoryFolder = @"C:\Old" });
+        _examples.Failure = new IOException("Disk is full.");
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+        _change.Refresh();
+
+        Assert.Equal(@"C:\Old", _change.Lines.Folder);
+        Assert.Equal("git@example.com:old.git", _change.Lines.Address);
+    }
+
+    [Fact]
+    public async Task A_failure_to_add_examples_is_logged_as_an_error_with_its_exception()
+    {
+        var failure = new IOException("Disk is full.");
+        _examples.Failure = failure;
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Contains(_log.Events, entry => entry.Level == Serilog.Events.LogEventLevel.Error && entry.Exception == failure);
+    }
+
+    [Fact]
+    public async Task A_failure_to_add_examples_with_failed_cleanup_shows_both_failures_and_the_remaining_paths()
+    {
+        _examples.Failure = new AggregateException(
+            "The examples couldn't be added, and cleanup failed.",
+            new IOException("Disk is full."),
+            new IOException(@"Couldn't delete C:\New Tasks\tasks\one.json.tmp"));
+        _change.Choose(RepositoryChoice.Clone);
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Contains("Disk is full.", _change.Message);
+        Assert.Contains(@"Couldn't delete C:\New Tasks\tasks\one.json.tmp", _change.Message);
+        Assert.Equal(0, _sync.SyncCount);
+        Assert.True(_change.ControlsVisible);
+    }
+
+    [Fact]
+    public async Task A_retry_after_a_failure_to_add_examples_adds_them_and_syncs()
+    {
+        _examples.Added = true;
+        _examples.Failure = new IOException("Disk is full.");
+        _change.Choose(RepositoryChoice.Clone);
+        await _change.ChangeAsync(Address, Folder);
+        _examples.Failure = null;
+
+        await _change.ChangeAsync(Address, Folder);
+
+        Assert.Equal(ExamplesAdded, _change.Message);
+        Assert.Equal(1, _sync.SyncCount);
+    }
+
     // Set key: copies the public key, then opens the add-key page of the host of the address being typed.
 
     private const string GitHubAddress = "git@github.com:me/tasks.git";
@@ -419,7 +618,7 @@ public class RepositoryChangeTests : IDisposable
     {
         var unreadable = new ThrowingSetupSync(new InvalidDataException("Setup file is damaged."));
         using var ui = new SyncUi(unreadable, new FakeSetupActions(), post => post(), Serilog.Core.Logger.None);
-        var change = new RepositoryChange(ui, () => { });
+        var change = new RepositoryChange(ui, new FakeRepositoryExamples(), () => { });
 
         var failure = Record.Exception(change.Refresh);
 
@@ -447,6 +646,9 @@ public class RepositoryChangeTests : IDisposable
         public Task<ISyncStatus> SyncNowAsync(CancellationToken cancellationToken) => _inner.SyncNowAsync(cancellationToken);
 
         public Task StopAsync(CancellationToken cancellationToken) => _inner.StopAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public void RequestSync(string expectedFolder) => _inner.RequestSync(expectedFolder);
 
         public ValueTask DisposeAsync() => _inner.DisposeAsync();
     }

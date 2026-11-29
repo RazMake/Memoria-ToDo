@@ -33,6 +33,34 @@ public sealed class FakeContactFileRules : IContactFileRules
     }
 
     /// <inheritdoc />
+    public string FolderName { get; set; } = "autocomplete/contacts";
+
+    /// <summary>The paths whose change affects the data types or templates, as a test names them with <see cref="Affect"/>.</summary>
+    private readonly HashSet<string> affecting = new(StringComparer.Ordinal);
+
+    /// <summary>Makes a change to these paths affect the data types or templates.</summary>
+    public void Affect(params string[] paths)
+    {
+        foreach (var path in paths)
+            affecting.Add(path);
+    }
+
+    private readonly HashSet<string> rejected = new(StringComparer.Ordinal);
+
+    /// <summary>Makes <see cref="AffectsDataTypesOrTemplates"/> throw an <see cref="ArgumentException"/> for these paths, as the real rules do for a rooted or dotted path.</summary>
+    public void Reject(params string[] paths)
+    {
+        foreach (var path in paths)
+            rejected.Add(path);
+    }
+
+    /// <inheritdoc />
+    public bool AffectsDataTypesOrTemplates(string relativePath) =>
+        rejected.Contains(relativePath)
+            ? throw new ArgumentException($"'{relativePath}' isn't a repository path.", nameof(relativePath))
+            : affecting.Contains(relativePath);
+
+    /// <inheritdoc />
     public bool Holds(string relativePath) => held.Contains(relativePath);
 
     /// <inheritdoc />

@@ -77,6 +77,12 @@ internal sealed class RecordingFileSystem(FakeFileSystem inner) : IFileSystem
         return inner.ListFiles(folder);
     }
 
+    public IReadOnlyList<string> ListFolders(string folder)
+    {
+        Count();
+        return inner.ListFolders(folder);
+    }
+
     public void MoveFile(string sourcePath, string targetPath)
     {
         Count();

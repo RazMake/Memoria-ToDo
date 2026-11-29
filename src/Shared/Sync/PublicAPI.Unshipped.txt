@@ -16,6 +16,7 @@ Memoria.ToDo.Shared.Sync.ISshHostKey.Fingerprint.get -> string!
 Memoria.ToDo.Shared.Sync.ISshHostKey.Host.get -> string!
 Memoria.ToDo.Shared.Sync.ISshHostKey.Port.get -> int
 Memoria.ToDo.Shared.Sync.ISyncService
+Memoria.ToDo.Shared.Sync.ISyncService.RequestSync(string! expectedFolder) -> void
 Memoria.ToDo.Shared.Sync.ISyncService.Setup.get -> Memoria.ToDo.Shared.Sync.ISyncSetup!
 Memoria.ToDo.Shared.Sync.ISyncService.Start() -> void
 Memoria.ToDo.Shared.Sync.ISyncService.Status.get -> Memoria.ToDo.Shared.Sync.ISyncStatus!

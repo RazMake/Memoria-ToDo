@@ -25,6 +25,25 @@ public sealed class FakeSyncService : ISyncService
     public SyncNotReadyException? NotReady { get; set; }
     public Func<CancellationToken, Task>? StopOperation { get; set; }
 
+    private readonly List<string> requestedFolders = [];
+
+    /// <summary>The expected folder of every <see cref="RequestSync"/> call, in order, including calls that threw.</summary>
+    public IReadOnlyList<string> RequestedFolders
+    {
+        get { lock (requestedFolders) { return [.. requestedFolders]; } }
+    }
+
+    /// <summary>When set, <see cref="RequestSync"/> throws it after recording the call, as Sync does when it is not ready.</summary>
+    public Exception? RequestSyncFailure { get; set; }
+
+    /// <inheritdoc />
+    public void RequestSync(string expectedFolder)
+    {
+        lock (requestedFolders) { requestedFolders.Add(expectedFolder); }
+        if (RequestSyncFailure is { } failure)
+            throw failure;
+    }
+
     public void Publish(ISyncStatus status)
     {
         Status = status;

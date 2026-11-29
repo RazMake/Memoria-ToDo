@@ -15,7 +15,12 @@ public sealed class TaskViewSyncUxTests
     {
         var services = new TaskViewTestServices();
         var pass = new TaskCompletionSource<ISyncStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
-        services.Sync.SyncOperation = _ => pass.Task;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        services.Sync.SyncOperation = _ =>
+        {
+            started.TrySetResult();
+            return pass.Task;
+        };
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         var spinnerHidden = new SpinnerHidden();
@@ -23,7 +28,6 @@ public sealed class TaskViewSyncUxTests
         {
             var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             Assert.False(refresh.Refreshing);
-            spinnerHidden.Watch(refresh);
             var start = global::Android.OS.SystemClock.UptimeMillis();
             var x = refresh.Width / 2f;
             refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start, MotionEventActions.Down, x, 10, 0));
@@ -33,8 +37,15 @@ public sealed class TaskViewSyncUxTests
             }
 
             refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start + 300, MotionEventActions.Up, x, 810, 0));
+        });
+
+        await started.Task.WaitAsync(TestWait.ForSignal);
+        await screen.CheckAsync(activity =>
+        {
+            var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             Assert.Equal(1, services.Sync.SyncCount);
             Assert.True(refresh.Refreshing);
+            spinnerHidden.Watch(refresh);
         });
 
         pass.SetResult(services.Sync.Status);
@@ -42,7 +53,7 @@ public sealed class TaskViewSyncUxTests
         await spinnerHidden.Done.WaitAsync(TestWait.ForSignal);
     }
 
-    // Completes when a draw finds the spinner hidden, which the screen does when the pass ends. Watching starts before the pass can end.
+    // Completes when a draw finds the spinner hidden, which the screen does when the pass ends. Watching starts once the pass is running and the spinner shows, so a draw before the pull can't count.
     private sealed class SpinnerHidden : Java.Lang.Object, ViewTreeObserver.IOnPreDrawListener
     {
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);

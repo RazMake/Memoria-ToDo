@@ -168,6 +168,46 @@ public abstract class FileSystemContract
     }
 
     [Fact]
+    public void Lists_the_full_paths_of_the_folders_directly_in_a_folder_but_not_files_or_deeper_folders()
+    {
+        Write(Path("a.txt"), "x");
+        Write(Path("one", "a.txt"), "x");
+        Write(Path("two", "deeper", "b.txt"), "x");
+        Write(Path("two", "c.txt"), "x");
+
+        Assert.Equal([Path("one"), Path("two")], FileSystem.ListFolders(Root).Order());
+    }
+
+    [Fact]
+    public void Lists_a_folder_that_holds_only_a_subfolder_with_a_file()
+    {
+        Write(Path("outer", "inner", "a.txt"), "x");
+
+        Assert.Equal([Path("outer")], FileSystem.ListFolders(Root));
+        Assert.Equal([Path("outer", "inner")], FileSystem.ListFolders(Path("outer")));
+    }
+
+    [Fact]
+    public void Lists_no_folders_for_a_missing_folder()
+    {
+        Assert.Empty(FileSystem.ListFolders(Path("missing")));
+    }
+
+    [Fact]
+    public void Lists_no_folders_for_a_folder_inside_a_missing_folder()
+    {
+        Assert.Empty(FileSystem.ListFolders(Path("missing", "deeper")));
+    }
+
+    [Fact]
+    public void Fails_to_list_the_folders_of_a_file()
+    {
+        Write(Path("a.txt"), "x");
+
+        Assert.ThrowsAny<IOException>(() => FileSystem.ListFolders(Path("a.txt")));
+    }
+
+    [Fact]
     public void Moves_a_file_so_it_is_only_at_the_target()
     {
         Write(Path("a.txt"), "content");

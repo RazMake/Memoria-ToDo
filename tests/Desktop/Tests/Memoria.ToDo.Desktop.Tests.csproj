@@ -24,12 +24,23 @@
     <!-- Built so the integration tests can start it; its output isn't referenced. -->
     <ProjectReference Include="..\PlatformTestHost\Memoria.ToDo.Desktop.PlatformTestHost.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="Xunit.StaFact" />
+    <!-- Sync's integration helpers, linked below, serve a bare repository over SSH. -->
+    <PackageReference Include="Microsoft.DevTunnels.Ssh.Tcp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Sync's own integration world (a bare repository, a loopback SSH server, and devices), so the examples are tested through the real clone without a copy. -->
+    <Compile Include="..\..\Shared\Tests\Sync\Integration\SyncWorld.cs" Link="App\RepositoryExamples\SyncWorld\SyncWorld.cs" />
+    <Compile Include="..\..\Shared\Tests\Sync\Integration\TestSshServer.cs" Link="App\RepositoryExamples\SyncWorld\TestSshServer.cs" />
+    <Compile Include="..\..\Shared\Tests\Sync\Integration\OriginRepository.cs" Link="App\RepositoryExamples\SyncWorld\OriginRepository.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The WPF SDK leaves System.Net.Http and System.IO out of the implicit usings; the Shell's tests and the bridge's stream tests rely on them. -->
     <Using Include="System.Net.Http" />
     <Using Include="System.IO" />
+    <!-- The linked Sync integration world is written for a test project that has it. -->
+    <Using Include="Memoria.ToDo.Shared.Fakes" />
   </ItemGroup>
 
 </Project>

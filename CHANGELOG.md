@@ -6,9 +6,13 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+- On the desktop, when you clone an empty repository in Configure, the app now adds a small set of example tasks and contacts to it. Change or delete them as you like. If they can't be added, Configure says why and doesn't finish the clone.
+
 - A photo taken sideways or mirrored now shows the right way round in a task when Add or the editor has to shrink it or convert it. Before, it could show turned on its side.
 
 - Desktop update checks now find desktop releases even when newer Android prereleases fill the release list. Older desktop copies may need a manual installer upgrade.
+
+- On the desktop, when you edit the pronouns, career paths or mention templates files by hand in your synced folder, the app now syncs them about 30 seconds after your last edit. Before, they waited for the next sync.
 
 ## 1.5.0
 

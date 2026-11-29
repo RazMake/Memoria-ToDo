@@ -106,6 +106,10 @@ public interface IFileSystem
     /// Throws IOException when folder is a file.
     IReadOnlyList<string> ListFiles(string folder);
 
+    /// The full paths of the folders directly in folder, in no set order; none when the folder doesn't exist.
+    /// Throws IOException when folder is a file.
+    IReadOnlyList<string> ListFolders(string folder);
+
     /// Moves a file, creating the target's folders. Throws IOException when the target exists.
     void MoveFile(string sourcePath, string targetPath);
 
@@ -116,6 +120,8 @@ public interface IFileSystem
     void DeleteFolder(string path);
 }
 ```
+
+The user decided that the interface also lists a folder's folders, `ListFolders`, so the desktop's [example writer](desktop/configure.md#cloning-an-empty-repository-adds-examples-on-the-desktop-only) can find any file in the image and contact trees, whose files sit in subfolders. It follows `ListFiles`' rules. The in-memory fake keeps no folders of its own, so it lists a folder that holds a file at any depth, and never an empty one; a real empty folder holds no file either, so no caller can tell them apart by their files.
 
 ### The synced repository gives every store one clone, one lock, and one reload
 
@@ -639,6 +645,9 @@ The options below were considered and rejected, grouped by the decision they bel
 - How the file system interface reads and writes:
   - **Streams instead of whole files**: the fake gets harder to write, and a caller could leave a file half written.
   - **The [System.IO.Abstractions](https://github.com/TestableIO/System.IO.Abstractions) package**: a new dependency with a far larger surface than the seven calls Tasks needs.
+- How the desktop's example writer finds files in subfolders:
+  - **A narrower `HasAnyFile(folder)`**: it can't name the file it found, which the writer's Debug entry needs.
+  - **An App-only port over `System.IO`**: the writer's unit tests would need a second fake that agrees with `FakeFileSystem`, and two interfaces would describe the same files.
 - Where the file system code both apps run lives:
   - **Each app compiles one shared source file**, included by path in both apps' projects: no public types change, but the file belongs to no project, so its tests, its public API checks, and [Test selection's](test-selection.md#each-changed-path-selects-tests-by-one-rule) rules would follow it only through the link.
   - **The Android app writes its own**: every rule of the interface would have two homes, which the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) forbids.

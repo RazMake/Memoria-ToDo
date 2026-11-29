@@ -44,6 +44,7 @@ Memoria.ToDo.Shared.Platform.IFileSystem.DeleteFolder(string! path) -> void
 Memoria.ToDo.Shared.Platform.IFileSystem.FileExists(string! path) -> bool
 Memoria.ToDo.Shared.Platform.IFileSystem.IsSameOrDescendantDirectory(string! directory, string! ancestor) -> bool
 Memoria.ToDo.Shared.Platform.IFileSystem.ListFiles(string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
+Memoria.ToDo.Shared.Platform.IFileSystem.ListFolders(string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
 Memoria.ToDo.Shared.Platform.IFileSystem.MoveFile(string! sourcePath, string! targetPath) -> void
 Memoria.ToDo.Shared.Platform.IFileSystem.ReadFile(string! path) -> byte[]!
 Memoria.ToDo.Shared.Platform.IFileSystem.WriteFile(string! path, System.ReadOnlySpan<byte> content) -> void
@@ -55,6 +56,7 @@ Memoria.ToDo.Shared.Platform.LocalFileSystem.DeleteFolder(string! path) -> void
 Memoria.ToDo.Shared.Platform.LocalFileSystem.FileExists(string! path) -> bool
 Memoria.ToDo.Shared.Platform.LocalFileSystem.IsSameOrDescendantDirectory(string! directory, string! ancestor) -> bool
 Memoria.ToDo.Shared.Platform.LocalFileSystem.ListFiles(string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
+Memoria.ToDo.Shared.Platform.LocalFileSystem.ListFolders(string! folder) -> System.Collections.Generic.IReadOnlyList<string!>!
 Memoria.ToDo.Shared.Platform.LocalFileSystem.LocalFileSystem(Memoria.ToDo.Shared.Platform.IDirectoryIdentity! directories) -> void
 Memoria.ToDo.Shared.Platform.LocalFileSystem.MoveFile(string! sourcePath, string! targetPath) -> void
 Memoria.ToDo.Shared.Platform.LocalFileSystem.ReadFile(string! path) -> byte[]!

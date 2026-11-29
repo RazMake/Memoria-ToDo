@@ -454,8 +454,12 @@ public interface IContactFileRules
 
     /// Whether changing this relative path affects a data type or mention templates file, including its
     /// ancestor folders. Other valid paths return false. Uses Holds' path validation and case matching.
-    /// Designed for the desktop watch; not implemented yet.
+    /// The desktop's hand-edit watch asks it.
     bool AffectsDataTypesOrTemplates(string relativePath);
+
+    /// The folder that holds every contact file, relative to the clone with "/", such as
+    /// "autocomplete/contacts". The desktop's example writer checks it for any file.
+    string FolderName { get; }
 
     /// The merged bytes, or null when the merged file is deleted. Null means the side has no file.
     /// Throws InvalidDataException when a present side can't be read or needs a newer app;
@@ -490,6 +494,9 @@ public interface IContactFileRules
 - **`reportsTo` by ID only, with the files changed to hold IDs**: the user keeps aliases there, and added the alias field instead.
 - **A required alias**: today's files would fail to load until every contact has one.
 - **When two contacts share a name, skipping both, or keeping the first**: the user chose to keep both and resolve the name to nobody, so no data hides and no guess is made.
+- How the desktop's [example writer](desktop/configure.md#cloning-an-empty-repository-adds-examples-on-the-desktop-only) finds the contact tree; the user chose `FolderName`:
+  - **Only `Holds`**: a file in the contact tree that `Holds` doesn't name, such as `notes.txt`, wouldn't block examples.
+  - **The bundle's own folders**: a second home of the layout, and its top folder, `autocomplete`, is broader than the contact tree.
 - **Merging whole files, or letting the local side win**: the user chose a three-way merge by contact and field, with the remote winning a field both changed, and an edit beating a deletion.
 - **Fields allowed only in some groups**: the user allowed every field everywhere. Allowing [team fields](#team-groups-show-more-fields) only in team groups was ruled out too: a file moved between groups, or written by hand, would be skipped or lose data. Only the Contact list's form hides them.
 - **A mention that stores only its text, or only the contact's ID with a fixed look**: the user chose live text from a chosen template, with the stored text as the fallback.

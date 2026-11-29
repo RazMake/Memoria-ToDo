@@ -30,6 +30,9 @@ public interface IFileSystem
     /// <summary>The full paths of the files directly in <paramref name="folder"/>, in no set order; none when the folder doesn't exist. Throws <see cref="IOException"/> when <paramref name="folder"/> is a file.</summary>
     IReadOnlyList<string> ListFiles(string folder);
 
+    /// <summary>The full paths of the folders directly in <paramref name="folder"/>, in no set order; none when the folder doesn't exist. Throws <see cref="IOException"/> when <paramref name="folder"/> is a file.</summary>
+    IReadOnlyList<string> ListFolders(string folder);
+
     /// <summary>Moves a file, creating the target's folders. Throws <see cref="IOException"/> when the target exists.</summary>
     void MoveFile(string sourcePath, string targetPath);
 

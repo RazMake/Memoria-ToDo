@@ -27,6 +27,8 @@ public sealed class WriteLimitedFileSystem(FakeFileSystem inner, int allowedWrit
 
     public IReadOnlyList<string> ListFiles(string folder) => inner.ListFiles(folder);
 
+    public IReadOnlyList<string> ListFolders(string folder) => inner.ListFolders(folder);
+
     public void MoveFile(string sourcePath, string targetPath) => inner.MoveFile(sourcePath, targetPath);
 
     public void DeleteFile(string path) => inner.DeleteFile(path);

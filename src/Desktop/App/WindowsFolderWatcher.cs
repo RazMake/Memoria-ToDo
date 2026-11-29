@@ -24,7 +24,11 @@ internal sealed class WindowsFolderWatcher : IFolderWatcher
             watcher.Created += changed;
             watcher.Changed += changed;
             watcher.Deleted += changed;
-            watcher.Renamed += (_, e) => changes.Changed(e.Name!);
+            watcher.Renamed += (_, e) =>
+            {
+                changes.Changed(e.OldName!);
+                changes.Changed(e.Name!);
+            };
             watcher.Error += (_, e) =>
             {
                 var error = e.GetException();
