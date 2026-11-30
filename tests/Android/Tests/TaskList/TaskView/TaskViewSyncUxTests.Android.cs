@@ -23,11 +23,12 @@ public sealed class TaskViewSyncUxTests
         };
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
-        var spinnerHidden = new SpinnerHidden();
+        var drawing = new RefreshDrawing();
         await screen.CheckAsync(activity =>
         {
             var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             Assert.False(refresh.Refreshing);
+            drawing.Watch(refresh);
             var start = global::Android.OS.SystemClock.UptimeMillis();
             var x = refresh.Width / 2f;
             refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start, MotionEventActions.Down, x, 10, 0));
@@ -37,29 +38,60 @@ public sealed class TaskViewSyncUxTests
             }
 
             refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start + 300, MotionEventActions.Up, x, 810, 0));
+            Assert.True(refresh.Refreshing, "The pull-down gesture did not start the refresh spinner.");
         });
 
-        await started.Task.WaitAsync(TestWait.ForSignal);
+        await Reached(started.Task, "the pull starting a sync pass", screen, services, drawing);
         await screen.CheckAsync(activity =>
         {
             var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             Assert.Equal(1, services.Sync.SyncCount);
             Assert.True(refresh.Refreshing);
-            spinnerHidden.Watch(refresh);
+            drawing.WaitForHidden();
         });
 
         pass.SetResult(services.Sync.Status);
 
-        await spinnerHidden.Done.WaitAsync(TestWait.ForSignal);
+        await Reached(drawing.Hidden, "a draw finding the spinner hidden after the pass", screen, services, drawing);
     }
 
-    // Completes when a draw finds the spinner hidden, which the screen does when the pass ends. Watching starts once the pass is running and the spinner shows, so a draw before the pull can't count.
-    private sealed class SpinnerHidden : Java.Lang.Object, ViewTreeObserver.IOnPreDrawListener
+    private static async Task Reached(Task signal, string stage, NativeScreen<TaskViewActivity> screen,
+        TaskViewTestServices services, RefreshDrawing drawing)
+    {
+        try
+        {
+            await signal.WaitAsync(TestWait.ForSignal);
+        }
+        catch (TimeoutException timeout)
+        {
+            string? state = null;
+            try
+            {
+                await screen.CheckAsync(activity =>
+                {
+                    var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
+                    state = $"Refreshing={refresh.Refreshing}, SyncCount={services.Sync.SyncCount}, " +
+                        $"Draws={drawing.DrawCount}, Shown={refresh.IsShown}, WindowVisibility={refresh.WindowVisibility}";
+                });
+            }
+            catch (Exception failure) when (failure is TimeoutException or InvalidOperationException or Xunit.Sdk.XunitException)
+            {
+                throw new TimeoutException($"Timed out waiting for {stage}; collecting screen state also failed.",
+                    new AggregateException(timeout, failure));
+            }
+            throw new TimeoutException($"Timed out waiting for {stage}. {state}", timeout);
+        }
+    }
+
+    // Counts real draws from the gesture onward; only a draw after the pass starts can complete the hidden-spinner signal.
+    private sealed class RefreshDrawing : Java.Lang.Object, ViewTreeObserver.IOnPreDrawListener
     {
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private SwipeRefreshLayout? _refresh;
+        private bool _waitForHidden;
 
-        public Task Done => _done.Task;
+        public Task Hidden => _done.Task;
+        public int DrawCount { get; private set; }
 
         public void Watch(SwipeRefreshLayout refresh)
         {
@@ -67,9 +99,12 @@ public sealed class TaskViewSyncUxTests
             refresh.ViewTreeObserver!.AddOnPreDrawListener(this);
         }
 
+        public void WaitForHidden() => _waitForHidden = true;
+
         public bool OnPreDraw()
         {
-            if (_refresh is { Refreshing: false } refresh)
+            DrawCount++;
+            if (_waitForHidden && _refresh is { Refreshing: false } refresh)
             {
                 refresh.ViewTreeObserver!.RemoveOnPreDrawListener(this);
                 _done.TrySetResult();

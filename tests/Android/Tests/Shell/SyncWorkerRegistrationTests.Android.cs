@@ -16,7 +16,7 @@ public sealed class SyncWorker_registration
     [Fact]
     public void is_found_by_its_registered_name_as_a_workmanager_worker()
     {
-        var worker = Java.Lang.Class.ForName(RegisteredName);
+        var worker = RegisteredClass.Find(RegisteredName);
 
         Assert.NotNull(worker);
         Assert.True(Java.Lang.Class.FromType(typeof(ListenableWorker)).IsAssignableFrom(worker));

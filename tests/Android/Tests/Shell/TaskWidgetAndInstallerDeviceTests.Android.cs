@@ -26,7 +26,7 @@ public sealed class TaskWidget_registration
     [Fact]
     public void is_found_by_its_registered_name_as_an_app_widget_receiver()
     {
-        var widget = Java.Lang.Class.ForName(RegisteredName);
+        var widget = RegisteredClass.Find(RegisteredName);
 
         Assert.NotNull(widget);
         Assert.True(Java.Lang.Class.FromType(typeof(AppWidgetProvider)).IsAssignableFrom(widget));
@@ -108,7 +108,8 @@ public sealed class ApkInstaller_handoff
     [Fact]
     public void registers_the_provider_by_its_fixed_name()
     {
-        var provider = Java.Lang.Class.ForName("memoria.todo.shell.UpdateFiles");
+        var provider = RegisteredClass.Find("memoria.todo.shell.UpdateFiles");
+        Assert.NotNull(provider);
 
         Assert.True(Java.Lang.Class.FromType(typeof(FileProvider)).IsAssignableFrom(provider));
     }

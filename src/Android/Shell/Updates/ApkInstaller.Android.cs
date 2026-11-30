@@ -21,7 +21,7 @@ internal sealed class ApkInstaller(Context context) : IApkInstaller
         {
             if (paths.NodeType == System.Xml.XmlNodeType.Element && paths.Name == "cache-path")
             {
-                var path = paths.GetAttribute("path");
+                var path = paths.GetAttribute("path", null);
                 return string.IsNullOrWhiteSpace(path)
                     ? throw new InvalidOperationException("The cache-path element in shell_update_paths.xml has no path.")
                     : path.TrimEnd('/');
