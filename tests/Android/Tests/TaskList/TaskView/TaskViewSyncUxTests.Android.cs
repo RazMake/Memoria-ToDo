@@ -24,14 +24,23 @@ public sealed class TaskViewSyncUxTests
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         var drawing = new RefreshDrawing();
+        var start = 0L;
+        var x = 0f;
         await screen.CheckAsync(activity =>
         {
             var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             Assert.False(refresh.Refreshing);
             drawing.Watch(refresh);
-            var start = global::Android.OS.SystemClock.UptimeMillis();
-            var x = refresh.Width / 2f;
+            start = global::Android.OS.SystemClock.UptimeMillis();
+            x = refresh.Width / 2f;
             refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start, MotionEventActions.Down, x, 10, 0));
+        });
+
+        // Let the main thread run the spinner reset that touch-down posts on an empty list.
+        // Sending the whole gesture in one turn lets that reset cancel the animation that starts sync.
+        await screen.CheckAsync(activity =>
+        {
+            var refresh = Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
             for (var step = 1; step <= 20; step++)
             {
                 refresh.DispatchTouchEvent(MotionEvent.Obtain(start, start + step * 10, MotionEventActions.Move, x, 10 + step * 40, 0));
