@@ -35,7 +35,7 @@ jobs:
         with:
           workload: android
       - name: Install the JDK and Android SDK the Android app builds with
-        run: dotnet build src/Android/App/Memoria.ToDo.Android.App.csproj -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=True
+        run: node .agents/android-dependencies.mjs
       - name: Build the Node.js client, which its tests load
         working-directory: src/Api/NodeClient
         run: |

@@ -184,6 +184,7 @@ describe('Android hosted toolchain setup (integration)', () => {
       const source = [
         "$ErrorActionPreference='Stop'",
         'function dotnet { $global:LASTEXITCODE = 0 }',
+        'function node { "INSTALL_ARGS:$($args -join \'|\')"; $global:LASTEXITCODE = 0 }',
         body,
         'Get-Content -LiteralPath $env:GITHUB_ENV',
       ].join('\n');
@@ -192,6 +193,7 @@ describe('Android hosted toolchain setup (integration)', () => {
         env: { ...process.env, RUNNER_TEMP: directory, GITHUB_ENV: envFile },
       });
       assert.ok(output.includes(`ANDROID_USER_HOME=${join(directory, 'memoria-android-user')}`));
+      assert.ok(output.includes(`INSTALL_ARGS:.agents/android-dependencies.mjs|--sdk|${join(directory, 'memoria-android-sdk')}|--jdk|${join(directory, 'memoria-jdk')}`));
       // --emulator refuses a device named by DEVICE, so the job must not name one.
       assert.ok(!/^DEVICE=/m.test(output));
     } finally {

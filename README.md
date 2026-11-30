@@ -37,7 +37,7 @@ Memoria-ToDo will be a Windows desktop app and an Android phone app for capturin
 
   ```powershell
   dotnet workload install android
-  dotnet build src\Android\App\Memoria.ToDo.Android.App.csproj -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=True
+  node .agents\android-dependencies.mjs
   ```
 
   The second command installs the JDK and the Android SDK packages the workload names, about 770 MB, into `%LOCALAPPDATA%\Memoria-ToDo\jdk` and `%LOCALAPPDATA%\Memoria-ToDo\android-sdk` ([why](docs/architecture/technology-stack.md#the-pinned-workload-set-decides-the-jdk-and-android-sdk)). Running it accepts Google's [Android SDK license](https://developer.android.com/studio/terms). Run both commands again after `global.json`'s workload version changes. The native [DeviceRunners test host](docs/architecture/technology-stack.md#devicerunners-runs-the-android-test-app) uses MAUI, so building it, running its device tests, or running the `.agents` integration tests that evaluate it also needs `dotnet workload install maui-android`. PC unit builds of the Android test project don't: their selector leaves MAUI off.

@@ -49,8 +49,7 @@ jobs:
         run: |
           $sdk = Join-Path $env:RUNNER_TEMP 'memoria-android-sdk'
           $jdk = Join-Path $env:RUNNER_TEMP 'memoria-jdk'
-          dotnet build src/Android/App/Memoria.ToDo.Android.App.csproj -t:InstallAndroidDependencies `
-            "-p:AndroidSdkDirectory=$sdk" "-p:JavaSdkDirectory=$jdk" -p:AcceptAndroidSDKLicenses=True
+          node .agents/android-dependencies.mjs --sdk "$sdk" --jdk "$jdk"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "ANDROID_HOME=$sdk" >> $env:GITHUB_ENV
           "ANDROID_SDK_ROOT=$sdk" >> $env:GITHUB_ENV

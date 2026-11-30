@@ -173,7 +173,7 @@ jobs:
           "JAVA_HOME=$($app.JavaSdkDirectory)" >> $env:GITHUB_ENV
           "APP_NAME=$($app.Product)" >> $env:GITHUB_ENV
       - name: Install the pinned Android SDK and JDK
-        run: dotnet build $env:APP_PROJECT -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=True
+        run: node .agents/android-dependencies.mjs
       - name: Build and sign the ARM64 APK
         run: >
           dotnet publish $env:APP_PROJECT -c Release -r $env:ANDROID_RUNTIME -o publish-android
