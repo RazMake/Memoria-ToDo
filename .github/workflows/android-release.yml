@@ -1,8 +1,8 @@
-# Early signed APKs only. Stable publication remains in Android delivery step 7.
+# Signed Android APKs, published as a stable release or, when asked, a prerelease.
 # Design: docs/architecture/android-releases.md.
 name: Test then Tag and Release Android
 
-run-name: Android release ${{ inputs.part || 'default part' }}
+run-name: Android release ${{ inputs.part || 'default part' }}${{ inputs.prerelease && ' (prerelease)' || '' }}
 
 on:
   workflow_dispatch:
@@ -22,6 +22,10 @@ on:
         type: string
         required: false
         default: ''
+      prerelease:
+        description: Publish as a prerelease, which installed phones aren't offered. Off publishes a stable release.
+        type: boolean
+        default: false
 
 concurrency:
   group: android-release
@@ -131,6 +135,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PLANNED_TAG: ${{ needs.plan.outputs.tag }}
+      PRERELEASE: ${{ inputs.prerelease }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -178,14 +183,14 @@ jobs:
           -p:AndroidPackageFormats=apk -p:AndroidKeyStore=true
           "-p:AndroidSigningKeyStore=$env:KEYSTORE_FILE" "-p:AndroidSigningKeyAlias=$env:ANDROID_KEY_ALIAS"
           -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
-      - name: Validate the signed APK, attach it to a draft, then publish the prerelease
+      - name: Validate the signed APK, attach it to a draft, then publish the release
         run: |
           $apks = @(Get-ChildItem publish-android -Filter '*-Signed.apk')
           if ($apks.Count -ne 1) { throw "Expected one signed APK, found $($apks.Count)." }
           $file = Join-Path 'publish-android' "$env:APP_NAME-Android-$env:VERSION.apk"
           Move-Item -LiteralPath $apks[0].FullName -Destination $file
           node .agents/android-apk.mjs --tag $env:PLANNED_TAG --apk $file --keystore $env:KEYSTORE_FILE `
-            --sdk $env:ANDROID_HOME --jdk $env:JAVA_HOME
+            --sdk $env:ANDROID_HOME --jdk $env:JAVA_HOME --prerelease $env:PRERELEASE
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Remove the temporary signing key even after failure
         if: always()

@@ -49,10 +49,11 @@ public sealed class AppEntry_opening_from_the_app_shortcut_before_sync_tells
     public async Task logs_one_information_entry_naming_the_app_shortcut_as_the_way_in()
     {
         var world = new ShellWorld(configured: false, holdSyncNotice: true);
+        var logged = world.Log.Events.Count;
 
         await world.Open(AddActionName.Value);
 
-        Assert.Single(world.Log.Events, entry => entry.Level == LogEventLevel.Information);
+        Assert.Single(world.Log.After(logged), entry => entry.Level == LogEventLevel.Information);
         world.Log.Events.SingleAt(LogEventLevel.Information, "shortcut");
     }
 

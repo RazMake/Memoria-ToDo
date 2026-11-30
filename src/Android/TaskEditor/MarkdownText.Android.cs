@@ -16,20 +16,20 @@ public static class MarkdownText
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(markdown);
         ArgumentNullException.ThrowIfNull(openLink);
-        var spans = StyledSpans.Of(markdown, MarkdownField.Title);
-        var text = new SpannableStringBuilder(markdown);
         var dark = (view.Resources!.Configuration!.UiMode & UiMode.NightMask) == UiMode.NightYes;
-        new FieldStyler().Apply(text, spans, TextLooks.Of(dark), new Color(view.CurrentTextColor));
-        foreach (var span in spans.Where(span => span.LinkAddress is not null && (span.Styles & SpanStyle.Marker) == 0))
+        var look = TextLooks.Of(dark);
+        var density = view.Resources!.DisplayMetrics!.Density;
+        var chips = Mentions.Chips(markdown, true)
+            .Select(mention => new MentionChip(mention.Start, mention.Length, mention.StoredText))
+            .ToList();
+        var text = TitleStyling.Of(markdown, chips, look, new Color(view.CurrentTextColor), density,         (styled, spans) =>
         {
-            var address = span.LinkAddress!;
-            text.SetSpan(new TitleLink(() => openLink(address)), span.Start, span.Start + span.Length, SpanTypes.ExclusiveExclusive);
-        }
-
-        foreach (var span in spans.Reverse().Where(span => (span.Styles & SpanStyle.Marker) != 0))
-        {
-            text.Delete(span.Start, span.Start + span.Length);
-        }
+            foreach (var span in spans.Where(span => span.LinkAddress is not null && (span.Styles & SpanStyle.Marker) == 0))
+            {
+                var address = span.LinkAddress!;
+                styled.SetSpan(new TitleLink(() => openLink(address)), span.Start, span.Start + span.Length, SpanTypes.ExclusiveExclusive);
+            }
+        });
 
         view.SetText(text, TextView.BufferType.Spannable);
         view.MovementMethod = LinkMovementMethod.Instance;

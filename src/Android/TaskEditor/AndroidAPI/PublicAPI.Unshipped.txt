@@ -6,3 +6,5 @@ Memoria.ToDo.Android.TaskEditor.TagChipRow
 static Memoria.ToDo.Android.TaskEditor.TagChipRow.Create(Android.Content.Context! context) -> Memoria.ToDo.Android.TaskEditor.ITagChipRow!
 Memoria.ToDo.Android.TaskEditor.MarkdownText
 static Memoria.ToDo.Android.TaskEditor.MarkdownText.ShowTitle(Android.Widget.TextView! view, string! markdown, System.Action<string!>! openLink) -> void
+Memoria.ToDo.Android.TaskEditor.ContactAliasList
+static Memoria.ToDo.Android.TaskEditor.ContactAliasList.Attach(AndroidX.Activity.ComponentActivity! screen, Android.Widget.EditText! field, Memoria.ToDo.Shared.Contacts.IContacts! contacts, Serilog.ILogger! logger) -> void

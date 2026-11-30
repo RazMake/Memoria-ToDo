@@ -20,7 +20,7 @@ internal sealed class EditActivity : EditorActivity
         var snapshot = saved?.GetString(StateKey) is { } json
             ? JsonSerializer.Deserialize(json, EditStateJson.Default.DiscardedEdit)
             : Services.Pending;
-        _editor = new EditEditor(Dependencies.Tasks, Dependencies.TagColors, Dependencies.Time, Dependencies.Logger);
+        _editor = new EditEditor(Dependencies.Tasks, Dependencies.Contacts, Dependencies.TagColors, Dependencies.Time, Dependencies.Logger);
         _editor.Open(snapshot ?? throw new InvalidOperationException("Edit has no task to open."), place);
         return _editor;
     }

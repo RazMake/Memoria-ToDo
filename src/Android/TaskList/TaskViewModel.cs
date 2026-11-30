@@ -1,21 +1,26 @@
 using Memoria.ToDo.Android.TaskEditor;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
+using Serilog.Events;
 
 namespace Memoria.ToDo.Android.TaskList;
 
 internal sealed class TaskViewModel : IDisposable
 {
     private readonly ITasks _tasks;
+    private readonly IContacts _contacts;
     private readonly ITagOrder _tagOrder;
     private readonly Func<IDescriptionWebView> _webViews;
     private readonly IDefaultBrowser _browser;
     private readonly IEditScreen _edit;
     private readonly ILogger _logger;
     private readonly PendingUndo _pending;
-    private Action<Action> _post = action => action();
+    private volatile Action<Action> _post = action => action();
+    private volatile TaskViewBanner? _banner;
+    private string? _revealOnStart;
     private string? _pendingDelete;
     private string? _expandedId;
     private string? _shownDescription;
@@ -26,10 +31,11 @@ internal sealed class TaskViewModel : IDisposable
     private bool _descriptionFailed;
     private bool _showResolved;
 
-    public TaskViewModel(ITasks tasks, ITagOrder tagOrder, Func<IDescriptionWebView> webViews,
+    public TaskViewModel(ITasks tasks, IContacts contacts, ITagOrder tagOrder, Func<IDescriptionWebView> webViews,
         IDefaultBrowser browser, IEditScreen edit, TimeProvider time, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(tagOrder);
         ArgumentNullException.ThrowIfNull(webViews);
         ArgumentNullException.ThrowIfNull(browser);
@@ -37,6 +43,7 @@ internal sealed class TaskViewModel : IDisposable
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
         _tasks = tasks;
+        _contacts = contacts;
         _tagOrder = tagOrder;
         _webViews = webViews;
         _browser = browser;
@@ -57,6 +64,7 @@ internal sealed class TaskViewModel : IDisposable
     public string? PlainDescription => _descriptionFailed ? ExpandedTask?.Description : null;
     public IDescriptionWebView? DescriptionView => _webView;
     public bool ResolveSwipesLeft { get; set; }
+    public TaskViewBanner? Banner => _banner;
     public bool UndoPending => _pending.IsPending;
     public string UndoLabel => _pending.Label;
     public event EventHandler? Changed;
@@ -71,12 +79,19 @@ internal sealed class TaskViewModel : IDisposable
         if (!_active)
         {
             _active = true;
-            _tasks.Changed += TasksChanged;
-            _tagOrder.Changed += TasksChanged;
+            _tasks.Changed += DataChanged;
+            _tagOrder.Changed += DataChanged;
+            _contacts.Changed += DataChanged;
             _descriptionFailed = false;
         }
 
         _logger.Debug("Task View started with search {Search} and tag {Tag}", SearchText, TagFilter);
+        if (_revealOnStart is { } id)
+        {
+            _revealOnStart = null;
+            RevealNow(id);
+        }
+
         Refresh();
     }
 
@@ -85,8 +100,9 @@ internal sealed class TaskViewModel : IDisposable
         if (_active)
         {
             _active = false;
-            _tasks.Changed -= TasksChanged;
-            _tagOrder.Changed -= TasksChanged;
+            _tasks.Changed -= DataChanged;
+            _tagOrder.Changed -= DataChanged;
+            _contacts.Changed -= DataChanged;
         }
 
         _pending.Commit();
@@ -100,7 +116,57 @@ internal sealed class TaskViewModel : IDisposable
         ArgumentNullException.ThrowIfNull(text);
         SearchText = text;
         _logger.Debug("Task View searched for {Search}", text);
+        if (_logger.IsEnabled(LogEventLevel.Debug))
+        {
+            var search = ContactSearch.Of(_contacts, text);
+            var contactWords = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length
+                - (search.Words.Length == 0 ? 0 : search.Words.Split(' ').Length);
+            _logger.Debug("Task View's search names {Count} contacts", contactWords);
+        }
+
         Refresh();
+    }
+
+    /// <summary>The title's Markdown with each mention's current text, for the views to draw.</summary>
+    public string TitleOf(TaskItem task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        return LiveMentions.Of(_contacts, task.Title, title: true);
+    }
+
+    /// <summary>Keeps the banner, which outlives Start and Stop, and tells the views. Callable from any thread.</summary>
+    public void ShowBanner(TaskViewBanner? banner)
+    {
+        _banner = banner;
+        _logger.Information("Task View was given {Banner}", banner is null ? "no banner" : "a banner");
+        _post(() => Changed?.Invoke(this, EventArgs.Empty));
+    }
+
+    /// <summary>Handles a tap on the banner's action. The banner stays.</summary>
+    public void BannerActionTapped()
+    {
+        if (_banner?.Act is { } act)
+        {
+            _logger.Information("Task View runs its banner's action");
+            act();
+        }
+    }
+
+    /// <summary>
+    /// Expands the task and scrolls to it, as a link to it does. While stopped, it waits for the next <see cref="Start"/>.
+    /// </summary>
+    public void Reveal(string taskId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(taskId);
+        _logger.Information("Task View was asked to show task {TaskId}", taskId);
+        if (_active)
+        {
+            _post(() => RevealNow(taskId));
+        }
+        else
+        {
+            _revealOnStart = taskId;
+        }
     }
 
     public void ToggleTag(string tag)
@@ -143,32 +209,11 @@ internal sealed class TaskViewModel : IDisposable
         ArgumentNullException.ThrowIfNull(address);
         if (_tasks.TaskIdIn(address) is { } id)
         {
-            var target = _tasks.All.FirstOrDefault(task => task.Id == id);
-            if (target is null)
+            if (RevealNow(id))
             {
-                MissingTask(id);
-                return;
+                _logger.Information("Task View followed a link to task {TaskId}", id);
             }
 
-            if (_pendingDelete == id)
-            {
-                _pending.Undo();
-            }
-
-            if (!MatchingTasks().Any(task => task.Id == id))
-            {
-                SearchText = "";
-                TagFilter = null;
-                _logger.Debug("Task View cleared filters to reveal linked task {TaskId}", id);
-            }
-
-            _showResolved |= target.Resolved is not null;
-            _logger.Debug("Task View reveals linked task {TaskId}; resolved section visible: {ShowResolved}", id, _showResolved);
-            _expandedId = id;
-            _shownDescription = null;
-            Refresh();
-            ScrollRequested?.Invoke(this, id);
-            _logger.Information("Task View followed a link to task {TaskId}", id);
             return;
         }
 
@@ -309,13 +354,45 @@ internal sealed class TaskViewModel : IDisposable
         _logger.Information("Task View offered Undo for discarded edit {TaskId}", edit.Started.Id);
     });
 
-    private void TasksChanged(object? sender, EventArgs args) => _post(() =>
+    private void DataChanged(object? sender, EventArgs args) => _post(() =>
     {
         if (_active)
         {
             Refresh();
         }
     });
+
+    // Expands the task and scrolls to it, clearing the filters that hide it and showing the resolved tasks when it's resolved.
+    // Returns false, with the missing-task message, when the task doesn't exist.
+    private bool RevealNow(string id)
+    {
+        var target = _tasks.All.FirstOrDefault(task => task.Id == id);
+        if (target is null)
+        {
+            MissingTask(id);
+            return false;
+        }
+
+        if (_pendingDelete == id)
+        {
+            _pending.Undo();
+        }
+
+        if (!MatchingTasks().Any(task => task.Id == id))
+        {
+            SearchText = "";
+            TagFilter = null;
+            _logger.Debug("Task View cleared filters to reveal task {TaskId}", id);
+        }
+
+        _showResolved |= target.Resolved is not null;
+        _logger.Debug("Task View reveals task {TaskId}; resolved section visible: {ShowResolved}", id, _showResolved);
+        _expandedId = id;
+        _shownDescription = null;
+        Refresh();
+        ScrollRequested?.Invoke(this, id);
+        return true;
+    }
 
     private bool Run(Action operation)
     {
@@ -332,8 +409,12 @@ internal sealed class TaskViewModel : IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private IEnumerable<TaskItem> MatchingTasks() =>
-        TagFilter is null ? _tasks.Search(SearchText) : _tasks.Search(SearchText, [TagFilter]);
+    private IReadOnlyList<TaskItem> MatchingTasks()
+    {
+        var search = ContactSearch.Of(_contacts, SearchText);
+        var found = TagFilter is null ? _tasks.Search(search.Words) : _tasks.Search(search.Words, [TagFilter]);
+        return search.NamesContacts ? [.. found.Where(task => search.MentionsAll(task.Title, task.Description))] : found;
+    }
 
     private void Refresh()
     {
@@ -349,9 +430,13 @@ internal sealed class TaskViewModel : IDisposable
         {
             _expandedId = null;
         }
-        else if (_active && !_descriptionFailed && (_webView is null || _shownDescription != ExpandedTask.Description))
+        else if (_active && !_descriptionFailed)
         {
-            ShowDescription(ExpandedTask.Description);
+            var live = LiveMentions.Of(_contacts, ExpandedTask.Description, title: false);
+            if (_webView is null || _shownDescription != live)
+            {
+                ShowDescription(live);
+            }
         }
 
         Changed?.Invoke(this, EventArgs.Empty);

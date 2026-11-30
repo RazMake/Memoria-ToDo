@@ -9,5 +9,38 @@ Memoria.ToDo.Android.TaskList.IDescriptionWebView.Failed -> System.EventHandler<
 Memoria.ToDo.Android.TaskList.IDefaultBrowser
 Memoria.ToDo.Android.TaskList.IDefaultBrowser.Open(string! address) -> void
 Memoria.ToDo.Android.TaskList.ITaskViewScreen.Show() -> void
+Memoria.ToDo.Android.TaskList.ITaskViewScreen.Show(string! taskId) -> void
+Memoria.ToDo.Android.TaskList.ITaskViewScreen.ShowBanner(Memoria.ToDo.Android.TaskList.TaskViewBanner? banner) -> void
+Memoria.ToDo.Android.TaskList.TaskViewBanner
+Memoria.ToDo.Android.TaskList.TaskViewBanner.TaskViewBanner(string! text, string? actionLabel, System.Action? act) -> void
+Memoria.ToDo.Android.TaskList.TaskViewBanner.Text.get -> string!
+Memoria.ToDo.Android.TaskList.TaskViewBanner.ActionLabel.get -> string?
+Memoria.ToDo.Android.TaskList.TaskViewBanner.Act.get -> System.Action?
+override Memoria.ToDo.Android.TaskList.TaskViewBanner.ToString() -> string!
+override Memoria.ToDo.Android.TaskList.TaskViewBanner.GetHashCode() -> int
+override Memoria.ToDo.Android.TaskList.TaskViewBanner.Equals(object? obj) -> bool
+Memoria.ToDo.Android.TaskList.TaskViewBanner.Equals(Memoria.ToDo.Android.TaskList.TaskViewBanner? other) -> bool
+static Memoria.ToDo.Android.TaskList.TaskViewBanner.operator ==(Memoria.ToDo.Android.TaskList.TaskViewBanner? left, Memoria.ToDo.Android.TaskList.TaskViewBanner? right) -> bool
+static Memoria.ToDo.Android.TaskList.TaskViewBanner.operator !=(Memoria.ToDo.Android.TaskList.TaskViewBanner? left, Memoria.ToDo.Android.TaskList.TaskViewBanner? right) -> bool
+Memoria.ToDo.Android.TaskList.TaskViewBanner.<Clone>$() -> Memoria.ToDo.Android.TaskList.TaskViewBanner!
+Memoria.ToDo.Android.TaskList.TopTask
+Memoria.ToDo.Android.TaskList.TopTask.TopTask(string! Id, string! Title) -> void
+Memoria.ToDo.Android.TaskList.TopTask.Id.get -> string!
+Memoria.ToDo.Android.TaskList.TopTask.Id.init -> void
+Memoria.ToDo.Android.TaskList.TopTask.Title.get -> string!
+Memoria.ToDo.Android.TaskList.TopTask.Title.init -> void
+override Memoria.ToDo.Android.TaskList.TopTask.ToString() -> string!
+override Memoria.ToDo.Android.TaskList.TopTask.GetHashCode() -> int
+override Memoria.ToDo.Android.TaskList.TopTask.Equals(object? obj) -> bool
+Memoria.ToDo.Android.TaskList.TopTask.Equals(Memoria.ToDo.Android.TaskList.TopTask? other) -> bool
+static Memoria.ToDo.Android.TaskList.TopTask.operator ==(Memoria.ToDo.Android.TaskList.TopTask? left, Memoria.ToDo.Android.TaskList.TopTask? right) -> bool
+static Memoria.ToDo.Android.TaskList.TopTask.operator !=(Memoria.ToDo.Android.TaskList.TopTask? left, Memoria.ToDo.Android.TaskList.TopTask? right) -> bool
+Memoria.ToDo.Android.TaskList.TopTask.<Clone>$() -> Memoria.ToDo.Android.TaskList.TopTask!
+Memoria.ToDo.Android.TaskList.TopTask.Deconstruct(out string! Id, out string! Title) -> void
+Memoria.ToDo.Android.TaskList.ITopTasks
+Memoria.ToDo.Android.TaskList.ITopTasks.First(int count) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Android.TaskList.TopTask!>!
+Memoria.ToDo.Android.TaskList.ITopTasks.Changed -> System.EventHandler?
+Memoria.ToDo.Android.TaskList.TopTasks
+static Memoria.ToDo.Android.TaskList.TopTasks.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Contacts.IContacts! contacts, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITopTasks!
 Memoria.ToDo.Android.TaskList.TaskViewScreen
-static Memoria.ToDo.Android.TaskList.TaskViewScreen.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Tasks.ITagOrder! tagOrder, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, System.Func<Memoria.ToDo.Android.TaskList.IDescriptionWebView!>! webViews, Memoria.ToDo.Android.TaskList.IDefaultBrowser! browser, Memoria.ToDo.Android.TaskEditor.IAddScreen! add, Memoria.ToDo.Android.TaskEditor.IEditScreen! edit, Memoria.ToDo.Shared.Sync.ISyncService! sync, System.Action! openSettings, System.TimeProvider! time, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITaskViewScreen!
+static Memoria.ToDo.Android.TaskList.TaskViewScreen.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Contacts.IContacts! contacts, Memoria.ToDo.Shared.Tasks.ITagOrder! tagOrder, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, System.Func<Memoria.ToDo.Android.TaskList.IDescriptionWebView!>! webViews, Memoria.ToDo.Android.TaskList.IDefaultBrowser! browser, Memoria.ToDo.Android.TaskEditor.IAddScreen! add, Memoria.ToDo.Android.TaskEditor.IEditScreen! edit, Memoria.ToDo.Shared.Sync.ISyncService! sync, System.Action! openSettings, System.TimeProvider! time, Memoria.ToDo.Android.Platform.IScreenOpener! screens, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITaskViewScreen!

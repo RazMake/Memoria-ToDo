@@ -19,8 +19,7 @@ internal sealed class ConfiguredHome : IAppHome, IScreenWatcher
     private readonly ITaskViewScreen _taskView;
     private readonly IConfigureScreen _configure;
     private readonly Serilog.ILogger _logger;
-    private readonly TimeProvider _time;
-    private readonly TaskCompletionSource _told = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly FirstSetupNotice _notice;
     private readonly object _gate = new();
 
     // The handoff to Task View when setup finishes: _pending from when Shell opens Configure until its screen resumes,
@@ -31,33 +30,29 @@ internal sealed class ConfiguredHome : IAppHome, IScreenWatcher
     private bool _waiting;
     private string? _front;
 
-    /// <summary>Starts listening to <paramref name="setup"/> at once, so the first notice is never missed.</summary>
+    /// <summary>
+    /// Starts listening to <paramref name="setup"/> at once, so no change is missed. <paramref name="notice"/> must already
+    /// be listening, so its first notice isn't missed either.
+    /// </summary>
     public ConfiguredHome(
-        ISyncSetup setup, ITaskViewScreen taskView, IConfigureScreen configure, Serilog.ILogger logger, TimeProvider time)
+        ISyncSetup setup, ITaskViewScreen taskView, IConfigureScreen configure, Serilog.ILogger logger, FirstSetupNotice notice)
     {
         _setup = setup;
         _taskView = taskView;
         _configure = configure;
         _logger = logger;
-        _time = time;
+        _notice = notice;
         _setup.Changed += OnSetupChanged;
     }
 
     public async Task OpenAsync()
     {
-        if (!_told.Task.IsCompleted)
+        if (!await _notice.WaitAsync(NoticeWait))
         {
-            try
-            {
-                await _told.Task.WaitAsync(NoticeWait, _time);
-            }
-            catch (TimeoutException)
-            {
-                _logger.Warning("Sync didn't say whether the phone is configured within {Seconds} seconds", NoticeWait.TotalSeconds);
-                _logger.Debug("Opening the app leads to Configure, since no setup notice came in time");
-                OpenConfigure();
-                return;
-            }
+            _logger.Warning("Sync didn't say whether the phone is configured within {Seconds} seconds", NoticeWait.TotalSeconds);
+            _logger.Debug("Opening the app leads to Configure, since no setup notice came in time");
+            OpenConfigure();
+            return;
         }
 
         if (_setup.State.IsConfigured)
@@ -143,7 +138,6 @@ internal sealed class ConfiguredHome : IAppHome, IScreenWatcher
 
     private void OnSetupChanged(object? sender, EventArgs args)
     {
-        _told.TrySetResult();
         if (!_setup.State.IsConfigured)
         {
             return;

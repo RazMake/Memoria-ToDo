@@ -23,8 +23,6 @@ namespace Memoria.ToDo.Desktop.App;
 /// <summary>The composition root: the only place that chooses the implementations the modules use.</summary>
 internal static class Program
 {
-    private const string RepositoryUrl = "https://github.com/RazMake/Memoria-ToDo";
-
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     [STAThread]
@@ -76,7 +74,7 @@ internal static class Program
                 repository.Folder, tasks.EditImagesFolder, BrowserDataFolder(), files, tasks.Synchronization.Files, appLog);
             var pointer = new MousePointer();
             var updates = AppUpdates.Create(
-                new VelopackUpdates(RepositoryUrl), files, deviceFolder, TimeProvider.System, theme, createWebView, browser, closeWindowKeys,
+                new VelopackUpdates(ReleaseRule.RepositoryUrl), files, deviceFolder, TimeProvider.System, theme, createWebView, browser, closeWindowKeys,
                 pointer, log.ForModule("Updates"));
             var saveKeys = new SaveKeys();
             var sync = SyncService.Create(

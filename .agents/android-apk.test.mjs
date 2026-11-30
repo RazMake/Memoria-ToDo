@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { publishApk, validateApk, validateUploadedApk } from './android-apk.mjs';
 
 describe('publishing an Android APK (unit)', () => {
   const certificate = 'a'.repeat(64);
-  const expected = { applicationId: 'example.tasks', version: '1.2.3', versionCode: '1002003', abi: 'arm64-v8a', certificate };
+  const expected = { applicationId: 'example.tasks', version: '1.2.3', versionCode: '1002003',   abi: 'arm64-v8a', certificate, prerelease: true };
   const good = {
     size: 12,
     sha256: 'c'.repeat(64),
@@ -31,10 +33,27 @@ describe('publishing an Android APK (unit)', () => {
   });
 
   describe('the uploaded APK (unit)', () => {
-    const expected = { tag: 'android-v1.2.3', name: 'app.apk', size: 12, sha256: 'c'.repeat(64) };
+    const expected = { tag: 'android-v1.2.3', name: 'app.apk',     size: 12, sha256: 'c'.repeat(64), prerelease: true };
     const asset = { name: expected.name, size: expected.size, digest: `sha256:${expected.sha256}`, state: 'uploaded' };
     const release = { tag_name: expected.tag, draft: true, prerelease: true, assets: [asset] };
     test('accepts the exact completed APK attached to its prerelease draft', () => validateUploadedApk(release, expected));
+        test('accepts the exact completed APK attached to a stable draft when the run publishes a stable release', () => {
+          validateUploadedApk({ ...release, prerelease: false }, { ...expected, prerelease: false });
+        });
+        for (const [reason, draftIsPrerelease, runIsPrerelease] of [
+          ['a stable draft when the run publishes a prerelease', false, true],
+          ['a prerelease draft when the run publishes a stable release', true, false],
+        ]) {
+          test(`rejects ${reason}`, () => assert.throws(
+            () => validateUploadedApk({ ...release, prerelease: draftIsPrerelease }, { ...expected, prerelease: runIsPrerelease })));
+        }
+        for (const [reason, choice] of [
+          ['a missing', undefined], ['a text', 'true'], ['a number', 1], ['a null', null],
+        ]) {
+          const draft = choice === undefined ? release : { ...release, prerelease: choice };
+          test(`rejects ${reason} prerelease choice instead of comparing it`, () => assert.throws(
+            () => validateUploadedApk(draft, { ...expected, prerelease: choice })));
+        }
     for (const [reason, changes] of [
       ['an unfinished transfer', { assets: [{ ...asset, state: 'new' }] }],
       ['different bytes', { assets: [{ ...asset, digest: `sha256:${'d'.repeat(64)}` }] }],
@@ -85,4 +104,22 @@ describe('publishing an Android APK (unit)', () => {
   test('accepts the APK v3 certificate reported by the pinned build tools', () => {
     validateApk({ ...good, signature: `Number of signers: 1\nV3.0 Signer: certificate SHA-256 digest: ${certificate}\n` }, expected);
   });
+});
+
+describe('running the Android APK publication script (integration)', () => {
+  const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
+  const otherArguments = ['--tag', 'android-v1.2.3', '--apk', 'missing/app.apk', '--keystore', 'missing/release.keystore',
+    '--sdk', 'missing/sdk', '--jdk', 'missing/jdk'];
+  for (const [reason, extra] of [
+    ['no prerelease choice', []],
+    ['a prerelease choice that is not true or false', ['--prerelease', 'yes']],
+    ['a prerelease option without a value', ['--prerelease']],
+  ]) {
+    test(`fails with the usage before reading anything when given ${reason}`, () => {
+      const run = spawnSync(process.execPath, ['.agents/android-apk.mjs', ...otherArguments, ...extra],
+        { cwd: repositoryRoot, encoding: 'utf8', timeout: 30000 });
+      assert.equal(run.status, 1);
+      assert.match(run.stderr, /--prerelease/);
+    });
+  }
 });

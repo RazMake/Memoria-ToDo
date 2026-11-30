@@ -317,26 +317,6 @@ public class MentionPickingTests
     }
 
     [Fact]
-    public void Each_row_has_the_contacts_full_name_and_its_alias()
-    {
-        UseNineContacts(WithTitle, FirstName);
-
-        _field.Type("@a");
-
-        Assert.Equal(new MentionRow("Ana Pop", "anap"), _picking.Rows[0]);
-    }
-
-    [Fact]
-    public void A_row_of_a_contact_with_no_alias_has_its_ID_in_the_aliass_place()
-    {
-        UseNineContacts(FullName);
-
-        _field.Type("@bob");
-
-        Assert.Equal([new MentionRow("Bob Stan", "bob")], _picking.Rows);
-    }
-
-    [Fact]
     public void The_lists_items_are_each_rows_plain_text_as_Full_Name_then_the_alias_in_parentheses()
     {
         UseNineContacts(FullName);

@@ -11,7 +11,7 @@ public sealed class EditEditorTests
 {
     private static EditEditor Open(AddServices services, TaskItem task)
     {
-        var editor = new EditEditor(services.Tasks, services.TagColors, services.Time, services.Log.CreateLogger());
+        var editor = services.NewEditEditor();
         editor.Open(new(task, new(task.Id, task.Title, task.Description, task.Tags)));
         return editor;
     }
@@ -105,7 +105,7 @@ public sealed class EditEditorTests
         var services = new AddServices();
         services.UseRepository();
         var task = services.Tasks.Add(services.Tasks.StartDraft() with { Title = "Original" });
-        var editor = new EditEditor(services.Tasks, services.TagColors, services.Time, services.Log.CreateLogger());
+        var editor = services.NewEditEditor();
         editor.Open(new(task, new(task.Id, "Unsaved", "Description", ["home", "work"])),
             new(EditorField.Description, 999, 100, 3, 2));
         Assert.Equal(new TextAndSelection("Unsaved", 7, 0), editor.Title);

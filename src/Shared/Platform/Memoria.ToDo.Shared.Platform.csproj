@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The shared release metadata that ReleaseRule reads. -->
+    <EmbeddedResource Include="..\..\..\.agents\release-platforms.json" LogicalName="release-platforms.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Serilog" />
   </ItemGroup>
 

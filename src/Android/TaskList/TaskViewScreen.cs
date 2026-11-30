@@ -1,5 +1,6 @@
 using Memoria.ToDo.Android.Platform;
 using Memoria.ToDo.Android.TaskEditor;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Sync;
 using Memoria.ToDo.Shared.Tasks;
 
@@ -10,16 +11,18 @@ public static class TaskViewScreen
 {
     /// <summary>
     /// Prepares Task View with local tasks, ordering, rendering and editor ports.
-    /// Its <see cref="ITaskViewScreen.Show"/> asks <paramref name="screens"/> to open Task View's
+    /// Its <see cref="ITaskViewScreen.Show()"/> asks <paramref name="screens"/> to open Task View's
     /// activity, its floating button calls <paramref name="add"/>'s Show, and its Settings item and status line call
     /// <paramref name="openSettings"/>. Pulling the list down runs a sync through <paramref name="sync"/>, and
-    /// the status line shows its status. Throws <see cref="ArgumentNullException"/> when an argument is null.
+    /// the status line shows its status. Mentions show their contact's current text from <paramref name="contacts"/>, the search box
+    /// offers contacts by alias, and search words that name a contact match the tasks that mention it. Throws <see cref="ArgumentNullException"/> when an argument is null.
     /// </summary>
-    public static ITaskViewScreen Create(ITasks tasks, ITagOrder tagOrder, ITagColors tagColors,
+    public static ITaskViewScreen Create(ITasks tasks, IContacts contacts, ITagOrder tagOrder, ITagColors tagColors,
         Func<IDescriptionWebView> webViews, IDefaultBrowser browser, IAddScreen add, IEditScreen edit,
         ISyncService sync, Action openSettings, TimeProvider time, IScreenOpener screens, Serilog.ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(tagOrder);
         ArgumentNullException.ThrowIfNull(tagColors);
         ArgumentNullException.ThrowIfNull(webViews);
@@ -31,8 +34,9 @@ public static class TaskViewScreen
         ArgumentNullException.ThrowIfNull(openSettings);
         ArgumentNullException.ThrowIfNull(screens);
         ArgumentNullException.ThrowIfNull(logger);
-        var model = new TaskViewModel(tasks, tagOrder, webViews, browser, edit, time, logger);
-        TaskViewServices.Current.Set(new TaskViewActions(add, openSettings, model, tagColors, new TaskViewSync(sync, openSettings, logger)));
+        var model = new TaskViewModel(tasks, contacts, tagOrder, webViews, browser, edit, time, logger);
+        TaskViewServices.Current.Set(new TaskViewActions(
+            add, openSettings, model, tagColors, new TaskViewSync(sync, openSettings, logger), contacts, logger));
         return new OpeningTaskViewScreen(screens, model);
     }
 }

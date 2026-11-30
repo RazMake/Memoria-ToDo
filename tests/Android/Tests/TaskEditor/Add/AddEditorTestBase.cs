@@ -27,8 +27,7 @@ public abstract class AddEditorTestBase
     }
 
     /// <summary>A new editor over the same Tasks, as the next Add screen is.</summary>
-    private protected AddEditor NewEditor() =>
-        new(Services.Tasks, Services.TagColors, Services.Time, Services.Log.CreateLogger());
+    private protected AddEditor NewEditor() => Services.NewAddEditor();
 
     /// <summary>The user typed this title, leaving the cursor at its end.</summary>
     private protected void TypeTitle(string title) => Editor.Edit(EditorField.Title, AtEnd(title));

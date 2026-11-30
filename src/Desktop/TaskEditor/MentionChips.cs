@@ -1,19 +1,14 @@
-using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Editing;
 using Memoria.ToDo.Shared.Rendering;
 
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
 /// <summary>
-/// The rules of a mention chip: what it shows, and how Backspace and Delete remove it whole. The editor's chip element makes the cursor,
+/// The rules of a mention chip: how Backspace and Delete remove it whole. The editor's chip element makes the cursor,
 /// a click, and a selection treat it as one character. Offsets are Editing's text, with "\n" for every line break.
 /// </summary>
 internal static class MentionChips
 {
-    /// <summary>The chip's text: the contact's live text, or the stored text when Contacts has none.</summary>
-    public static string TextOf(IContacts contacts, Mention mention) =>
-        contacts.TextOf(mention.Address, mention.Template) ?? mention.StoredText;
-
     /// <summary>The mention whose chip covers the text offset, or null when none does. A chip covers its text from Start up to, not including, its end.</summary>
     public static Mention? At(IReadOnlyList<Mention> mentions, int offset) =>
         mentions.FirstOrDefault(mention => mention.Start <= offset && offset < mention.Start + mention.Length);

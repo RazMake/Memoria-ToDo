@@ -143,3 +143,38 @@ static Memoria.ToDo.Shared.Contacts.ContactFields.All.get -> System.Collections.
 Memoria.ToDo.Shared.Contacts.ContactTime
 static Memoria.ToDo.Shared.Contacts.ContactTime.TextOf(System.TimeOnly time) -> string!
 static Memoria.ToDo.Shared.Contacts.ContactTime.TryRead(string? text, out System.TimeOnly time) -> bool
+Memoria.ToDo.Shared.Contacts.MentionRow
+Memoria.ToDo.Shared.Contacts.MentionRow.<Clone>$() -> Memoria.ToDo.Shared.Contacts.MentionRow!
+Memoria.ToDo.Shared.Contacts.MentionRow.Alias.get -> string!
+Memoria.ToDo.Shared.Contacts.MentionRow.Alias.init -> void
+Memoria.ToDo.Shared.Contacts.MentionRow.Deconstruct(out string! FullName, out string! Alias) -> void
+Memoria.ToDo.Shared.Contacts.MentionRow.Equals(Memoria.ToDo.Shared.Contacts.MentionRow? other) -> bool
+Memoria.ToDo.Shared.Contacts.MentionRow.FullName.get -> string!
+Memoria.ToDo.Shared.Contacts.MentionRow.FullName.init -> void
+Memoria.ToDo.Shared.Contacts.MentionRow.MentionRow(string! FullName, string! Alias) -> void
+Memoria.ToDo.Shared.Contacts.MentionRow.Text.get -> string!
+override Memoria.ToDo.Shared.Contacts.MentionRow.Equals(object? obj) -> bool
+override Memoria.ToDo.Shared.Contacts.MentionRow.GetHashCode() -> int
+override Memoria.ToDo.Shared.Contacts.MentionRow.ToString() -> string!
+static Memoria.ToDo.Shared.Contacts.MentionRow.Of(Memoria.ToDo.Shared.Contacts.Contact! contact) -> Memoria.ToDo.Shared.Contacts.MentionRow!
+static Memoria.ToDo.Shared.Contacts.MentionRow.operator !=(Memoria.ToDo.Shared.Contacts.MentionRow? left, Memoria.ToDo.Shared.Contacts.MentionRow? right) -> bool
+static Memoria.ToDo.Shared.Contacts.MentionRow.operator ==(Memoria.ToDo.Shared.Contacts.MentionRow? left, Memoria.ToDo.Shared.Contacts.MentionRow? right) -> bool
+Memoria.ToDo.Shared.Contacts.LiveMentions
+static Memoria.ToDo.Shared.Contacts.LiveMentions.Of(Memoria.ToDo.Shared.Contacts.IContacts! contacts, string! markdown, bool title) -> string!
+static Memoria.ToDo.Shared.Contacts.LiveMentions.TextOf(Memoria.ToDo.Shared.Contacts.IContacts! contacts, Memoria.ToDo.Shared.Rendering.Mention! mention) -> string!
+Memoria.ToDo.Shared.Contacts.MentionChoices
+const Memoria.ToDo.Shared.Contacts.MentionChoices.MostShown = 7 -> int
+Memoria.ToDo.Shared.Contacts.MentionChoices.CanChangeTemplate.get -> bool
+Memoria.ToDo.Shared.Contacts.MentionChoices.Find(string! query) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.Contact!>!
+Memoria.ToDo.Shared.Contacts.MentionChoices.HeaderOf(Memoria.ToDo.Shared.Contacts.Contact! contact) -> string!
+Memoria.ToDo.Shared.Contacts.MentionChoices.MentionChoices(Memoria.ToDo.Shared.Contacts.IContacts! contacts, Serilog.ILogger! logger) -> void
+Memoria.ToDo.Shared.Contacts.MentionChoices.MentionOf(Memoria.ToDo.Shared.Contacts.Contact! contact) -> string!
+Memoria.ToDo.Shared.Contacts.MentionChoices.MoveUsedTemplateFirst() -> string?
+Memoria.ToDo.Shared.Contacts.MentionChoices.NextTemplate() -> void
+Memoria.ToDo.Shared.Contacts.MentionChoices.Open() -> void
+Memoria.ToDo.Shared.Contacts.ContactSearch
+Memoria.ToDo.Shared.Contacts.ContactSearch.MentionsAll(string! title, string! description) -> bool
+Memoria.ToDo.Shared.Contacts.ContactSearch.NamesContacts.get -> bool
+Memoria.ToDo.Shared.Contacts.ContactSearch.Words.get -> string!
+static Memoria.ToDo.Shared.Contacts.ContactSearch.Of(Memoria.ToDo.Shared.Contacts.IContacts! contacts, string! search) -> Memoria.ToDo.Shared.Contacts.ContactSearch!
+static Memoria.ToDo.Shared.Contacts.ContactSearch.WordFor(Memoria.ToDo.Shared.Contacts.Contact! contact) -> string!

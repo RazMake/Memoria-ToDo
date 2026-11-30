@@ -10,7 +10,7 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 - A photo taken sideways or mirrored now shows the right way round in a task when Add or the editor has to shrink it or convert it. Before, it could show turned on its side.
 
-- Desktop update checks now find desktop releases even when newer Android prereleases fill the release list. Older desktop copies may need a manual installer upgrade.
+- Desktop update checks now find desktop releases even when newer Android releases fill the release list. Version 1.4.0 and earlier can miss an update once ten Android releases come after the newest desktop one; [update the desktop app by hand](docs/user/update-the-desktop-app-by-hand.md) once to fix it.
 
 - On the desktop, when you edit the pronouns, career paths or mention templates files by hand in your synced folder, the app now syncs them about 30 seconds after your last edit. Before, they waited for the next sync.
 

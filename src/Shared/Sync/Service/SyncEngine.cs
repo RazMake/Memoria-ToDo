@@ -27,6 +27,7 @@ internal sealed class SyncEngine : ISyncService
     private PassRequest? runningRequest;
     private PassRequest? queuedRequest;
     private Task? initialization;
+    private Task? starting;
 
     public SyncEngine(
         ISyncedRepository repository,
@@ -85,18 +86,31 @@ internal sealed class SyncEngine : ISyncService
         remove => status.Changed -= value;
     }
 
+    public void LoadSetup()
+    {
+        ObjectDisposedException.ThrowIf(operations.IsStopped, this);
+        lock (gate)
+        {
+            initialization ??= Task.Run(InitializeAsync);
+        }
+    }
+
     public void Start()
     {
         ObjectDisposedException.ThrowIf(operations.IsStopped, this);
         lock (gate)
         {
-            initialization ??= Task.Run(StartAsync);
+            if (starting is not null)
+                return;
+            initialization ??= Task.Run(InitializeAsync);
+            starting = StartAfterAsync(initialization);
         }
     }
 
-    private async Task StartAsync()
+    // The load never throws, so the triggers start and the initial sync is requested even when the load failed.
+    private async Task StartAfterAsync(Task load)
     {
-        await InitializeAsync().ConfigureAwait(false);
+        await load.ConfigureAwait(false);
         scheduler.Start();
     }
 
@@ -142,14 +156,14 @@ internal sealed class SyncEngine : ISyncService
         repository.LocalSaved -= OnLocalSaved;
         scheduler.Dispose();
         await operations.StopAsync(cancellationToken).ConfigureAwait(false);
-        Task? starting;
+        Task? joining;
         lock (gate)
         {
-            starting = initialization;
+            joining = starting ?? initialization;
         }
 
-        if (starting is not null)
-            await starting.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (joining is not null)
+            await joining.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public ValueTask DisposeAsync() => new(StopAsync(CancellationToken.None));

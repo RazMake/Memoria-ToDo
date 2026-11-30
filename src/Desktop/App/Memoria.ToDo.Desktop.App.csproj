@@ -12,7 +12,6 @@
   <ItemGroup>
     <!-- The same icon file the app's file uses, for the tray adapter to load. -->
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
-    <EmbeddedResource Include="..\..\..\.agents\release-platforms.json" LogicalName="release-platforms.json" />
     <!-- The repository examples, each named by its repository path under a prefix that ExampleBundle reads. -->
     <EmbeddedResource Include="RepositoryExamples\**\*" LogicalName="RepositoryExamples/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

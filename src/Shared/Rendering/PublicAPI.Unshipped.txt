@@ -138,5 +138,9 @@ override Memoria.ToDo.Shared.Rendering.Mention.GetHashCode() -> int
 override Memoria.ToDo.Shared.Rendering.Mention.ToString() -> string!
 static Memoria.ToDo.Shared.Rendering.Mention.operator !=(Memoria.ToDo.Shared.Rendering.Mention? left, Memoria.ToDo.Shared.Rendering.Mention? right) -> bool
 static Memoria.ToDo.Shared.Rendering.Mention.operator ==(Memoria.ToDo.Shared.Rendering.Mention? left, Memoria.ToDo.Shared.Rendering.Mention? right) -> bool
+static Memoria.ToDo.Shared.Rendering.Mentions.Chips(string! markdown, bool title) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.Mention!>!
 static Memoria.ToDo.Shared.Rendering.Mentions.In(string! markdown, bool title) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.Mention!>!
+static Memoria.ToDo.Shared.Rendering.Mentions.Outside(System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.Mention!>! mentions, int offset) -> int
+static Memoria.ToDo.Shared.Rendering.Mentions.Widened(System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.Mention!>! mentions, int start, int end) -> (int Start, int End)
+static Memoria.ToDo.Shared.Rendering.StyledSpans.PlainText(string! markdown, Memoria.ToDo.Shared.Rendering.MarkdownField field) -> string!
 static Memoria.ToDo.Shared.Rendering.Mentions.WithTexts(string! markdown, bool title, System.Func<Memoria.ToDo.Shared.Rendering.Mention!, string?>! textOf) -> string!

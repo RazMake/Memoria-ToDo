@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Memoria.ToDo.Android.Shell.Tests;
 
-/// <summary>The step 5 Connect: Task View, Add, Configure, Sync and a logger.</summary>
+/// <summary>The public Connect of steps 7 and 9, which replaces step 5's: also the top tasks, the installed version, the files and the device folder.</summary>
 [Unit, Collection(EntryServicesCollection.Name)]
 public sealed class AppEntry_connecting_to_configure_and_sync
 {
@@ -11,36 +11,39 @@ public sealed class AppEntry_connecting_to_configure_and_sync
     private static readonly CountingAddScreen Add = new();
     private static readonly CountingConfigureScreen Configure = new();
     private static readonly FakeSyncService Sync = new();
+    private static readonly FakeTopTasks TopTasks = new();
+    private static readonly FakeFileSystem Files = new();
+    private static readonly string Folder = ShellWorld.DeviceFolder;
     private static readonly Serilog.ILogger Logger = new InMemoryLogSink().CreateLogger();
 
     [Fact]
     public void rejects_a_null_task_view()
     {
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(null!, Add, Configure, Sync, Logger));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(null!, Add, Configure, Sync, TopTasks, "1.4.0", Files, Folder, Logger));
     }
 
     [Fact]
     public void rejects_a_null_add()
     {
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, null!, Configure, Sync, Logger));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, null!, Configure, Sync, TopTasks, "1.4.0", Files, Folder, Logger));
     }
 
     [Fact]
     public void rejects_a_null_configure()
     {
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, null!, Sync, Logger));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, null!, Sync, TopTasks, "1.4.0", Files, Folder, Logger));
     }
 
     [Fact]
     public void rejects_a_null_sync()
     {
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, Configure, null!, Logger));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, Configure, null!, TopTasks, "1.4.0", Files, Folder, Logger));
     }
 
     [Fact]
     public void rejects_a_null_logger()
     {
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, Configure, Sync, null!));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, Add, Configure, Sync, TopTasks, "1.4.0", Files, Folder, null!));
     }
 
     [Fact]
@@ -48,15 +51,28 @@ public sealed class AppEntry_connecting_to_configure_and_sync
     {
         var sync = new FakeSyncService();
 
-        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, null!, Configure, sync, Logger));
+        Assert.Throws<ArgumentNullException>(() => AppEntry.Connect(TaskView, null!, Configure, sync, TopTasks, "1.4.0", Files, Folder, Logger));
 
+        Assert.Equal(0, sync.LoadSetupCount);
         Assert.Equal(0, sync.StartCount);
+    }
+
+    [Fact]
+    public void loads_the_setup_once_when_connecting_and_does_not_start_sync()
+    {
+        var world = new ShellWorld();
+
+        Assert.Equal(1, world.Sync.LoadSetupCount);
+        Assert.Equal(0, world.Sync.StartCount);
     }
 
     [Fact]
     public void starts_sync_once()
     {
         var world = new ShellWorld();
+        Assert.Equal(0, world.Sync.StartCount);
+
+        world.ScreenStarts();
 
         Assert.Equal(1, world.Sync.StartCount);
     }
@@ -73,12 +89,13 @@ public sealed class AppEntry_connecting_to_configure_and_sync
         world.ScreenStarts();
 
         Assert.Equal(1, world.Sync.StartCount);
+        Assert.Equal(1, world.Sync.LoadSetupCount);
     }
 
     [Fact]
-    public async Task listens_for_sync_setup_before_starting_it_so_the_first_notice_is_not_missed()
+    public async Task listens_for_sync_setup_before_loading_it_so_the_first_notice_is_not_missed()
     {
-        // The fake tells its first notice inside Start. A Shell that listened after Start would never see it and
+        // The fake tells its first notice inside LoadSetup. A Shell that listened after LoadSetup would never see it and
         // would open Configure after 5 seconds, instead of Task View now.
         var world = new ShellWorld(configured: true);
 
@@ -96,7 +113,7 @@ public sealed class AppEntry_connecting_to_configure_and_sync
         var configure = new CountingConfigureScreen { Settings = { ResolveSwipesLeft = true } };
         var taskView = new CountingTaskViewScreen();
 
-        AppEntry.Connect(taskView, Add, configure, new FakeSyncService(), Logger);
+        AppEntry.Connect(taskView, Add, configure, new FakeSyncService(), TopTasks, "1.4.0", Files, Folder, Logger);
         Assert.True(taskView.ResolveSwipesLeft);
 
         configure.Settings.ResolveSwipesLeft = false;

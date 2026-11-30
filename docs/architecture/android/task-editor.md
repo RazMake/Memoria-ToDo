@@ -127,11 +127,42 @@ Decided by the session, each a decision to confirm:
 
 The user decided that the phone gets the full "@" list and the mention chips, as the [desktop](../desktop/task-editor.md#typing-an-at-sign-mentions-a-contact) has them: the same search, the same rows, the same templates, chips that show each contact's [live text](../contacts.md#a-mentions-text-is-rebuilt-from-the-contact-each-time-it-shows), and a chip that a deletion removes whole and the cursor can't enter. Only what a touch screen changes differs. Proposed, each a decision to confirm:
 
-- **The list opens as a dropdown under the field being typed in**, and a tap chooses a contact. It closes as the desktop's does, and on Back.
-- **A button at the list's top shows the current template, and a tap on it moves to the next one**, since a phone keyboard has no Tab key.
+- **The list opens as a dropdown under the field being typed in**, and a tap chooses a contact. It closes as the desktop's does, including when its field loses the focus, such as when the user taps the other field, and on Back.
+- **A button at the list's top shows the current template, and a tap on it moves to the next one**, since a phone keyboard has no Tab key. Decided by the session, a decision to confirm: the button shows the first row's contact in the current template, as the desktop's header does with no contact moved to, and shows only while there are two or more templates, since with one a tap would do nothing.
+- **The title and the description both take mentions and chips**, as the desktop's fields do.
 - **Tapping a contact moves its template to the top of the list**, as on the [desktop](../desktop/task-editor.md#the-list-starts-on-the-template-used-last), so the phone also starts on the template used last.
-- **A chip is drawn in place of the mention's Markdown**, on Rendering's mention background, with an Android [ReplacementSpan](https://developer.android.com/reference/android/text/style/ReplacementSpan). The field moves the cursor out of a chip to its nearer side, and widens a deletion that touches a chip to the whole mention, so the keyboard's delete key removes it whole.
 - **The toolbar gets no "@" button**, since every phone keyboard has the key.
+
+**Decided by the user for [delivery step 8](README.md#delivery-backlog): a chip is drawn with an Android [ReplacementSpan](https://developer.android.com/reference/android/text/style/ReplacementSpan) over the mention's Markdown**, which draws the live text on Rendering's mention background. The field's text stays the task's Markdown, so saving keeps every mention as it is. The field moves the cursor out of a chip to its nearer side, and widens a deletion that touches a chip to the whole mention, through Rendering's [`Mentions.Outside` and `Mentions.Widened`](../rendering.md#public-interface), so the keyboard's delete key removes it whole. The keyboard still reads the hidden Markdown, so its suggestions may act on it; the user accepted this.
+
+Proposed for [delivery step 8](README.md#delivery-backlog), each a decision to confirm:
+
+- **The list shows up to seven contacts, opens again when an erase leaves the cursor after a partial mention, and starts on the first template**, as the desktop's does, through the [shared rules](#both-apps-share-the-mention-rules-through-contacts-and-rendering).
+- **A failed template move keeps the mention** and shows the desktop's words in Add's message line.
+- **A mention in a title in Task View shows as the same chip**, through the shared [title helper](#public-interface), so a mention looks the same in both screens.
+- **The list's rules sit in plain classes the PC tests run.** UX tests on a device check only the common path: typing "@", tapping a contact, seeing its chip, and deleting it whole.
+- **While Add or Edit is started, it redraws its chips each time Contacts changes**, such as after a sync renames a contact. It keeps the text and the cursor where they are, and stops listening when the screen stops, as Task View does for its [mentions](task-list.md#mentions-show-each-contacts-current-details). When the screen starts again, it redraws its chips once, since Contacts may have changed while it was stopped. Decided by the session after the independent review, a decision to confirm.
+- **The snippet list, the "@" list, and the search box's "@" list draw one shared dropdown**, so its look and its keyboard handling have one home. Decided by the session after the independent review.
+
+### Both apps share the mention rules through Contacts and Rendering
+
+The desktop holds mention rules that aren't about WPF, which the phone needs too, and a copy is ruled out by the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication). **The user decided for [delivery step 8](README.md#delivery-backlog) that each rule moves to the shared module that owns its data, and that Contacts may use Rendering**, a new edge in the [module map](../modules.md#module-map). Rendering uses no module, so no loop forms; Sync, which uses Contacts, then builds with Rendering too. The desktop calls the shared rules instead of its own copies, with its behavior unchanged:
+
+- **[Contacts](../contacts.md#both-apps-share-their-mention-rules-through-contacts)** publishes the "@" list's choices, a row's text, and the live texts, from the desktop's [ContactPicking.cs](../../../src/Desktop/TaskEditor/ContactPicking.cs), [MentionPicking.cs](../../../src/Desktop/TaskEditor/MentionPicking.cs), [MentionRow.cs](../../../src/Desktop/TaskEditor/MentionRow.cs), [MentionChips.cs](../../../src/Desktop/TaskEditor/MentionChips.cs), and [LiveMentions.cs](../../../src/Desktop/TaskList/LiveMentions.cs).
+- **[Rendering](../rendering.md#public-interface)** publishes the chip's ranges, from [MentionChips.cs](../../../src/Desktop/TaskEditor/MentionChips.cs), and a title as plain text, from [TaskReferencePicking.cs](../../../src/Desktop/TaskEditor/TaskReferencePicking.cs), which the widget needs too.
+
+Where "@" opens the list, and how a choice replaces what was typed, stay Editing's, through its [mention picker](../editing.md#public-interface).
+
+### A plain text field can offer contacts by alias
+
+The user decided that typing "@" in Task View's [search box](task-list.md#tags-and-search-narrow-the-list) offers contacts by alias, as the [desktop's search box](../desktop/task-editor.md#a-plain-text-box-can-offer-contacts-by-alias) does. Decided by the session for [delivery step 8](README.md#delivery-backlog), each a decision to confirm:
+
+- **The Task editor publishes the list for any plain text field**, as `ContactAliasList` [below](#public-interface), as the desktop's Task editor does. So the dropdown, its rows, and its opening and closing rules have one home on the phone, shared with the editor's "@" list.
+- **It opens and closes as the editor's "@" list does**, by Editing's rule, including after an erase, with the same rows, but no template button, since what it inserts isn't a mention.
+- **A tap on a contact replaces the "@" and the text typed after it with Contacts' [search word](../contacts.md#both-apps-share-their-mention-rules-through-contacts) for it**, "@" and its alias, or its ID when it has none, through Editing's mention picker, with the cursor right after it and no space added. It moves no template.
+- **While it's open, Back closes it first**, so the field's screen sees Back only while the list is closed. A phone has no Tab, Down, or Up to take.
+- **It logs at Debug** when it opens, including after an erase, when it closes because nothing matches, and the ID of a contact chosen. It writes no Information entry, since a pick only changes the box's text, and nothing in it can fail: Contacts' search reads the loaded contacts.
+- **Its rules sit in the plain classes the editor's "@" list uses**, which the PC tests run with a fake field. The one [UX test](task-list.md#tags-and-search-narrow-the-list) is Task View's.
 
 ## Public interface
 
@@ -140,6 +171,7 @@ Shell and the Task list use these parts:
 - **Show Add**: opens Add, with the draft if there is one. Shell calls it from the app shortcut and the widget, and the Task list from its floating button.
 - **Edit a task**: opens this screen with one task, and reports whether the user saved or left. The Task list calls it from Edit.
 - **The tag chips**: the tags its caller gives, as chips in that order, reporting the chosen tags in the order they were checked. Add gives the five most-used tags; the Task list gives its [tags in the tags' order](task-list.md#tags-and-search-narrow-the-list), to filter, and there one chip at most is checked.
+- **The "@" list for a plain text field**: contacts by alias, for Task View's search box.
 
 The composition root gives the Task editor [Contacts](../contacts.md#public-interface), for the "@" list and the chips, as the desktop's does.
 
@@ -259,6 +291,60 @@ public static class MarkdownText
 }
 ```
 
+Proposed for [delivery step 8](README.md#delivery-backlog), a decision to confirm: Add's and Edit's `Create` also take Contacts, as this page [says above](#public-interface). These declarations replace steps 3's and 4's, with their callers adapted. `ShowTitle` keeps its declaration and draws a mention as a chip; Task View passes it the title with its mentions' current text:
+
+```csharp
+public static class AddScreen
+{
+    /// As step 3's Create, and also offers contacts from contacts in the "@" list, and shows mentions as chips.
+    /// Throws ArgumentNullException when an argument is null.
+    public static IAddScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+
+public static class EditScreen
+{
+    /// As step 4's Create, with contacts as AddScreen's. Throws ArgumentNullException when an argument is null.
+    public static IEditScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+The Task editor's project gains a reference to Contacts', which the [module map](../modules.md#module-map) allows.
+
+Decided by the session for [delivery step 8](README.md#delivery-backlog), a decision to confirm: the [list for a plain text field](#a-plain-text-field-can-offer-contacts-by-alias), Android-only, with its public API lines in the module's `AndroidAPI` folder. It takes the screen, whose Back it needs:
+
+```csharp
+using Android.Widget;
+
+namespace Memoria.ToDo.Android.TaskEditor;
+
+public static class ContactAliasList
+{
+    /// Typing "@" in field lists contacts from contacts in a dropdown under it, each as its full name and alias,
+    /// narrowing as the user types, with no template button. A tap on a contact leaves Contacts' search word
+    /// for it, "@" and its alias or ID, in place of the "@" and what was typed after it, with the cursor after
+    /// it. Back closes the open list before screen sees it. The list closes when nothing matches, and when
+    /// field loses the focus. Logs to logger. Call once per field, on the UI thread; the list lives as long as
+    /// the field. Throws ArgumentNullException when an argument is null.
+    public static void Attach(
+        AndroidX.Activity.ComponentActivity screen,
+        EditText field,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Serilog.ILogger logger);
+}
+```
+
 ## Failure modes
 
 - **Saving fails, an image can't be saved, or the draft can't be read**: Add handles it as the [desktop does](../desktop/task-editor.md#failure-modes), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), as the user decided on 2026-11-28. Decided by the session, a decision to confirm: Add shows the message in a line under the top app bar, which stays until the next save, Clear, or edit, rather than in a bar that disappears on its own.
@@ -289,6 +375,11 @@ The options below were considered and rejected.
 - Where Add shows that a saved task's notices failed:
   - **A toast after Add closes**: it disappears on its own, which this page already turned down for Add's other messages.
   - **Add stays open on a new, empty draft, with the message in its line**: a save that counts as saved would then not close Add, unlike every other save.
+- Where the mention rules both editors share live:
+  - **The same split with no new edge**: the list's choices go to Contacts, the ranges and plain text to Rendering, and each caller looks up a chip's live text through Contacts and falls back to the stored text itself. No map change, but the fallback would have a home in each app.
+  - **A new shared module, Mentions**, using Contacts, Editing, and Rendering, holding every mention rule both editors share: one home for all of them, but a new project and map row for about 150 lines, which [Modules](../modules.md#ruled-out) turned down for a smaller case.
+- How a chip is drawn:
+  - **A field that holds the shown text**, with a map from shown offsets to Markdown offsets that the editor keeps up to date and turns back into Markdown on save: the keyboard would see only what the user sees, but every edit and the Undo history would go through the map, about as much code again as the chips.
 
 ## Open questions
 

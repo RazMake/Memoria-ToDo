@@ -380,6 +380,43 @@ public static class Mentions
 }
 ```
 
+The user decided on the [Android Task editor's](android/task-editor.md#both-apps-share-the-mention-rules-through-contacts-and-rendering) question that the rules both apps' editors need for a chip, and the plain text of a title, live here, for [delivery step 8](android/README.md#delivery-backlog). The desktop switches to them from its own copies, with its behavior unchanged. They're pure functions too. Decided by the session under that decision, a decision to confirm: `Chips`, the desktop's rule that a mention across a line break shows no chip, moves here too, so the phone draws no chip across a line it can't draw as one piece:
+
+```csharp
+namespace Memoria.ToDo.Shared.Rendering;
+
+public static class Mentions
+{
+    // In and WithTexts as above.
+
+    /// The range from start to end, widened to cover each mention it touches, so a deletion that touches a
+    /// chip removes the whole mention. A range touches a mention when they share a character, or when it's
+    /// empty and strictly inside the mention; a range that only meets a mention's edge doesn't touch it.
+    /// Throws ArgumentOutOfRangeException when start is negative or end is before start, and ArgumentNullException when
+    /// mentions is null.
+    public static (int Start, int End) Widened(IReadOnlyList<Mention> mentions, int start, int end);
+
+    /// An offset strictly inside a mention, after its start and before its end, moved to the mention's nearer
+    /// edge, or its end on a tie, so a cursor never sits inside a chip. Any other offset comes back unchanged.
+    /// Throws ArgumentNullException when mentions is null.
+    public static int Outside(IReadOnlyList<Mention> mentions, int offset);
+
+    /// The mentions that show as chips, in order: each of In's whose own Markdown holds no line break, "\n" or
+    /// "\r", since a chip is one piece of one line. A mention across a line break stays Markdown, and the
+    /// cursor and a deletion treat it as text. Throws ArgumentNullException when markdown is null.
+    public static IReadOnlyList<Mention> Chips(string markdown, bool title);
+}
+
+public static class StyledSpans
+{
+    // Of as above.
+
+    /// The text a reader sees: the field's Markdown without the spans marked Marker. A task reference and the
+    /// home-screen widget show a title this way.
+    public static string PlainText(string markdown, MarkdownField field);
+}
+```
+
 ## Failure modes
 
 - **There's no invalid Markdown**: any text renders, and what Markdown can't read shows as text.

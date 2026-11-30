@@ -149,10 +149,11 @@ public sealed class AppEntry_opening_the_app_after_sync_tells_whether_the_phone_
     public async Task logs_one_information_entry_naming_the_way_in()
     {
         var world = new ShellWorld(configured: true);
+        var logged = world.Log.Events.Count;
 
         await world.Open();
 
-        Assert.Single(world.Log.Events, entry => entry.Level == LogEventLevel.Information);
+        Assert.Single(world.Log.After(logged), entry => entry.Level == LogEventLevel.Information);
         world.Log.Events.SingleAt(LogEventLevel.Information, "Opening the app");
     }
 
@@ -160,10 +161,11 @@ public sealed class AppEntry_opening_the_app_after_sync_tells_whether_the_phone_
     public async Task logs_the_way_in_once_when_it_leads_to_configure_too()
     {
         var world = new ShellWorld(configured: false);
+        var logged = world.Log.Events.Count;
 
         await world.Open();
 
-        Assert.Single(world.Log.Events, entry => entry.Level == LogEventLevel.Information);
+        Assert.Single(world.Log.After(logged), entry => entry.Level == LogEventLevel.Information);
         world.Log.Events.SingleAt(LogEventLevel.Information, "Opening the app");
     }
 }

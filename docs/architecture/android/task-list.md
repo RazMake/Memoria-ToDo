@@ -52,7 +52,17 @@ Proposed, each a decision to confirm:
 - The phone doesn't move tags: the order changes only by dragging groups on the desktop, and a long press and drag on the phone moves tasks only.
 - Tag chips filter the list one tag at a time, keeping the tasks that have that tag anywhere in their tags, and choosing a tag again clears the filter; search works as on the [desktop](../desktop/task-list.md#search-narrows-the-list), and opens from a button in the top app bar. The desktop dropped its tag filter, since its tag groups collapse.
 
-The filter's chips are colored as Add's are, since the user decided the [Task editor's chips](task-editor.md#tags-sit-as-chips-under-the-title) are colored. Task View supplies the [shared row](task-editor.md#public-interface) with one chip per tag in tag order, all enabled, with only the filter's tag checked. A tag changes only through Edit, as the Task editor's chips do nothing more. Decided by the session, each a decision to confirm: search matches as [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case) decides, a tag filter and search narrow the list together, and closing the search box with its button clears the search. An active search stays visible when Android recreates the screen. The search box's "@" contact matching waits for [mentions](README.md#delivery-backlog).
+The filter's chips are colored as Add's are, since the user decided the [Task editor's chips](task-editor.md#tags-sit-as-chips-under-the-title) are colored. Task View supplies the [shared row](task-editor.md#public-interface) with one chip per tag in tag order, all enabled, with only the filter's tag checked. A tag changes only through Edit, as the Task editor's chips do nothing more. Decided by the session, each a decision to confirm: search matches as [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case) decides, a tag filter and search narrow the list together, and closing the search box with its button clears the search. An active search stays visible when Android recreates the screen.
+
+**Decided by the user for [delivery step 8](README.md#delivery-backlog): typing "@" in the search box offers contacts by alias**, as the [desktop's search box](../desktop/task-editor.md#a-plain-text-box-can-offer-contacts-by-alias) does, with the editor's "@" list without its template button, inserting `@` and the alias.
+
+Decided by the session for step 8, each a decision to confirm:
+
+- **The search box attaches the Task editor's [`ContactAliasList`](task-editor.md#a-plain-text-field-can-offer-contacts-by-alias)**, so the list, its rows, and its rules have one home on the phone.
+- **A word such as `@anap` finds every task that mentions that contact**, by the [desktop's rules](../desktop/task-list.md#search-narrows-the-list), whether it was chosen from the list or typed: Contacts' [`ContactSearch`](../contacts.md#both-apps-share-their-mention-rules-through-contacts) splits off the words that name a contact, Tasks' search matches the other words with the tag filter, and only the tasks that mention every named contact stay. A word whose rest finds no contact matches as a plain word. A pick changes the box's text, so the list narrows at once, as typing does.
+- **The search follows contact changes**: when Contacts changes, Task View matches the box's text again, as it shows mentions again.
+- **Task View logs at Debug how many contacts a changed search names**, beside the search it already logs, so a search that finds less than expected can be traced to a word that named a contact. A search reads only loaded tasks and contacts, so nothing in it can fail.
+- **The splitting and the matching are checked by Contacts' PC tests**, and Task View's use of them by its own PC tests on the screen's plain class. One UX test on a device follows the common path: typing "@" and part of a name in the search box, tapping the contact, and seeing the box hold `@` and the alias and the list keep only the tasks that mention that contact. Task View then has at most seven UX tests: the five it has, this one, and at most one for step 7's banner, within the [ten a screen may have](../test-selection.md#each-screen-has-at-most-10-ux-tests).
 
 ### Resolved tasks wait behind a count at the bottom
 
@@ -72,6 +82,8 @@ Proposed, each a decision to confirm:
 
 - When the phone is offline or sync fails, a line under the top app bar says so, with the last successful sync time. [Configure](configure.md#configure-shows-how-sync-is-doing) shows the details.
 - A banner at the top shows a message with an action, such as a newer version to install. Shell uses it for [updates](shell.md#updates-come-from-this-repositorys-github-releases).
+
+**Decided by the user for [delivery step 7](README.md#delivery-backlog): a banner has a message and at most one action, and no close button.** An update stays in view until it's installed; a user who doesn't want it sees it each time Task View opens, until the next version.
 
 Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm. Banners wait for [step 7](README.md#delivery-backlog):
 
@@ -201,6 +213,82 @@ public partial interface IDescriptionWebView
 
 The Task list's project gains references to Tasks' and Rendering's, which the [module map](../modules.md#module-map) allows. Each screen opens through the platform's [screen opener](platform.md#screens-open-through-one-opener-the-composition-root-supplies), as Add and Configure do.
 
+**Decided by the user for [delivery step 9](README.md#delivery-backlog): the Task list publishes the widget's top tasks, as `ITopTasks` below**, so "open, in rank order" and "a title as plain text" keep one home on the phone, beside the list that shows the same tasks, and the map doesn't change.
+
+Proposed for [delivery steps 7, 8, and 9](README.md#delivery-backlog), each a decision to confirm. `ITaskViewScreen` gains a `Show` that names a task, for the widget, and the banner, for updates:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskList;
+
+public interface ITaskViewScreen
+{
+    // Show() and ResolveSwipesLeft as in step 4.
+
+    /// Opens Task View with the task expanded and scrolled into view, clearing the search and the tag filter
+    /// when they hide it, and showing resolved tasks when it's resolved. A task that no longer exists opens
+    /// the list with the missing-task message. Throws ArgumentException when taskId is null or empty.
+    void Show(string taskId);
+
+    /// Shows banner at the top of Task View in place of the one shown, or removes it when null. It stays
+    /// across Task View's closing and opening until replaced. Callable from any thread.
+    void ShowBanner(TaskViewBanner? banner);
+}
+
+/// A message at the top of Task View, with one action. A tap on the action calls Act on the UI thread.
+public sealed record TaskViewBanner(string Text, string? ActionLabel, System.Action? Act);
+
+/// An open task as the widget shows it: its ID, and its title as plain text, with its mentions' current text.
+public sealed record TopTask(string Id, string Title);
+
+/// The open tasks in rank order, for the home-screen widget.
+public interface ITopTasks
+{
+    /// The first count open tasks in rank order, or fewer. Throws ArgumentOutOfRangeException when count
+    /// isn't positive, and the store's exception when the tasks can't be read.
+    System.Collections.Generic.IReadOnlyList<TopTask> First(int count);
+
+    /// Raised, on any thread, after the tasks or the contacts change.
+    event System.EventHandler? Changed;
+}
+
+public static class TopTasks
+{
+    /// Reads the open tasks from tasks, and their mentions' text from contacts.
+    /// Throws ArgumentNullException when an argument is null.
+    public static ITopTasks Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Serilog.ILogger logger);
+}
+```
+
+A banner with no action has both `ActionLabel` and `Act` null; one without the other throws `ArgumentException`. `Create` also takes Contacts, for the [mentions](#mentions-show-each-contacts-current-details), so step 8 replaces step 5's declaration, with its callers adapted. Its other arguments are step 5's, in the same order:
+
+```csharp
+public static class TaskViewScreen
+{
+    /// As step 5's Create, and also shows each mention with its contact's current text from contacts, offers
+    /// contacts by alias in the search box, and matches search words that name a contact, showing and
+    /// matching again when the contacts change. Throws ArgumentNullException when an argument is null.
+    public static ITaskViewScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Memoria.ToDo.Shared.Tasks.ITagOrder tagOrder,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.Func<IDescriptionWebView> webViews,
+        IDefaultBrowser browser,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Memoria.ToDo.Android.TaskEditor.IEditScreen edit,
+        Memoria.ToDo.Shared.Sync.ISyncService sync,
+        System.Action openSettings,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+The Task list's project gains a reference to Contacts', which the module map allows. The search box's ["@" list and matching](#tags-and-search-narrow-the-list) add nothing more to the Task list's public interface: Task View uses the Task editor's `ContactAliasList` and Contacts' `ContactSearch`, with the contacts `Create` takes. Decided by the session, each a decision to confirm: the banner sits under the top app bar, above the status line; a tap on a mention in a title does nothing, as on the desktop; and Task View logs a banner's action at Information.
+
 ## Failure modes
 
 - **The web view can't start, or a move, resolve, reopen, or delete can't be saved, or an edit's images can't be removed**: Task View handles it as the [desktop does](../desktop/task-list.md#failure-modes), including several failures at once (`AggregateException`) and a saved change whose notice failed (`NoticeFailedException`), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#public-interface). Decided by the session, each a decision to confirm: the message shows in a line under the top app bar, as Add's does. When the web view fails, the line says "Descriptions can't show formatted: " and the reason, and the expanded task shows its description as plain Markdown text. The next time Task View starts, it tries a new web view again.
@@ -225,6 +313,12 @@ The options below were considered and rejected, grouped by decision.
 - Sharing native controls:
   - **Keep every public interface Android-independent and draw controls in each module**: duplicates the tag-chip controls and prevents replacing the web view in UX tests.
   - **Share chip data only**: still duplicates the native drawing code.
+- Whether a banner can be closed:
+  - **Also a "Later" button, which hides the banner until the next day's check**: the banner would gain a second action, and Shell would have to remember the choice.
+- Where the widget's top tasks come from:
+  - **Shell reads Tasks and Contacts itself**: Shell would gain three edges in the map, Tasks, Contacts, and Rendering, and hold rules the Task list also holds.
+- Whether step 8 includes "@" in the search box:
+  - **Leave it for a later row**: searching for a contact's name works without it, but the phone would differ from the desktop.
 - Leaving an unsaved edit:
   - **Ask before discarding, with no Undo**: adds a tap and differs from the desktop.
   - **Save on Back**: saves a change the user meant to discard.

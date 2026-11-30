@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Serilog" />
     <ProjectReference Include="..\Platform\Memoria.ToDo.Shared.Platform.csproj" />
+    <ProjectReference Include="..\Rendering\Memoria.ToDo.Shared.Rendering.csproj" />
   </ItemGroup>
 
 </Project>

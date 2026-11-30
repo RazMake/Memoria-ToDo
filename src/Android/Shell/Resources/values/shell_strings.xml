@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="shell_add_task">Add task</string>
+  <string name="shell_widget_label">Memoria tasks</string>
+  <string name="shell_widget_description">Your top tasks, and a button to add one.</string>
 </resources>

@@ -57,8 +57,8 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
             repository, tasks.Synchronization, contacts.Files, files, KeystoreDeviceKeys.Create(ForComponent("Sync")), repositories,
             TimeProvider.System, deviceFolder, PhoneName(), periodicInterval: null, ForComponent("Sync"));
 
-        var add = AddScreen.Create(tasks, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
-        var edit = EditScreen.Create(tasks, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
+        var add = AddScreen.Create(tasks, contacts.Contacts, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
+        var edit = EditScreen.Create(tasks, contacts.Contacts, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
         var configure = ConfigureScreen.Create(tasks.Settings,
             new OnOffSettingFile(files, Path.Combine(deviceFolder, "swipe-left-resolves.txt"),
                 false, "Swipe direction's file", ForComponent("Configure")),
@@ -66,10 +66,11 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         // Each open of a description web view serves the folder the repository is in then, as the desktop's does.
         PageImages Images() => new(files, tasks.Synchronization.Files,
             [repository.Folder ?? throw new InvalidOperationException("No repository folder is selected.")], ForComponent("Task list"));
-        var taskView = TaskViewScreen.Create(tasks, tasks.TagOrder, tasks.TagColors,
+        var taskView = TaskViewScreen.Create(tasks, contacts.Contacts, tasks.TagOrder, tasks.TagColors,
             () => new DescriptionWebView(this, Images()), new DefaultBrowser(this), add, edit, sync, configure.Show,
             TimeProvider.System, opener, ForComponent("Task list"));
-        AppEntry.Connect(taskView, add, configure, sync, ForComponent("Shell"));
+        var topTasks = TopTasks.Create(tasks, contacts.Contacts, ForComponent("Task list"));
+        AppEntry.Connect(taskView, add, configure, sync, topTasks, VersionName(), files, deviceFolder, ForComponent("Shell"));
 
         log.Information("The app started, version {Version}", VersionName());
     }
@@ -81,12 +82,12 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         return string.IsNullOrWhiteSpace(name) ? Build.Model! : name;
     }
 
-    private string? VersionName()
+    private string VersionName()
     {
         var packages = PackageManager!;
         var info = OperatingSystem.IsAndroidVersionAtLeast(33)
             ? packages.GetPackageInfo(PackageName!, PackageManager.PackageInfoFlags.Of(0L))
             : packages.GetPackageInfo(PackageName!, 0);
-        return info!.VersionName;
+        return info!.VersionName ?? throw new InvalidOperationException("Android gave the app no version name.");
     }
 }

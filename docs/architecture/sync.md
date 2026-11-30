@@ -215,7 +215,8 @@ Creation validates arguments only; it performs no file, Git, or key-store I/O. I
 the already selected folder and default device name from memory, but it does not yet know the saved origin,
 device name, key, or configured receipt. Its initial false `IsConfigured` is not a completed setup check.
 
-On the first `Start`, the service retains one asynchronous initialization operation. The owned worker loads those
+On the first `LoadSetup` or `Start`, the service retains one asynchronous initialization operation, as
+[loading the setup apart](#the-setup-can-load-before-automatic-sync-starts) says. The owned worker loads those
 local values and publishes the first setup snapshot before the service requests its initial network sync.
 Publication happens even with no selected clone or key, and even when the visible values equal the initial ones.
 An initialization failure publishes the existing Error status, so a consumer waiting for initialization can show
@@ -482,12 +483,45 @@ The request uses the existing scheduler and owned worker, not another sync loop.
 
 These details complete it, each a decision to confirm:
 
-- **Before Sync has read its setup**, such as before `Start`, `RequestSync` throws `SyncNotReadyException`, since it knows no folder or key yet and reads no disk. `SyncNowAsync` differs: it reads the disk and runs a pass.
+- **Before Sync has read its setup**, such as before `LoadSetup` or `Start`, `RequestSync` throws `SyncNotReadyException`, since it knows no folder or key yet and reads no disk. `SyncNowAsync` differs: it reads the disk and runs a pass.
 - **The expected folder must match the selected folder exactly**, as an ordinal string with no path normalization, so callers pass `Setup.State.RepositoryFolder` as it is.
 - **A queued pass keeps only the newest automatic request's folder**, so an older request for another folder is superseded.
 - **The "Sync pass started by" entry names the pass's first trigger**, even when a manual request joined it later.
 
 Focused unit tests cover an idle request without extra delay, an active pass followed by a fresh pass, request coalescing, obsolete-folder cancellation, not-ready errors, and unchanged manual and periodic behavior.
+
+### The setup can load before automatic sync starts
+
+**Decided by the user for Android [delivery step 6](android/README.md#delivery-backlog): `ISyncService` gets `LoadSetup`, which loads and publishes the setup without starting automatic sync.** Android starts the app's process for a widget redraw or a background run, not only for a screen. Those processes need Sync's setup notice, but a background run must be able to skip, such as the periodic sync in battery saver, so they must not run `Start`'s first pass. Android's Shell [loads the setup when the process starts, and starts Sync when the first screen starts](android/shell.md#sync-runs-while-the-app-is-open-and-every-few-hours-in-the-background). The desktop calls only `Start`, as before.
+
+The table lists each case:
+
+| Call | What happens |
+| --- | --- |
+| `LoadSetup`, the first time | Starts the one [initialization](#one-owned-worker-keeps-synchronous-git-and-ssh-off-the-ui-thread), which loads the selection and setup on the owned worker and publishes them, a failure included. Returns without waiting. No trigger starts and no pass runs. |
+| `LoadSetup` again, or after `Start` | Does nothing |
+| `Start` after `LoadSetup` | Doesn't load again, even when the load failed. Once the load ends, it starts the automatic triggers and requests the initial pass, as a first `Start` does. |
+| `SyncNowAsync` or a setup action before `Start` | Runs, as it can before `Start` without `LoadSetup`, after any load already running. A failed pass arms no retry, since retries are automatic and wait for `Start`. |
+| `RequestSync` once the load has ended | Works, since Sync knows its setup |
+| `LoadSetup` or `Start` once stopped | Throws `ObjectDisposedException` |
+| `StopAsync` or `DisposeAsync` after `LoadSetup` | Joins the load, as it joins `Start`'s |
+
+The declarations, with `Start`'s summary updated to match:
+
+```csharp
+/// <summary>
+/// Loads and publishes the setup on the owned worker, without starting automatic triggers or a pass, and returns
+/// without waiting for I/O. Repeated calls, and calls after Start, do nothing. A later Start doesn't load again, and
+/// still starts the triggers and requests the initial sync once the load ends. Throws ObjectDisposedException after stopping.
+/// </summary>
+void LoadSetup();
+
+/// <summary>
+/// Loads and publishes the setup as LoadSetup does, unless it already has, then starts automatic triggers and requests
+/// the initial sync, without waiting for I/O. Repeated calls do nothing. Throws ObjectDisposedException after stopping.
+/// </summary>
+void Start();
+```
 
 ### Both apps use four helpers Sync publishes
 

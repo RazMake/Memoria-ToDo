@@ -32,6 +32,12 @@ public static class StyledSpans
         return SpanPainter.Paint(markdown, Markdown.Parse(markdown, PipelineOf(field)));
     }
 
+    /// <summary>The text a reader sees: the field's Markdown without the spans marked <see cref="SpanStyle.Marker"/>.</summary>
+    public static string PlainText(string markdown, MarkdownField field) =>
+        string.Concat(Of(markdown, field)
+            .Where(span => !span.Styles.HasFlag(SpanStyle.Marker))
+            .Select(span => markdown.Substring(span.Start, span.Length)));
+
     /// <summary>The Markdown rules of the field, so every reader of the spans' text agrees with them.</summary>
     internal static MarkdownPipeline PipelineOf(MarkdownField field) =>
         field == MarkdownField.Title ? TitlePipeline : DescriptionMarkdown.Pipeline;

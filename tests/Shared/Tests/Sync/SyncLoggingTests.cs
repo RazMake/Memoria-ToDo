@@ -192,6 +192,22 @@ public sealed class SyncLoggingTests
     }
 
     [Fact]
+    public async Task Logs_the_start_of_the_initial_pass_with_the_trigger_Start_when_start_follows_load_setup()
+    {
+        f.Ready();
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create();
+        var before = f.Logs.Events.Count;
+        sync.LoadSetup();
+
+        sync.Start();
+        await held.HasStarted;
+
+        Assert.Equal(["Start"], TriggersOf(f.Logs.After(before)));
+        held.Complete();
+    }
+
+    [Fact]
     public async Task Logs_the_start_of_a_pass_after_a_saved_edit_with_the_trigger_Edit()
     {
         await using var sync = await f.StartedAndSettledAsync();

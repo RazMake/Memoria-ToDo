@@ -36,7 +36,7 @@ Each platform workflow owns its test steps once. Its release calls that workflow
 
 You start Android releases by hand on `main`. The inputs and approval follow the [desktop release rules](releasing.md#a-release-run-plans-tests-tags-then-publishes). The table lists Android's four jobs.
 
-Initially every Android publication is a GitHub prerelease. There is no stable-publication input until the app is ready in delivery step 7. This permits signed APK downloads for early testing without notifying normal installed copies.
+**Decided by the user: step 7 adds stable Android releases.** The workflow gains a `prerelease` input, off by default, and Publish checks the draft against it. A stable release is what installed phones are offered; a prerelease still allows signed APK downloads for early testing without offering them to any installed phone. Android releases are never GitHub's latest release. The input is built.
 
 | Job | Runner | Does |
 | --- | --- | --- |
@@ -47,13 +47,13 @@ Initially every Android publication is a GitHub prerelease. There is no stable-p
 
 Publish checks that the APK is nonempty, carries the intended application ID, display version and version code, and has the release signature. Its ABI follows the [Android app design](android/README.md#the-app-runs-on-android-80-and-later-with-androidx-and-material). It uploads no desktop or Local API assets.
 
-Before making the draft public, Publish reads it back and requires one completed APK asset with the inspected file's name, size, and SHA-256. Its tag must still match and it must still be a prerelease draft. An interrupted or changed upload leaves the draft unpublished.
+Before making the draft public, Publish reads it back and requires one completed APK asset with the inspected file's name, size, and SHA-256. Its tag must still match, and it must still be a draft whose prerelease flag matches the run's `prerelease` input. An interrupted or changed upload leaves the draft unpublished.
 
 Only Tag and Publish write repository contents. Plan reads Actions results; test jobs only read. Only Android Publish receives the [signing secrets](technology-stack.md#the-apk-signing-key-lives-in-a-github-actions-secret-backed-up-offline). A missing secret or invalid APK fails before upload. Temporary key files are removed even after failure, and passwords never enter logs.
 
 ### Each updater finds only its own releases
 
-Both apps publish in this repository. Android initially publishes prereleases, and release names include Android and its version; they are never marked GitHub's latest release. Separate names also avoid Velopack's [duplicate-name refusal](https://github.com/velopack/velopack/blob/1.2.0/src/vpk/Velopack.Deployment/GitHubRepository.cs#L72-L81).
+Both apps publish in this repository. Android release names include Android and its version, and Android releases, stable or prerelease, are never marked GitHub's latest release. Separate names also avoid Velopack's [duplicate-name refusal](https://github.com/velopack/velopack/blob/1.2.0/src/vpk/Velopack.Deployment/GitHubRepository.cs#L72-L81).
 
 Each updater filters by its platform's [tag rule](version-tags.md#each-app-has-its-own-tags-and-notes), ignores drafts and prereleases, and chooses the highest eligible version with the required assets. Neither asks GitHub for the repository's single latest release.
 
@@ -61,7 +61,7 @@ Velopack 1.2.0 reads only the [newest 10 releases](https://github.com/velopack/v
 
 After paging past unrelated releases, the desktop adapter keeps the ten highest eligible desktop versions, not the ten most recently published. This bounds release-feed downloads without hiding the newest update. You approved this on November 28, 2026; the limit lives in [shared release metadata](../../.agents/release-platforms.json).
 
-Already-installed desktop versions keep their old lookup. Document a manual installer upgrade for affected versions. Android never waits for a desktop release or completion of that migration.
+Already-installed desktop versions keep their old lookup. [Update the desktop app by hand](../user/update-the-desktop-app-by-hand.md) tells users of version 1.4.0 and earlier how to install once by hand. Android never waits for a desktop release or completion of that migration.
 
 ### Delivery follows the Android backlog
 
@@ -101,7 +101,40 @@ No release tag, draft, asset upload, or publication was created. The real signin
 
 Android's manual workflow takes `part`, `tag`, and `commit`, under the [existing input rules](releasing.md#a-release-run-plans-tests-tags-then-publishes). The shared run check and version script gain a platform selector; existing desktop calls retain their defaults. No app module's interface changes.
 
-The optional Android release command remains deferred to step 7. It must dispatch Android's workflow and verify the APK rather than a Windows installer.
+**Decided by the user: both updaters share one small release rule in the shared platform.** It embeds the [shared release metadata](../../.agents/release-platforms.json), as the desktop's adapter does today, and says which tag is whose release and which version is higher. Each app keeps its own reading of GitHub: the desktop through Velopack's types, the phone through `HttpClient`. The desktop's [adapter](../../src/Desktop/App/DesktopGithubSource.cs) calls it, with its behavior unchanged, and the repository's address moves here from the desktop's `Program.cs`.
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// A release's version: three whole numbers, compared in order.
+public readonly record struct ReleaseVersion(System.Numerics.BigInteger Major, System.Numerics.BigInteger Minor,
+    System.Numerics.BigInteger Patch) : System.IComparable<ReleaseVersion>
+{
+    /// The version in text such as "1.4.0", or null when it isn't one: anything but three parts of ASCII
+    /// digits without leading zeros, as the metadata's version pattern says. Throws ArgumentNullException
+    /// when text is null.
+    public static ReleaseVersion? Parse(string text);
+}
+
+/// One app's rule for which of this repository's GitHub releases are its own.
+public sealed class ReleaseRule
+{
+    /// This repository's address on GitHub.
+    public const string RepositoryUrl = "https://github.com/RazMake/Memoria-ToDo";
+
+    public static ReleaseRule Desktop { get; }
+    public static ReleaseRule Android { get; }
+
+    /// The most releases the app keeps after paging, or null when it has no limit.
+    public int? MaximumReleaseFeeds { get; }
+
+    /// The release's version when its tag is this app's and it's published and not a prerelease; otherwise null.
+    /// Throws ArgumentNullException when tag is null.
+    public ReleaseVersion? VersionOf(string tag, bool draft, bool prerelease);
+}
+```
+
+**Decided by the user: step 7 builds no Android release command.** You start an Android release from the workflow's page on GitHub's Actions tab, as today.
 
 ## Failure modes
 
@@ -121,7 +154,11 @@ The optional Android release command remains deferred to step 7. It must dispatc
 - **An independent version-code counter:** adds another version source.
 - **Waiting for a desktop migration before Android publication:** old desktop copies get manual upgrade guidance instead.
 - **Stable early APKs:** prereleases allow testing without offering the unfinished app through normal updates.
+- **A "Test versions" switch in Configure that lets the update check find prereleases:** Configure gains a setting, and with every release a prerelease, a phone without the switch is offered nothing.
+- **An Android update check that takes prereleases:** it breaks the rule that each updater ignores prereleases, and every early build reaches every phone.
+- **The whole GitHub reader, paging included, in the shared platform:** the desktop would turn its results into Velopack's types, and the platform would gain HTTP code that only two adapters use.
 - **A second Android test project:** the existing project remains dual-targeted, preserving its module boundary and friend-assembly name.
+- **An Android release command in step 7, so one command releases either app:** more script work and tests, unrelated to the phone.
 
 ## Open questions
 
@@ -133,3 +170,5 @@ None. Hosted validation and publication use the [publishing guide](publishing-an
 - **The shared .NET setup action disables the workload resolver for desktop-only jobs.** Those jobs consume no workload; the SDK pin remains unchanged. Android jobs install the pinned Android or MAUI Android workload. The Android PC job also needs MAUI Android to check the native host's build properties, but runs no native screen tests.
 - **`MemoriaAndroidTestTarget=pc|android` selects referenced Android projects before source exclusions.** With no selector, production modules keep their dual target and the test project defaults to PC. The alternative is restoring native frameworks during every PC test build.
 - **APK inspection uses the newest numeric build-tools directory in the private SDK installed by the pinned workload.** The alternative is another independently maintained tool version.
+- **`ReleaseVersion.Parse` rejects leading zeros, and a null argument to `Parse` or `VersionOf` throws `ArgumentNullException`.** Parsing a bare version then agrees with the metadata's tag pattern, and bad input fails fast. The alternative is accepting leading zeros in bare text only, so "01.4.0" would parse while tag "v01.4.0" wouldn't.
+- **A prerelease run's name ends with "(prerelease)", and Publish's script fails with its usage text when `--prerelease` isn't exactly `true` or `false`.** The Actions page then tells a test build from a stable one at a glance, and a mistyped choice stops before any upload. The alternative is one name for both, with the choice visible only in the run's inputs.

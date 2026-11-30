@@ -641,6 +641,8 @@ public class RepositoryChangeTests : IDisposable
             remove { }
         }
 
+        public void LoadSetup() => _inner.LoadSetup();
+
         public void Start() => _inner.Start();
 
         public Task<ISyncStatus> SyncNowAsync(CancellationToken cancellationToken) => _inner.SyncNowAsync(cancellationToken);

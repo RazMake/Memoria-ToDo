@@ -9,6 +9,8 @@
     <ProjectReference Include="..\Analyzers\Memoria.ToDo.Testing.Analyzers.csproj" />
     <ProjectReference Include="..\UnitRunTiming\Memoria.ToDo.Testing.UnitRunTiming.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- The one way tests find the repository's folder; this project references no fakes, so it takes the file alone. -->
+    <Compile Include="..\..\Shared\Fakes\RepositoryRoot.cs" Link="Architecture\RepositoryRoot.cs" />
   </ItemGroup>
 
 </Project>

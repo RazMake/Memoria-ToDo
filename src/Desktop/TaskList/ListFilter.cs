@@ -1,6 +1,4 @@
 using Memoria.ToDo.Shared.Contacts;
-using Memoria.ToDo.Shared.Platform;
-using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Shared.Tasks;
 
 namespace Memoria.ToDo.Desktop.TaskList;
@@ -48,35 +46,10 @@ internal sealed class ListFilter : IDisposable
     /// <summary>The tasks that match the search.</summary>
     public IReadOnlyList<TaskItem> Matching(ITasks tasks)
     {
-        var plain = new List<string>();
-        var contactIds = new List<string>();
-        foreach (var word in _searchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (word.Length > 1 && word[0] == '@' && _contacts.Find(word[1..]) is { } contact)
-            {
-                contactIds.Add(contact.Id);
-            }
-            else
-            {
-                plain.Add(word);
-            }
-        }
-
-        var found = tasks.Search(string.Join(' ', plain));
-        return contactIds.Count == 0 ? found : [.. found.Where(task => MentionsEvery(task, contactIds))];
+        var search = ContactSearch.Of(_contacts, _searchText);
+        var found = tasks.Search(search.Words);
+        return search.NamesContacts ? [.. found.Where(task => search.MentionsAll(task.Title, task.Description))] : found;
     }
 
     private void OnContactsChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
-
-    // Whether the title and description between them mention every one of the contacts, by the ID in each mention's address.
-    private static bool MentionsEvery(TaskItem task, List<string> contactIds)
-    {
-        var mentioned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var mention in Mentions.In(task.Title, title: true).Concat(Mentions.In(task.Description, title: false)))
-        {
-            mentioned.Add(ContactAddress.IdOf(mention.Address)!);
-        }
-
-        return contactIds.All(mentioned.Contains);
-    }
 }

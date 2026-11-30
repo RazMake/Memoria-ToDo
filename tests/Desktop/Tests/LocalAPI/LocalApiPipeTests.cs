@@ -161,18 +161,7 @@ public class LocalApiPipeTests
         Assert.Equal("Buy milk", (await api.Tasks.ListTasksAsync(new V1.ListTasksRequest(), deadline: Deadline)).Tasks.Single().Title);
     }
 
-    private static string NodeClientFolder()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "Memoria.ToDo.slnx")))
-            {
-                return Path.Combine(folder.FullName, "src", "Api", "NodeClient");
-            }
-        }
-
-        throw new InvalidOperationException("Memoria.ToDo.slnx wasn't found above " + AppContext.BaseDirectory);
-    }
+    private static string NodeClientFolder() => Path.Combine(RepositoryRoot.Path, "src", "Api", "NodeClient");
 
     [Fact]
     public async Task A_client_watching_tasks_over_the_pipe_gets_a_notice_at_once_and_another_after_a_change()

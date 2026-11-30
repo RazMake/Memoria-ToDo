@@ -40,10 +40,15 @@ internal sealed class SlashListState(IReadOnlyList<ISnippet> offered, ILogger lo
             return;
         }
 
-        if (before.Text != now.Text && !FollowSlash(before.Text, now.Text))
+        if (before.Text != now.Text)
         {
-            Close("the \"/\" was edited");
-            return;
+            if (TextChange.Between(before, now).Follow(_slash) is not { } moved)
+            {
+                Close("the \"/\" was edited");
+                return;
+            }
+
+            _slash = moved;
         }
 
         Shown = SnippetPicker.ShownAt(now, _slash, offered);
@@ -64,30 +69,5 @@ internal sealed class SlashListState(IReadOnlyList<ISnippet> offered, ILogger lo
         Shown = null;
         _slash = -1;
         logger.Debug("Add closed the snippet list: {Reason}", reason);
-    }
-
-    // Moves the "/" with an edit before it. False when the edit replaced or deleted it.
-    private bool FollowSlash(string before, string now)
-    {
-        var start = 0;
-        var most = Math.Min(before.Length, now.Length);
-        while (start < most && before[start] == now[start])
-        {
-            start++;
-        }
-
-        var end = 0;
-        while (end < most - start && before[before.Length - 1 - end] == now[now.Length - 1 - end])
-        {
-            end++;
-        }
-
-        if (before.Length - end <= _slash)
-        {
-            _slash += now.Length - before.Length;
-            return true;
-        }
-
-        return start > _slash;
     }
 }

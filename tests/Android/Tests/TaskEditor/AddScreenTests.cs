@@ -11,10 +11,11 @@ public sealed class AddScreen_creating_and_showing
 
     private readonly AddServices _services = new();
 
-    private IAddScreen Create(bool nullTasks = false, bool nullTagColors = false, bool nullTime = false,
+    private IAddScreen Create(bool nullTasks = false, bool nullContacts = false, bool nullTagColors = false, bool nullTime = false,
         bool nullOpener = false, bool nullLogger = false) =>
         AddScreen.Create(
             nullTasks ? null! : _services.Tasks,
+            nullContacts ? null! : _services.Contacts,
             nullTagColors ? null! : _services.TagColors,
             nullTime ? null! : _services.Time,
             nullOpener ? null! : new RecordingScreenOpener(),
@@ -24,6 +25,12 @@ public sealed class AddScreen_creating_and_showing
     public void rejects_null_tasks()
     {
         Assert.Throws<ArgumentNullException>(() => Create(nullTasks: true));
+    }
+
+    [Fact]
+    public void rejects_null_contacts()
+    {
+        Assert.Throws<ArgumentNullException>(() => Create(nullContacts: true));
     }
 
     [Fact]
@@ -54,7 +61,7 @@ public sealed class AddScreen_creating_and_showing
     public void opens_the_add_activity_once_per_show()
     {
         var opener = new RecordingScreenOpener();
-        var screen = AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, opener, _services.Log.CreateLogger());
+        var screen = AddScreen.Create(_services.Tasks, _services.Contacts, _services.TagColors, _services.Time, opener, _services.Log.CreateLogger());
 
         screen.Show();
         Assert.Equal([AddActivity], opener.Opened);
@@ -66,7 +73,7 @@ public sealed class AddScreen_creating_and_showing
     [Fact]
     public void writes_nothing_at_information_or_above()
     {
-        AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger()).Show();
+        AddScreen.Create(_services.Tasks, _services.Contacts, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger()).Show();
 
         _services.Log.Events.AssertNothingAtInformationOrAbove();
     }

@@ -124,3 +124,27 @@ static Memoria.ToDo.Shared.Platform.StoreFailures.Incomplete(System.AggregateExc
 static Memoria.ToDo.Shared.Platform.StoreFailures.MessageOf(System.Exception! failure) -> string?
 static Memoria.ToDo.Shared.Platform.StoreFailures.NoticeFailed(Memoria.ToDo.Shared.Platform.NoticeFailedException! failure) -> string!
 static Memoria.ToDo.Shared.Platform.StoreFailures.Run(System.Action! call, System.Func<System.Exception!, string?>! messageOf, System.Action<string!>! report, Serilog.ILogger! logger) -> bool
+Memoria.ToDo.Shared.Platform.ReleaseRule
+const Memoria.ToDo.Shared.Platform.ReleaseRule.RepositoryUrl = "https://github.com/RazMake/Memoria-ToDo" -> string!
+static Memoria.ToDo.Shared.Platform.ReleaseRule.Desktop.get -> Memoria.ToDo.Shared.Platform.ReleaseRule!
+static Memoria.ToDo.Shared.Platform.ReleaseRule.Android.get -> Memoria.ToDo.Shared.Platform.ReleaseRule!
+Memoria.ToDo.Shared.Platform.ReleaseRule.MaximumReleaseFeeds.get -> int?
+Memoria.ToDo.Shared.Platform.ReleaseRule.VersionOf(string! tag, bool draft, bool prerelease) -> Memoria.ToDo.Shared.Platform.ReleaseVersion?
+Memoria.ToDo.Shared.Platform.ReleaseVersion
+Memoria.ToDo.Shared.Platform.ReleaseVersion.ReleaseVersion() -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.ReleaseVersion(System.Numerics.BigInteger Major, System.Numerics.BigInteger Minor, System.Numerics.BigInteger Patch) -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Major.get -> System.Numerics.BigInteger
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Major.init -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Minor.get -> System.Numerics.BigInteger
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Minor.init -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Patch.get -> System.Numerics.BigInteger
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Patch.init -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.CompareTo(Memoria.ToDo.Shared.Platform.ReleaseVersion other) -> int
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Deconstruct(out System.Numerics.BigInteger Major, out System.Numerics.BigInteger Minor, out System.Numerics.BigInteger Patch) -> void
+Memoria.ToDo.Shared.Platform.ReleaseVersion.Equals(Memoria.ToDo.Shared.Platform.ReleaseVersion other) -> bool
+override Memoria.ToDo.Shared.Platform.ReleaseVersion.GetHashCode() -> int
+~override Memoria.ToDo.Shared.Platform.ReleaseVersion.Equals(object obj) -> bool
+~override Memoria.ToDo.Shared.Platform.ReleaseVersion.ToString() -> string
+static Memoria.ToDo.Shared.Platform.ReleaseVersion.operator !=(Memoria.ToDo.Shared.Platform.ReleaseVersion left, Memoria.ToDo.Shared.Platform.ReleaseVersion right) -> bool
+static Memoria.ToDo.Shared.Platform.ReleaseVersion.operator ==(Memoria.ToDo.Shared.Platform.ReleaseVersion left, Memoria.ToDo.Shared.Platform.ReleaseVersion right) -> bool
+static Memoria.ToDo.Shared.Platform.ReleaseVersion.Parse(string! text) -> Memoria.ToDo.Shared.Platform.ReleaseVersion?

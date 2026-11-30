@@ -335,6 +335,25 @@ public sealed class BackendFailureClassificationTests
     }
 
     [Fact]
+    public async Task Publishes_a_local_storage_error_without_a_pass_or_a_timer_when_loading_the_saved_selection_fails_on_load_setup()
+    {
+        f.Ready();
+        f.Selection.LoadFailure = new IOException("The saved selection cannot be loaded.");
+        await using var sync = f.Create(TimeSpan.FromMinutes(30));
+        var firstNotice = new TaskCompletionSource<(SyncState State, SyncFailure? Failure)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult((sync.Status.State, sync.Status.Failure));
+
+        sync.LoadSetup();
+        var (state, kind) = await firstNotice.Task.WaitAsync(Bound, TestContext.Current.CancellationToken);
+        await sync.StopAsync(CancellationToken.None).WaitAsync(Bound, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SyncState.Error, state);
+        Assert.Equal(SyncFailure.LocalStorage, kind);
+        Assert.Equal(0, f.Git.PassesStarted);
+        Assert.Equal(0, f.Time.ActiveTimerCount);
+    }
+
+    [Fact]
     public async Task Loads_the_saved_repository_selection_once_before_the_first_pass_when_starting()
     {
         f.Ready();

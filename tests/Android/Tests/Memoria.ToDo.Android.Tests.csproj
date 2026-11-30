@@ -25,6 +25,8 @@
     <PackageReference Include="xunit.v3.assert" />
     <PackageReference Include="xunit.v3.runner.utility" />
     <Compile Include="..\PlatformTestHost\**\*.Android.cs" />
+    <!-- The manifest tests read the repository's own files, which only a PC has, so the device test app leaves them out. -->
+    <Compile Remove="App\AndroidManifestTests.cs" />
     <AndroidResource Include="..\PlatformTestHost\Resources\**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
     <TrimmerRootAssembly Include="$(AssemblyName)" />
   </ItemGroup>

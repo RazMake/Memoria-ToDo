@@ -411,6 +411,54 @@ public sealed class ServiceLifecycleTests
     }
 
     [Fact]
+    public async Task Refuses_load_setup_once_stopped()
+    {
+        f.Ready();
+        var sync = f.Create();
+        await sync.StopAsync(CancellationToken.None);
+
+        Assert.Throws<ObjectDisposedException>(() => sync.LoadSetup());
+        Assert.Equal(0, f.Selection.LoadCalls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stopping_or_disposing_waits_for_a_load_that_is_running_and_load_setup_does_not_wait_for_it(bool dispose)
+    {
+        f.Ready();
+        var sync = f.Create();
+        var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var readReturned = false;
+        f.Git.OnReadOrigin = () =>
+        {
+            reading.TrySetResult();
+            Assert.True(release.Wait(TestWait.ForSignal));
+            Volatile.Write(ref readReturned, true);
+        };
+
+        try
+        {
+            sync.LoadSetup();
+            await reading.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+            var stoppedAfterLoadEnded = false;
+            var stop = dispose ? sync.DisposeAsync().AsTask() : sync.StopAsync(CancellationToken.None);
+            var observed = stop.ContinueWith(_ => stoppedAfterLoadEnded = Volatile.Read(ref readReturned), TaskScheduler.Default);
+            release.Set();
+            await stop.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+            await observed.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+            Assert.True(stoppedAfterLoadEnded);
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
+
+    [Fact]
     public async Task Stopping_cancels_a_pending_debounce_and_retry_timers()
     {
         var sync = await f.StartedAndSettledAsync(TimeSpan.FromMinutes(10));

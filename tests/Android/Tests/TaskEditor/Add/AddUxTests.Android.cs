@@ -1,3 +1,4 @@
+using Android.Text.Style;
 using Android.Views;
 using Android.Widget;
 using Google.Android.Material.AppBar;
@@ -22,7 +23,7 @@ public sealed class AddUxTests
     private void CreateAdd()
     {
         _services.UseRepository();
-        AddScreen.Create(_services.Tasks, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger());
+        AddScreen.Create(_services.Tasks, _services.Contacts, _services.TagColors, _services.Time, new RecordingScreenOpener(), _services.Log.CreateLogger());
     }
 
     private static EditText Field(AddActivity activity, int id) => Assert.IsAssignableFrom<EditText>(activity.FindViewById(id));
@@ -177,6 +178,44 @@ public sealed class AddUxTests
 
             Assert.Equal("", Field(activity, Resource.Id.taskeditor_title).Text);
             Assert.Null(_services.Tasks.LoadDraft());
+        });
+    }
+
+    [Fact]
+    public async Task mentions_a_contact_from_the_at_list_shows_its_chip_and_deletes_it_whole_with_the_delete_key()
+    {
+        _services.UseContacts(["{fullName}"],
+            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
+            ContactFiles.Person("bob", "Bob Stan"));
+        CreateAdd();
+        await using var screen = await NativeScreen<AddActivity>.ShowAsync();
+        await screen.CheckAsync(activity =>
+        {
+            var description = Field(activity, Resource.Id.taskeditor_description);
+            description.RequestFocus();
+
+            foreach (var key in "see @ana")
+            {
+                description.EditableText!.Insert(description.SelectionStart, new Java.Lang.String(key.ToString()));
+            }
+
+            var popup = activity.MentionPopup;
+            Assert.True(popup.IsShowing);
+            Assert.Equal(1, popup.ListView!.Count);
+            Assert.Equal("Ana Pop (anap)", popup.ListView.Adapter!.GetItem(0)?.ToString());
+
+            popup.ListView.PerformItemClick(null, 0, popup.ListView.Adapter.GetItemId(0));
+
+            const string Mention = "[Ana Pop](contact:ana \"{fullName}\")";
+            Assert.False(popup.IsShowing);
+            Assert.Equal("see " + Mention, description.Text);
+            var chips = description.EditableText!.GetSpans(0, description.Text!.Length, Java.Lang.Class.FromType(typeof(ReplacementSpan)));
+            Assert.Single(chips!);
+
+            Assert.True(description.DispatchKeyEvent(new KeyEvent(KeyEventActions.Down, Keycode.Del)));
+            description.DispatchKeyEvent(new KeyEvent(KeyEventActions.Up, Keycode.Del));
+
+            Assert.Equal("see ", description.Text);
         });
     }
 

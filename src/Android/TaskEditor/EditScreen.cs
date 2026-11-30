@@ -1,4 +1,5 @@
 using Memoria.ToDo.Android.Platform;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
@@ -6,14 +7,15 @@ namespace Memoria.ToDo.Android.TaskEditor;
 
 public static class EditScreen
 {
-    public static IEditScreen Create(ITasks tasks, ITagColors tagColors, TimeProvider time, IScreenOpener screens, ILogger logger)
+    public static IEditScreen Create(ITasks tasks, IContacts contacts, ITagColors tagColors, TimeProvider time, IScreenOpener screens, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(tagColors);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(screens);
         ArgumentNullException.ThrowIfNull(logger);
-        var screen = new OpeningEditScreen(screens, new(tasks, tagColors, time, logger));
+        var screen = new OpeningEditScreen(screens, new(tasks, contacts, tagColors, time, logger));
         EditActivityServices.Current.Set(screen);
         return screen;
     }

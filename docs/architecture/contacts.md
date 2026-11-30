@@ -227,6 +227,21 @@ Proposed, a decision to confirm: an address resolves by ID only, never by alias,
 
 The screen then shows the stored text, with the mention look. Screens show the new text when contacts change.
 
+### Both apps share their mention rules through Contacts
+
+The user decided, on the [Android Task editor's](android/task-editor.md#both-apps-share-the-mention-rules-through-contacts-and-rendering) question, that each mention rule both apps need moves to the shared module that owns its data, and that Contacts may use [Rendering](rendering.md#public-interface), which finds the mentions in Markdown. Rendering uses no module, so no loop forms. Contacts publishes the rules below, for [Android delivery step 8](android/README.md#delivery-backlog), as [declared below](#public-interface). The desktop switches to them from its own copies, with its behavior unchanged:
+
+- **A row of the "@" list**: the contact's full name and its alias, or its ID when it has none, shown as "Full Name (alias)".
+- **A mention's live text**, or its stored text when Contacts [has none](#a-mentions-text-is-rebuilt-from-the-contact-each-time-it-shows), and a title or description with every mention's live text, for chips, Task View's titles, and the widget.
+- **The "@" list's choices**: up to seven contacts from [search](#search-matches-every-typed-word-in-any-field), the template cycle that starts on the [template used last](#mention-templates-come-from-a-synced-file), the header's text, the mention to insert, and moving the used template first, with the [desktop's words](desktop/task-editor.md#failure-modes) for a failed move.
+
+Decided by the session for step 8, a decision to confirm: **the matching of a search word such as `@anap` moves here too**, as `ContactSearch`. The [desktop's Task list](desktop/task-list.md#search-narrows-the-list) did it itself, and said a second user would move it to a shared home; the Android Task list's [search box](android/task-list.md#tags-and-search-narrow-the-list) is that second user. Contacts can't use Tasks, so it splits the search and checks a task's mentions, and each Task list passes the other words to Tasks' search. It also makes the word a chosen contact puts in a search box, so writing and reading `@alias` have one home. The rules stay the desktop's:
+
+- **A word that starts with "@" names a contact when the rest of it finds one** through `Find`, by alias, then ID, ignoring case.
+- **Every other word is a plain word**: one whose rest finds no contact, "@" alone, and a name two contacts share.
+- **A task matches the named contacts when its title or description holds a mention of each**, by the ID in the mention's address, ignoring case, whatever its stored text and template.
+- **The word for a contact is "@" and its alias**, or its ID when it has none.
+
 ### Sync merges contact files contact by contact and field by field
 
 Sync commits and merges the contact files, the data type files, and the templates file like task files, through [Contacts' merge rules](#public-interface). The user decided how two versions of a group file merge:
@@ -467,6 +482,90 @@ public interface IContactFileRules
     byte[]? Merge(string relativePath, byte[]? basis, byte[]? local, byte[]? remote);
 }
 ```
+
+For [Android delivery step 8](android/README.md#delivery-backlog), Contacts gains the [shared mention rules](#both-apps-share-their-mention-rules-through-contacts), using Rendering's [`Mention`](rendering.md#public-interface). The user decided `MentionRow`, `LiveMentions`, and `MentionChoices`; `ContactSearch` is decided by the session, a decision to confirm:
+
+```csharp
+namespace Memoria.ToDo.Shared.Contacts;
+
+/// A row of the "@" list: the contact's full name, and its alias, or its ID when it has none.
+public sealed record MentionRow(string FullName, string Alias)
+{
+    /// "Full Name (alias)".
+    public string Text { get; }
+
+    /// Throws ArgumentNullException when contact is null.
+    public static MentionRow Of(Contact contact);
+}
+
+/// A mention's text as the apps show it.
+public static class LiveMentions
+{
+    /// Contacts' live text for the mention, or its stored text when Contacts has none.
+    /// Throws ArgumentNullException when an argument is null.
+    public static string TextOf(IContacts contacts, Memoria.ToDo.Shared.Rendering.Mention mention);
+
+    /// The Markdown with each mention's text swapped for TextOf's, through Rendering's WithTexts.
+    /// Throws ArgumentNullException when an argument is null.
+    public static string Of(IContacts contacts, string markdown, bool title);
+}
+
+/// The "@" list's choices for one field. Not thread-safe; used on the UI thread.
+/// Throws ArgumentNullException when an argument is null.
+public sealed class MentionChoices(IContacts contacts, Serilog.ILogger logger)
+{
+    /// The most contacts the list shows.
+    public const int MostShown = 7;
+
+    /// Starts an opening on the first template, the one used last.
+    public void Open();
+
+    /// Up to MostShown contacts Contacts' Search finds for query, in its order.
+    public IReadOnlyList<Contact> Find(string query);
+
+    /// Whether there are two or more templates.
+    public bool CanChangeTemplate { get; }
+
+    /// Moves to the next template, back to the first after the last.
+    public void NextTemplate();
+
+    /// The contact in the current template, as the header shows it. Throws ArgumentNullException when contact is null.
+    public string HeaderOf(Contact contact);
+
+    /// The mention to insert for the contact, in the current template. Throws ArgumentNullException when contact is null.
+    public string MentionOf(Contact contact);
+
+    /// Moves the template of the last MentionOf first, through MoveTemplateFirst, run by the platform's
+    /// StoreFailures.Run as the desktop runs it today. A missing repository folder, unreadable data, or a failed
+    /// read or write returns "The mention format wasn't moved first: " and the reason, and a saved move whose
+    /// notices failed returns the platform's words for that; each is logged at Error. Returns null when the move
+        /// worked, or when MentionOf hasn't been called yet, which writes nothing. Any other exception passes on.
+    public string? MoveUsedTemplateFirst();
+}
+
+/// A search box's text, split into the words Tasks' search matches and the contacts its "@" words name.
+public sealed class ContactSearch
+{
+    /// Splits search at white space, by the rules above. Throws ArgumentNullException when an argument is null.
+    public static ContactSearch Of(IContacts contacts, string search);
+
+    /// The plain words, joined by single spaces, for Tasks' search; empty when there are none.
+    public string Words { get; }
+
+    /// Whether the search names any contact.
+    public bool NamesContacts { get; }
+
+    /// Whether the title's and the description's Markdown between them mention every named contact.
+    /// True when the search names none. Throws ArgumentNullException when an argument is null.
+    public bool MentionsAll(string title, string description);
+
+    /// The search word for the contact: "@" and its alias, or its ID when it has none.
+    /// Throws ArgumentNullException when contact is null.
+    public static string WordFor(Contact contact);
+}
+```
+
+Each Task list keeps only the step that joins the two: `tasks.Search(search.Words, …)`, then the tasks for which `MentionsAll` holds. The Contacts project gains a reference to Rendering's, which the [module map](modules.md#module-map) allows.
 
 ## Failure modes
 

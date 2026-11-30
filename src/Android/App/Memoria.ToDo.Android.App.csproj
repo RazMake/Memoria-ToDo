@@ -5,7 +5,8 @@
     <ApplicationId>com.razmake.memoriatodo</ApplicationId>
     <ApplicationTitle>$(Product)</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!-- The release workflow stamps the real version. A dev build is 0.0.0, which the update check accepts and every release beats. -->
+    <ApplicationDisplayVersion>0.0.0</ApplicationDisplayVersion>
     <!-- Release builds are for phones; debug builds add the emulator's ABI. .NET Android packs native libraries only for these. -->
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <RuntimeIdentifiers Condition="'$(Configuration)' == 'Release'">android-arm64</RuntimeIdentifiers>

@@ -1,4 +1,5 @@
 using Memoria.ToDo.Android.Platform;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
@@ -11,7 +12,7 @@ internal static class AddActivityServices
 }
 
 /// <summary>The parts one <see cref="AddEditor"/> is made of.</summary>
-internal sealed record AddDependencies(ITasks Tasks, ITagColors TagColors, TimeProvider Time, ILogger Logger)
+internal sealed record AddDependencies(ITasks Tasks, IContacts Contacts, ITagColors TagColors, TimeProvider Time, ILogger Logger)
 {
-    public AddEditor NewEditor() => new(Tasks, TagColors, Time, Logger);
+    public AddEditor NewEditor() => new(Tasks, Contacts, TagColors, Time, Logger);
 }

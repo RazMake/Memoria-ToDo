@@ -74,6 +74,60 @@ public sealed class SchedulingTests
     }
 
     [Fact]
+    public async Task Starts_after_load_setup_without_loading_again_and_requests_the_initial_pass_once_the_load_ends()
+    {
+        f.Ready();
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create();
+        sync.LoadSetup();
+
+        sync.Start();
+        await held.HasStarted;
+
+        Assert.Equal(1, f.Selection.LoadCalls);
+        Assert.Equal(1, f.Git.PassesStarted);
+        held.Complete();
+    }
+
+    [Fact]
+    public async Task Starts_after_a_failed_load_setup_without_loading_again_and_still_requests_the_initial_pass()
+    {
+        f.Ready();
+        f.Selection.LoadFailure = new IOException("The saved selection cannot be loaded.");
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create();
+        var firstNotice = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult();
+        sync.LoadSetup();
+        await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        sync.Start();
+        await held.HasStarted;
+
+        Assert.Equal(1, f.Selection.LoadCalls);
+        Assert.Equal(1, f.Git.PassesStarted);
+        held.Complete();
+    }
+
+    [Fact]
+    public async Task Starts_the_periodic_timer_when_start_follows_load_setup()
+    {
+        var interval = TimeSpan.FromMinutes(10);
+        f.Ready();
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create(interval);
+        sync.LoadSetup();
+        sync.Start();
+        await held.HasStarted;
+        held.Complete();
+        await f.Time.WaitForActiveTimerAsync();
+
+        f.Time.Advance(interval);
+
+        await f.Git.WaitForPassesStartedAsync(2);
+    }
+
+    [Fact]
     public async Task Does_not_arm_the_debounce_for_an_edit_saved_before_the_service_is_started()
     {
         f.Ready();

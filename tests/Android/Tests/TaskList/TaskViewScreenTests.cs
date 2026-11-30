@@ -34,6 +34,12 @@ public sealed class TaskViewScreen_creating_and_showing
     }
 
     [Fact]
+    public void rejects_null_contacts()
+    {
+        Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.CreateWithContacts(null));
+    }
+
+    [Fact]
     public void rejects_a_null_add_screen()
     {
         Assert.Throws<ArgumentNullException>(() => TaskViewTestServices.Create(null!, () => { }, new RecordingScreenOpener(), Logger));

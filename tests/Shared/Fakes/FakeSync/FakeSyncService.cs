@@ -15,6 +15,8 @@ public sealed class FakeSyncService : ISyncService
     }
     public int StatusSubscriberCount { get; private set; }
     public int StartCount { get; private set; }
+    public int LoadSetupCount { get; private set; }
+    private bool published;
     public int SyncCount { get; private set; }
     public int StopCount { get; private set; }
     public int DisposeCount { get; private set; }
@@ -50,13 +52,26 @@ public sealed class FakeSyncService : ISyncService
         statusChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Counts the call, and publishes the first setup notice unless <see cref="HoldStartupPublication"/> keeps it back.</summary>
+    public void LoadSetup()
+    {
+        LoadSetupCount++;
+        PublishFirstNotice();
+    }
+
+    /// <summary>Counts the call, and publishes the first setup notice unless <see cref="HoldStartupPublication"/> keeps it back or <see cref="LoadSetup"/> already did.</summary>
     public void Start()
     {
         StartCount++;
-        if (!HoldStartupPublication)
-        {
-            SetupControl.Publish(SetupControl.Snapshot);
-        }
+        PublishFirstNotice();
+    }
+
+    private void PublishFirstNotice()
+    {
+        if (published || HoldStartupPublication)
+            return;
+        published = true;
+        SetupControl.Publish(SetupControl.Snapshot);
     }
 
     public Task<ISyncStatus> SyncNowAsync(CancellationToken cancellationToken)

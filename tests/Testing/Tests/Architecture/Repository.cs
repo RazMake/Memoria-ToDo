@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using System.Text.Json;
+using Memoria.ToDo.Shared.Fakes;
 
 namespace Memoria.ToDo.Architecture;
 
@@ -13,7 +14,7 @@ internal sealed record SourceProject(
 
 internal static class Repository
 {
-    public static string Root { get; } = FindRoot();
+    public static string Root => RepositoryRoot.Path;
 
     public static string ReadModulesMarkdown() =>
         File.ReadAllText(Path.Combine(Root, "docs", "architecture", "modules.md"));
@@ -50,17 +51,4 @@ internal static class Repository
 
     private static IEnumerable<string> Includes(XElement project, string item) =>
         project.Descendants(item).Select(e => (string?)e.Attribute("Include")).OfType<string>();
-
-    private static string FindRoot()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "Memoria.ToDo.slnx")))
-            {
-                return folder.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("Memoria.ToDo.slnx wasn't found above " + AppContext.BaseDirectory);
-    }
 }

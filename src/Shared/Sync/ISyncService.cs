@@ -10,8 +10,15 @@ public interface ISyncService : IAsyncDisposable
     event EventHandler? StatusChanged;
 
     /// <summary>
-    /// Starts automatic triggers and requests the initial sync without waiting for I/O.
-    /// Repeated calls do nothing. Throws ObjectDisposedException after stopping.
+    /// Loads and publishes the setup on the owned worker, without starting automatic triggers or a pass, and returns
+    /// without waiting for I/O. Repeated calls, and calls after Start, do nothing. A later Start doesn't load again, and
+    /// still starts the triggers and requests the initial sync once the load ends. Throws ObjectDisposedException after stopping.
+    /// </summary>
+    void LoadSetup();
+
+    /// <summary>
+    /// Loads and publishes the setup as LoadSetup does, unless it already has, then starts automatic triggers and requests
+    /// the initial sync, without waiting for I/O. Repeated calls do nothing. Throws ObjectDisposedException after stopping.
     /// </summary>
     void Start();
 

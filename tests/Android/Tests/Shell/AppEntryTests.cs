@@ -6,13 +6,46 @@ using Xunit;
 
 namespace Memoria.ToDo.Android.Shell.Tests;
 
-/// <summary>Counts how often Task View was shown.</summary>
+/// <summary>Counts how often Task View was shown, and keeps the task IDs it was asked to expand and the banners it was given.</summary>
 internal sealed class CountingTaskViewScreen : ITaskViewScreen
 {
+    private readonly Lock _gate = new();
+    private readonly List<string> _shownTaskIds = [];
+    private readonly List<TaskViewBanner?> _banners = [];
+
     public bool ResolveSwipesLeft { get; set; }
     public int Shown { get; private set; }
 
+    /// <summary>The task IDs <see cref="Show(string)"/> got, oldest first.</summary>
+    public IReadOnlyList<string> ShownTaskIds
+    {
+        get { lock (_gate) { return [.. _shownTaskIds]; } }
+    }
+
+    /// <summary>Every call of <see cref="ShowBanner"/>, oldest first; null for a call that removed the banner.</summary>
+    public IReadOnlyList<TaskViewBanner?> Banners
+    {
+        get { lock (_gate) { return [.. _banners]; } }
+    }
+
+    /// <summary>The banner Task View shows now: the last one given, or null when none or removed.</summary>
+    public TaskViewBanner? CurrentBanner
+    {
+        get { lock (_gate) { return _banners.Count == 0 ? null : _banners[^1]; } }
+    }
+
     public void Show() => Shown++;
+
+    public void Show(string taskId)
+    {
+        Shown++;
+        lock (_gate) { _shownTaskIds.Add(taskId); }
+    }
+
+    public void ShowBanner(TaskViewBanner? banner)
+    {
+        lock (_gate) { _banners.Add(banner); }
+    }
 }
 
 /// <summary>Counts how often Add was shown.</summary>

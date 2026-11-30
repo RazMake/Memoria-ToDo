@@ -1,15 +1,13 @@
+using Memoria.ToDo.Shared.Platform;
 using Serilog;
-using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Velopack.Sources;
 
 namespace Memoria.ToDo.Desktop.App;
 
 internal sealed class DesktopGithubSource : GithubSource
 {
-    private static readonly (Regex Tag, int MaximumFeeds) DesktopRules = ReadReleaseRules();
     private static readonly JsonSerializerOptions ReleaseJson = new() { RespectRequiredConstructorParameters = true };
     private readonly ILogger _logger;
 
@@ -24,7 +22,8 @@ internal sealed class DesktopGithubSource : GithubSource
     {
         _logger.Information("Reading desktop releases from {Repository}", RepoUri.ToString());
         const int pageSize = 100;
-        var found = new PriorityQueue<GithubRelease, (BigInteger Major, BigInteger Minor, BigInteger Patch)>();
+        var maximumFeeds = ReleaseRule.Desktop.MaximumReleaseFeeds ?? int.MaxValue;
+        var found = new PriorityQueue<GithubRelease, ReleaseVersion>();
         var discarded = 0;
         for (var page = 1; ; page++)
         {
@@ -36,11 +35,9 @@ internal sealed class DesktopGithubSource : GithubSource
             {
                 if (release is null || release.Tag is null || release.Assets is null)
                     throw new JsonException("GitHub returned an incomplete release.");
-                var tag = DesktopRules.Tag.Match(release.Tag);
-                if (tag.Success && !release.Draft && !release.Prerelease)
+                if (ReleaseRule.Desktop.VersionOf(release.Tag, release.Draft, release.Prerelease) is { } version)
                 {
-                    var version = (BigInteger.Parse(tag.Groups[1].Value), BigInteger.Parse(tag.Groups[2].Value), BigInteger.Parse(tag.Groups[3].Value));
-                    if (found.Count < DesktopRules.MaximumFeeds) found.Enqueue(release, version);
+                    if (found.Count < maximumFeeds) found.Enqueue(release, version);
                     else
                     {
                         found.EnqueueDequeue(release, version);
@@ -51,26 +48,10 @@ internal sealed class DesktopGithubSource : GithubSource
             }
             if (releases.Length < pageSize) break;
         }
-        _logger.Debug("Selected up to {Limit} highest desktop versions with tag rule {TagRule}, excluding drafts and prereleases; discarded {Discarded} from {Repository}",
-            DesktopRules.MaximumFeeds, DesktopRules.Tag.ToString(), discarded, RepoUri.ToString());
+        _logger.Debug("Selected up to {Limit} highest desktop versions, excluding drafts and prereleases; discarded {Discarded} from {Repository}",
+            maximumFeeds, discarded, RepoUri.ToString());
         _logger.Information("Read {Count} desktop releases from {Repository}", found.Count, RepoUri.ToString());
         return [.. found.UnorderedItems.Select(item => item.Element).OrderByDescending(release => release.PublishedAt)];
-    }
-
-    private static (Regex Tag, int MaximumFeeds) ReadReleaseRules()
-    {
-        using var stream = typeof(DesktopGithubSource).Assembly.GetManifestResourceStream("release-platforms.json")
-            ?? throw new InvalidOperationException("The release platform definitions are missing.");
-        using var document = JsonDocument.Parse(stream);
-        var root = document.RootElement;
-        var desktop = root.GetProperty("platforms").GetProperty("desktop");
-        var prefix = desktop.GetProperty("tagPrefix").GetString()
-            ?? throw new JsonException("The desktop tag prefix is missing.");
-        var version = root.GetProperty("versionPattern").GetString()
-            ?? throw new JsonException("The release version pattern is missing.");
-        var maximumFeeds = desktop.GetProperty("maximumReleaseFeeds").GetInt32();
-        if (maximumFeeds <= 0) throw new JsonException("The desktop release-feed limit must be positive.");
-        return (new Regex($"\\A{Regex.Escape(prefix)}{version}\\z", RegexOptions.CultureInvariant), maximumFeeds);
     }
 
     private sealed class TaggedRelease : GithubRelease

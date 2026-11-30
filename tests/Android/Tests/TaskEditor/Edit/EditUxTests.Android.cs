@@ -16,7 +16,7 @@ public sealed class EditUxTests
         services.UseRepository();
         var task = services.Tasks.Add(services.Tasks.StartDraft() with { Title = "Original" });
         await MainThread.InvokeOnMainThreadAsync(() =>
-            EditScreen.Create(services.Tasks, services.TagColors, services.Time,
+            EditScreen.Create(services.Tasks, services.Contacts, services.TagColors, services.Time,
                 new RecordingScreenOpener(), services.Log.CreateLogger()).Show(task));
         await using var screen = await NativeScreen<EditActivity>.ShowAsync();
         await screen.CheckAsync(activity =>

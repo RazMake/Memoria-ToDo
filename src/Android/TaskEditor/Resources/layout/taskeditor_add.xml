@@ -19,7 +19,7 @@
       android:paddingVertical="8dp"
       android:textColor="?attr/colorError"
       android:visibility="gone" />
-  <EditText
+  <memoria.todo.taskeditor.SelectionEditText
       android:id="@+id/taskeditor_title"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

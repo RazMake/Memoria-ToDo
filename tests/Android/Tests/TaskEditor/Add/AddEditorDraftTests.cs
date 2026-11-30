@@ -13,25 +13,31 @@ public sealed class AddEditor_creating
     [Fact]
     public void rejects_null_tasks()
     {
-        Assert.Throws<ArgumentNullException>(() => new AddEditor(null!, _services.TagColors, _services.Time, _services.Log.CreateLogger()));
+        Assert.Throws<ArgumentNullException>(() => new AddEditor(null!, _services.Contacts, _services.TagColors, _services.Time, _services.Log.CreateLogger()));
+    }
+
+    [Fact]
+    public void rejects_null_contacts()
+    {
+        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, null!, _services.TagColors, _services.Time, _services.Log.CreateLogger()));
     }
 
     [Fact]
     public void rejects_null_tag_colors()
     {
-        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, null!, _services.Time, _services.Log.CreateLogger()));
+        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, _services.Contacts, null!, _services.Time, _services.Log.CreateLogger()));
     }
 
     [Fact]
     public void rejects_a_null_time_provider()
     {
-        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, _services.TagColors, null!, _services.Log.CreateLogger()));
+        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, _services.Contacts, _services.TagColors, null!, _services.Log.CreateLogger()));
     }
 
     [Fact]
     public void rejects_a_null_logger()
     {
-        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, _services.TagColors, _services.Time, null!));
+        Assert.Throws<ArgumentNullException>(() => new AddEditor(_services.Tasks, _services.Contacts, _services.TagColors, _services.Time, null!));
     }
 }
 

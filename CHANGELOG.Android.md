@@ -11,6 +11,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 - The Settings item opens Configure, where you can change how many days resolved tasks are kept, and turn on "Swipe left to resolve".
 - Your tasks now sync with your other devices through the same Git repository the desktop app uses. Until you set it up, opening the app shows Configure, which guides you through it: name the phone, make its key, share or copy the key to add it to your Git host, then enter the repository's address and tap Set up. The key is made inside the phone and never leaves it. Tasks you added before setting up go along with your other tasks. A long press on the app icon still opens Add at once.
 - Once set up, the phone syncs when you open the app or come back to it, and soon after you save a change. Pull Task View down to sync at once. When sync fails, a line at the top says why and when the phone last synced; tap it to open Configure, which shows the details and a Sync now button.
+- The phone also syncs every 4 hours in the background, when it's on a network and battery saver is off. Changes you leave the app with are pushed once the network is back, even after the app closes.
+- Typing "@" in a task's title or description lists your contacts, the people in the desktop app's contact list. Pick one to mention them: the mention shows as a chip, and the Delete key removes it whole. Task View shows each mentioned contact's current name, and typing "@" in its search finds the tasks that mention a contact.
+- The app now tells you when a new version is out. Once a day it checks this app's releases on GitHub, and Task View shows "Version X is available". Tap Install to download it and open Android's installer. If you leave the app while it downloads, Task View says "Version X is ready to install" when you come back; tap Install to open the installer. The first time, Android asks you to allow the app to install apps.
+- You can add the app's widget to your home screen. It shows your top 5 open tasks and an Add button: tap a task to open it in Task View, or Add to add a task. Until the phone is set up, it shows only the Add button.
 
 ## 1.0.0
 

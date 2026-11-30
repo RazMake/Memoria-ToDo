@@ -25,5 +25,5 @@ internal sealed class MentionsInText
 
     /// <summary>The mentions that show as chips in the text, in the text's own offsets; the text may use "\n" or "\r\n".</summary>
     public IReadOnlyList<Mention> In(string text) =>
-        [.. Mentions.In(text, _isTitle).Where(mention => text.AsSpan(mention.Start, mention.Length).IndexOfAny('\r', '\n') < 0)];
+        Mentions.Chips(text, _isTitle);
 }

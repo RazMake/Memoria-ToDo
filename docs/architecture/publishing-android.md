@@ -2,7 +2,7 @@
 
 Start **Test then Tag and Release Android** on GitHub's Actions page to publish a signed APK. Android has its own tests, version, notes, and queue; it does not wait for a desktop release.
 
-These releases are **prereleases for early testing**, not a finished app or a Google Play publication. [Android's delivery backlog](android/README.md#delivery-backlog) lists what remains.
+By default a run publishes a **stable release**, which installed phones are offered once the app's update check ships. Tick **prerelease** for an early test build that no installed phone is offered. Neither is a Google Play publication. [Android's delivery backlog](android/README.md#delivery-backlog) lists what remains.
 
 **Publication still needs its first real check.** [Pipeline verification](android-releases.md#verification) records the passing tests and signing check. Publishing with your release key has not run yet.
 
@@ -28,9 +28,9 @@ The first command encodes the keystore and pipes it to GitHub CLI, so nothing pr
 
 1. Write the version's user-facing notes in [CHANGELOG.Android.md](../../CHANGELOG.Android.md), following the [changelog guide](../contributing/changelog.md). Commit and push them with the code.
 2. Optionally wait for **Run Android tests** to pass on that commit, which the push to `main` starts, so the release reuses it instead of testing again. Desktop results never count.
-3. Open **Actions > Test then Tag and Release Android > Run workflow** and choose `main`. Leave `part` empty for the [default bump](version-tags.md#making-a-tag-raises-one-part-of-the-latest-version), or enter `major`, `minor`, or `patch`. Leave `tag` and `commit` empty unless using a preview.
-4. Starting this workflow approves publication. It plans the [Android tag](version-tags.md#each-app-has-its-own-tags-and-notes), reuses that commit's Android pass or runs both Android jobs, creates the tag, then builds and signs the APK.
-5. After **Publish** passes, open the repository's **Releases** page and download the APK from that Android prerelease.
+3. Open **Actions > Test then Tag and Release Android > Run workflow** and choose `main`. Leave `part` empty for the [default bump](version-tags.md#making-a-tag-raises-one-part-of-the-latest-version), or enter `major`, `minor`, or `patch`. Leave `tag` and `commit` empty unless using a preview. Leave **prerelease** unticked for a stable release, or tick it for an early test build.
+4. Starting this workflow approves publication. It plans the [Android tag](version-tags.md#each-app-has-its-own-tags-and-notes), reuses that commit's Android pass or runs both Android jobs, creates the tag, then builds and signs the APK. Before publishing, it checks that the draft is stable or a prerelease, as you chose.
+5. After **Publish** passes, open the repository's **Releases** page and download the APK from that Android release.
 
 For a preview before approval, run `node .agents\version-tag.mjs --platform android [<part>] --dry-run` from the repository root. It changes no tag, and requires your committed branch to be in step with origin. The first Android version is 1.0.0. Put its proposed version's notes in the Android changelog before starting the release.
 

@@ -5,7 +5,7 @@ using AndroidX.AppCompat.Widget;
 
 namespace Memoria.ToDo.Android.TaskEditor;
 
-/// <summary>A text field that says when its cursor or selection moves, which Android's EditText has no event for. Add's snippet list closes then.</summary>
+/// <summary>A text field that says when its cursor or selection moves, which Android's EditText has no event for. Add's snippet and "@" lists and mention chips follow it.</summary>
 [Register(RegisteredName)]
 internal sealed class SelectionEditText : AppCompatEditText
 {

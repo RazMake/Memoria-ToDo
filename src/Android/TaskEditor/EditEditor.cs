@@ -1,11 +1,12 @@
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
 using Serilog;
 
 namespace Memoria.ToDo.Android.TaskEditor;
 
-internal sealed class EditEditor(ITasks tasks, ITagColors tagColors, TimeProvider time, ILogger logger)
-    : EditorFields(tasks, tagColors, time, logger)
+internal sealed class EditEditor(ITasks tasks, IContacts contacts, ITagColors tagColors, TimeProvider time, ILogger logger)
+    : EditorFields(tasks, contacts, tagColors, time, logger)
 {
     private TaskItem _started = null!;
     private bool _saved;

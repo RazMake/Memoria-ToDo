@@ -10,4 +10,9 @@
     <InternalsVisibleTo Include="Memoria.ToDo.Android.Tests" />
   </ItemGroup>
 
+  <ItemGroup Condition="$(TargetFramework.EndsWith('-android'))">
+    <!-- WorkManager, for the background sync and the push after leaving. The package doesn't restore for the PC build. -->
+    <PackageReference Include="Xamarin.AndroidX.Work.Runtime" />
+  </ItemGroup>
+
 </Project>

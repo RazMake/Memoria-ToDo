@@ -247,6 +247,126 @@ public sealed class SetupTests
     }
 
     [Fact]
+    public async Task Loads_and_publishes_the_setup_on_load_setup_without_a_pass_or_a_timer()
+    {
+        f.Ready();
+        await using var sync = f.Create(TimeSpan.FromMinutes(30));
+        var firstNotice = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult(sync.Setup.State.RepositoryAddress);
+
+        sync.LoadSetup();
+        var address = await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SyncFixture.ScpAddress, address);
+        Assert.Equal(1, f.Selection.LoadCalls);
+        Assert.Equal(0, f.Git.PassesStarted);
+        Assert.Equal(0, f.Time.ActiveTimerCount);
+    }
+
+    [Fact]
+    public async Task Does_not_load_the_setup_again_when_load_setup_is_repeated()
+    {
+        f.Ready();
+        await using var sync = f.Create();
+        var firstNotice = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult();
+
+        sync.LoadSetup();
+        await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+        sync.LoadSetup();
+        sync.LoadSetup();
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, f.Selection.LoadCalls);
+        Assert.Equal(1, f.Git.OriginReads);
+    }
+
+    [Fact]
+    public async Task Does_nothing_when_load_setup_is_called_after_start()
+    {
+        f.Ready();
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create();
+        sync.Start();
+        await held.HasStarted;
+
+        sync.LoadSetup();
+        held.Complete();
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, f.Selection.LoadCalls);
+        Assert.Equal(1, f.Git.PassesStarted);
+    }
+
+    [Fact]
+    public async Task Loads_the_setup_only_once_when_start_follows_load_setup_before_the_load_ends()
+    {
+        f.Ready();
+        var held = f.Git.ScriptPass();
+        await using var sync = f.Create();
+
+        sync.LoadSetup();
+        sync.Start();
+        await held.HasStarted;
+        held.Complete();
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, f.Selection.LoadCalls);
+    }
+
+    [Fact]
+    public async Task Does_not_arm_a_debounce_for_an_edit_saved_after_only_load_setup()
+    {
+        f.Ready();
+        await using var sync = f.Create();
+        var firstNotice = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult();
+        sync.LoadSetup();
+        await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        f.Tasks.RaiseLocalSaved();
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, f.Time.ActiveTimerCount);
+        Assert.Equal(0, f.Git.PassesStarted);
+    }
+
+    [Fact]
+    public async Task Does_not_arm_a_retry_for_a_manual_sync_that_fails_after_only_load_setup()
+    {
+        f.Ready();
+        f.Git.ScriptPass().Fail(new GitFailureException(SyncFailure.Connection, "Offline."));
+        await using var sync = f.Create();
+        var firstNotice = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult();
+        sync.LoadSetup();
+        await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        var status = await sync.SyncNowAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+        await sync.StopAsync(CancellationToken.None).WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SyncState.Offline, status.State);
+        Assert.Equal(1, f.Git.PassesStarted);
+        Assert.Equal(0, f.Time.ActiveTimerCount);
+    }
+
+    [Fact]
+    public async Task Accepts_a_requested_sync_once_the_load_after_load_setup_has_ended()
+    {
+        f.Ready();
+        await using var sync = f.Create();
+        var firstNotice = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sync.Setup.Changed += (_, _) => firstNotice.TrySetResult();
+        sync.LoadSetup();
+        await firstNotice.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
+
+        sync.RequestSync(f.CloneFolder);
+
+        await f.Git.WaitForPassesStartedAsync(1);
+    }
+
+    [Fact]
     public async Task Selects_the_clone_only_after_cloning_succeeds()
     {
         f.WithKey();

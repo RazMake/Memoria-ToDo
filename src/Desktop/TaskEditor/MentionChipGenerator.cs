@@ -41,6 +41,6 @@ internal sealed class MentionChipGenerator : VisualLineElementGenerator
         var mention = _mentions.Chips.FirstOrDefault(chip => chip.Start == offset);
         return mention is null
             ? null
-            : new InlineObjectElement(mention.Length, new MentionChip(MentionChips.TextOf(_contacts, mention), _theme.IsDark));
+            : new InlineObjectElement(mention.Length, new MentionChip(LiveMentions.TextOf(_contacts, mention), _theme.IsDark));
     }
 }

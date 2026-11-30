@@ -20,5 +20,5 @@ internal sealed class ContactAliasPicking(ITextField field, ChoiceList list, Pop
         return false;
     }
 
-    protected override string TextFor(Contact contact) => "@" + MentionRow.Of(contact).Alias;
+    protected override string TextFor(Contact contact) => ContactSearch.WordFor(contact);
 }

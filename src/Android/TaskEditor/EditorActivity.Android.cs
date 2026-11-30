@@ -42,13 +42,17 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
     private Chip _addTag = null!;
     private (View View, ToolbarButton Button)[] _buttons = [];
     private ActivityResultLauncher _picker = null!;
-    private ListPopupWindow _slashPopup = null!;
+    private TextDropdown _slashList = null!;
+    private TextDropdown _mentionList = null!;
+    private Button _templateButton = null!;
     private BackCallback _backCallback = null!;
-    private IReadOnlyList<ISnippet>? _shownSnippets;
     private Color _textColor;
     private bool _rendering;
 
     protected EditorFields Editor => _editor;
+
+    /// <summary>The "@" list's dropdown, under the field being typed in.</summary>
+    internal ListPopupWindow MentionPopup => _mentionList.Popup;
     protected abstract AddDependencies Dependencies { get; }
     protected abstract EditorFields OpenEditor(Bundle? saved, EditorPlace? place);
     protected abstract bool SaveChanges();
@@ -63,6 +67,11 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         var createdAt = SystemClock.ElapsedRealtime();
         _services = Dependencies;
         _editor = OpenEditor(savedInstanceState, PlaceIn(savedInstanceState));
+        _editor.ContactsChanged += (_, _) =>
+        {
+            _services.Logger.Debug("Editor redraws its chips because Contacts changed");
+            RunOnUiThread(Render);
+        };
         SetContentView(Resource.Layout.taskeditor_add);
 
         _title = Find<EditText>(Resource.Id.taskeditor_title);
@@ -75,7 +84,7 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         _textColor = new Color(_description.CurrentTextColor);
         _picker = RegisterForActivityResult(new ActivityResultContracts.PickVisualMedia(), this);
         ConnectSlashList();
-
+        ConnectMentionList();
         ConnectMenu();
         ConnectToolbar();
         ConnectFields();
@@ -85,9 +94,16 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         Render();
     }
 
+    protected override void OnStart()
+    {
+        base.OnStart();
+        _editor.WatchContacts();
+    }
+
     protected override void OnStop()
     {
         base.OnStop();
+        _editor.UnwatchContacts();
         Sync();
         Stopped();
     }
@@ -114,20 +130,12 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
     // The snippet list: a popup under the description that doesn't take focus, so the keyboard stays up. Back closes it.
     private void ConnectSlashList()
     {
-        _slashPopup = new ListPopupWindow(this)
+        _slashList = new TextDropdown(this, _description);
+        _slashList.Chosen += (_, position) => ChooseSnippet(_editor.SlashList![position]);
+        _slashList.Dismissed += (_, _) =>
         {
-            AnchorView = _description,
-            Width = ViewGroup.LayoutParams.MatchParent,
-            InputMethodMode = ListPopupWindowInputMethodMode.Needed,
-        };
-        _slashPopup.ItemClick += (_, e) => ChooseSnippet(_shownSnippets![e.Position]);
-        _slashPopup.DismissEvent += (_, _) =>
-        {
-            if (_shownSnippets is not null)
-            {
-                _editor.CloseSlashList();
-                RenderSlashList();
-            }
+            _editor.CloseSlashList();
+            RenderSlashList();
         };
         _backCallback = new BackCallback(() =>
         {
@@ -135,6 +143,10 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
             {
                 _editor.CloseSlashList();
                 RenderSlashList();
+            }
+            else if (_editor.CloseMentionList())
+            {
+                RenderMentionList();
             }
             else
             {
@@ -144,7 +156,35 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
             }
         });
         OnBackPressedDispatcher.AddCallback(this, _backCallback);
-        Find<SelectionEditText>(Resource.Id.taskeditor_description).SelectionMoved += (_, _) => SelectionMoved();
+        foreach (var (field, view) in new[] { (EditorField.Title, _title), (EditorField.Description, _description) })
+        {
+            ((SelectionEditText)view).SelectionMoved += (_, _) => SelectionMoved(field, view);
+        }
+    }
+
+    // The "@" list: a dropdown under the field being typed in that doesn't take focus, so the keyboard stays up. A button at its
+    // top moves to the next mention template while there is more than one.
+    private void ConnectMentionList()
+    {
+        _mentionList = new TextDropdown(this);
+        _templateButton = new Button(this, null, AndroidResource.Attribute.BorderlessButtonStyle);
+        _templateButton.Click += (_, _) =>
+        {
+            Sync();
+            _editor.NextMentionTemplate();
+            RenderMentionList();
+        };
+        _mentionList.Chosen += (_, position) =>
+        {
+            Sync();
+            _editor.ChooseMention(position);
+            Render();
+        };
+        _mentionList.Dismissed += (_, _) =>
+        {
+            _editor.CloseMentionList();
+            RenderMentionList();
+        };
     }
 
     private sealed class BackCallback(Action closed) : OnBackPressedCallback(true)
@@ -213,6 +253,11 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
                 {
                     _editor.FocusedField = field;
                     RenderToolbar();
+                }
+                else
+                {
+                    _editor.FocusLost(field);
+                    RenderMentionList();
                 }
             };
         }
@@ -295,13 +340,7 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         _editor.Edit(EditorField.Description, Snapshot(_description));
     }
 
-    private static TextAndSelection Snapshot(EditText view)
-    {
-        var text = view.Text ?? "";
-        var start = Math.Clamp(Math.Min(view.SelectionStart, view.SelectionEnd), 0, text.Length);
-        var end = Math.Clamp(Math.Max(view.SelectionStart, view.SelectionEnd), start, text.Length);
-        return new TextAndSelection(text, start, end - start);
-    }
+    private static TextAndSelection Snapshot(EditText view) => EditTextSnapshot.Of(view);
 
     private void Typed(EditorField field, EditText view)
     {
@@ -329,19 +368,42 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
 
         RenderMessage();
         RenderSlashList();
+        RenderMentionList();
     }
 
     // The cursor moved. Text changes are handled when their text arrives, so only a move in the text the editor already holds counts.
-    private void SelectionMoved()
+    private void SelectionMoved(EditorField field, EditText view)
     {
-        var snapshot = Snapshot(_description);
-        if (_rendering || snapshot.Text != _editor.Description.Text || snapshot == _editor.Description)
+        var snapshot = Snapshot(view);
+        var model = field == EditorField.Title ? _editor.Title : _editor.Description;
+        if (_rendering || snapshot.Text != model.Text || snapshot == model)
         {
             return;
         }
 
-        _editor.Edit(EditorField.Description, snapshot);
-        RenderSlashList();
+        _editor.Edit(field, snapshot);
+        Refresh(field, view);
+    }
+
+    private void RenderMentionList()
+    {
+        var rows = _editor.MentionRows;
+        if (rows is null)
+        {
+            _mentionList.Hide();
+            return;
+        }
+
+        var template = _editor.MentionTemplate;
+        if (template is not null)
+        {
+            _templateButton.Text = template;
+        }
+
+        _mentionList.Show(
+            [.. rows.Select(row => row.Text)],
+            _editor.MentionField == EditorField.Title ? _title : _description,
+            template is null ? null : _templateButton);
     }
 
     private void RenderSlashList()
@@ -349,23 +411,11 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         var snippets = _editor.SlashList;
         if (snippets is null)
         {
-            _shownSnippets = null;
-            if (_slashPopup.IsShowing)
-            {
-                _slashPopup.Dismiss();
-            }
-
+            _slashList.Hide();
             return;
         }
 
-        if (_shownSnippets is not null && _shownSnippets.SequenceEqual(snippets) && _slashPopup.IsShowing)
-        {
-            return;
-        }
-
-        _shownSnippets = snippets;
-        _slashPopup.SetAdapter(new ArrayAdapter<string>(this, AndroidResource.Layout.SimpleListItem1, [.. snippets.Select(snippet => snippet.Name)]));
-        _slashPopup.Show();
+        _slashList.Show([.. snippets.Select(snippet => snippet.Name)]);
     }
 
     private void Render()
@@ -386,6 +436,7 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         }
 
         RenderSlashList();
+        RenderMentionList();
     }
 
     private void Show(EditorField field, EditText view)
@@ -406,7 +457,7 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
 
     private void RenderStyles(EditorField field, EditText view) =>
         (field == EditorField.Title ? _titleStyler : _descriptionStyler)
-            .Apply(view.EditableText!, _editor.SpansOf(field), TextLooks.Of(IsDark()), _textColor);
+            .Apply(view.EditableText!, _editor.SpansOf(field), _editor.MentionChipsOf(field), TextLooks.Of(IsDark()), _textColor, Resources!.DisplayMetrics!.Density);
 
     private void RenderMessage()
     {

@@ -28,62 +28,6 @@ public class MentionChipsTests
     private static readonly int ChipEnd = 2 + AnaLength;
 
     [Unit]
-    public class What_a_chip_shows
-    {
-        private readonly EditorServices _services = new();
-
-        [Fact]
-        public void It_shows_the_contacts_live_text_in_the_mentions_template_not_the_stored_text()
-        {
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop", ("title", "Engineer")));
-
-            var text = MentionChips.TextOf(_services.Contacts, Chip(0, template: "{fullName} ({title})", stored: "Old Name"));
-
-            Assert.Equal("Ana Pop (Engineer)", text);
-        }
-
-        [Fact]
-        public void It_shows_the_stored_text_when_no_contact_has_the_address()
-        {
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop"));
-
-            var text = MentionChips.TextOf(_services.Contacts, Chip(0, address: "contact:zed", stored: "Zed Old"));
-
-            Assert.Equal("Zed Old", text);
-        }
-
-        [Fact]
-        public void It_shows_the_stored_text_when_the_template_is_not_valid()
-        {
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop"));
-
-            var text = MentionChips.TextOf(_services.Contacts, Chip(0, template: "{nope}", stored: "Ana Old"));
-
-            Assert.Equal("Ana Old", text);
-        }
-
-        [Fact]
-        public void It_is_Markdown_with_each_value_escaped_when_live_and_the_stored_text_as_written_when_not()
-        {
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana *QA*", ("alias", "anap")));
-
-            var live = MentionChips.TextOf(_services.Contacts, Chip(0, template: "{fullName} (_{alias}_)", stored: "Old"));
-            var stored = MentionChips.TextOf(_services.Contacts, Chip(0, address: "contact:zed", stored: "Zed \\*QA\\* (_zz_)"));
-
-            Assert.Equal("Ana \\*QA\\* (_anap_)", live);
-            Assert.Equal("Zed \\*QA\\* (_zz_)", stored);
-        }
-
-        [Fact]
-        public void It_shows_the_stored_text_with_no_repository()
-        {
-            var text = MentionChips.TextOf(_services.Contacts, Chip(0, stored: "Ana Old"));
-
-            Assert.Equal("Ana Old", text);
-        }
-    }
-
-    [Unit]
     public class What_an_editor_shows_for_a_mention
     {
         private const string Template = "{fullName} (_{alias}_)";

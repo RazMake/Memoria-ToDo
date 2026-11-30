@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Memoria.ToDo.Desktop.FormattedView;
 using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Rendering;
 
 namespace Memoria.ToDo.Desktop.TaskEditor;
@@ -51,7 +52,7 @@ internal sealed class MentionPopupList : ListBox
         Focusable = false;
         ScrollViewer.SetHorizontalScrollBarVisibility(this, ScrollBarVisibility.Disabled);
         AutomationProperties.SetAutomationId(this, "MentionList");
-        AlternationCount = ContactPicking.MostShown; // A row's alternation index is its position, which finds its row.
+        AlternationCount = MentionChoices.MostShown; // A row's alternation index is its position, which finds its row.
         Template = HeaderHintAndRows(headerClicked);
         ClickableItems.AttachByPosition(this, Row(shower, this), list.Choose);
         ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(StackPanel)));

@@ -14,9 +14,6 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 /// </summary>
 internal abstract class ContactPicking
 {
-    /// <summary>The most contacts the list shows.</summary>
-    public const int MostShown = 7;
-
     private readonly ChoiceList _list;
     private readonly PopupLists _popups;
     private readonly ILogger _logger;
@@ -29,10 +26,10 @@ internal abstract class ContactPicking
     protected ContactPicking(ITextField field, ChoiceList list, PopupLists popups, IContacts contacts, ILogger? logger = null)
     {
         Field = field;
-        Contacts = contacts;
         _list = list;
         _popups = popups;
         _logger = logger ?? Serilog.Core.Logger.None;
+        Choices = new MentionChoices(contacts, _logger);
         var otherListWasOpen = popups.WatchOtherTypedListOpenAtEdits(field, list);
 
         // An edit that only removes text may leave the cursor at the end of a typed query: see OpenAfterErase.
@@ -95,7 +92,8 @@ internal abstract class ContactPicking
     /// <summary>The help line under the header; empty for a list with none.</summary>
     public virtual string TemplateHint => "";
 
-    protected IContacts Contacts { get; }
+    /// <summary>The list's choices, opened afresh each time the list opens.</summary>
+    protected MentionChoices Choices { get; }
 
     /// <summary>The list this picking shows its contacts in.</summary>
     protected ChoiceList List => _list;
@@ -161,6 +159,7 @@ internal abstract class ContactPicking
     private void Start(int at)
     {
         _at = Field.AnchorAt(at, staysBefore: false);
+        Choices.Open();
         Opening();
         Update(opening: true);
     }
@@ -182,7 +181,7 @@ internal abstract class ContactPicking
             return;
         }
 
-        _shown = [.. Contacts.Search(query).Take(MostShown)];
+        _shown = Choices.Find(query);
         if (_shown.Count == 0)
         {
             _closingForNoMatch = true;

@@ -30,13 +30,14 @@ function checkContents(actual) {
 }
 
 export function validateUploadedApk(release, expected) {
+  if (typeof expected.prerelease !== 'boolean') throw new Error('The run must choose prerelease or stable.');
   checkContents(expected);
   const asset = release?.assets?.[0];
-  if (release?.tag_name !== expected.tag || release.draft !== true || release.prerelease !== true
+  if (release?.tag_name !== expected.tag || release.draft !== true || release.prerelease !== expected.prerelease
     || !Array.isArray(release.assets) || release.assets.length !== 1 || asset?.name !== expected.name
     || asset.state !== 'uploaded' || asset.size !== expected.size
     || asset.digest !== `sha256:${expected.sha256.toLowerCase()}`) {
-    throw new Error('The prerelease draft does not contain exactly the completed, validated APK.');
+    throw new Error(`The ${expected.prerelease ? 'prerelease' : 'stable'} draft does not contain exactly the completed, validated APK.`);
   }
 }
 
@@ -50,7 +51,7 @@ export async function publishApk(file, expected, ports) {
   ports.write(`Verifying uploaded APK ${file}\n`);
   await ports.verifyUpload(file, actual);
   await ports.publish();
-  ports.write(`Published Android prerelease ${expected.version}\n`);
+  ports.write(`Published Android ${expected.prerelease ? 'prerelease' : 'release'} ${expected.version}\n`);
 }
 
 async function sha256Of(file) {
@@ -83,6 +84,8 @@ export async function inspectApk(file, sdk, jdk, execute) {
   return { size, badging, signature, sha256 };
 }
 
+const usage = 'usage: android-apk.mjs --tag <tag> --apk <file> --keystore <file> --sdk <directory> --jdk <directory> --prerelease <true|false>';
+
 async function main(args) {
   if (args.length === 2 && args[0] === '--build-properties') {
     const platform = platformOf('android');
@@ -94,12 +97,13 @@ async function main(args) {
   }
   const values = {};
   for (let i = 0; i < args.length; i += 2) {
-    if (!['--tag', '--apk', '--keystore', '--sdk', '--jdk'].includes(args[i]) || !args[i + 1] || values[args[i]]) {
-      throw new Error('usage: android-apk.mjs --tag <tag> --apk <file> --keystore <file> --sdk <directory> --jdk <directory>');
+    if (!['--tag', '--apk', '--keystore', '--sdk', '--jdk', '--prerelease'].includes(args[i]) || !args[i + 1] || values[args[i]]) {
+      throw new Error(usage);
     }
     values[args[i]] = args[i + 1];
   }
-  if (Object.keys(values).length !== 5) throw new Error('Every APK publication argument is required.');
+  if (Object.keys(values).length !== 6 || !['true', 'false'].includes(values['--prerelease'])) throw new Error(usage);
+  const prerelease = values['--prerelease'] === 'true';
   const platform = platformOf('android');
   const version = checkedVersion(values['--tag'], platform).join('.');
   const versionCode = versionCodeOf(values['--tag'], platform);
@@ -115,7 +119,7 @@ async function main(args) {
   const notes = await execute('node', ['.agents/version-tag.mjs', '--platform', 'android', '--notes', values['--tag']]);
   let notesDirectory;
   await withCleanup(async () => {
-    await publishApk(resolve(values['--apk']), { applicationId, version, versionCode, abi: platform.abi, certificate }, {
+    await publishApk(resolve(values['--apk']), { applicationId, version, versionCode, abi: platform.abi, certificate, prerelease }, {
       write: text => process.stdout.write(text),
       inspect: file => inspectApk(file, values['--sdk'], values['--jdk'], execute),
       async createDraft() {
@@ -123,13 +127,13 @@ async function main(args) {
         const notesFile = join(notesDirectory, 'notes.md');
         await writeFile(notesFile, notes);
         await execute('gh', ['release', 'create', values['--tag'], '--repo', process.env.GITHUB_REPOSITORY,
-          '--verify-tag', '--draft', '--prerelease', '--latest=false', '--title', `${product} Android ${version}`, '--notes-file', notesFile]);
+          '--verify-tag', '--draft', `--prerelease=${prerelease}`, '--latest=false', '--title', `${product} Android ${version}`, '--notes-file', notesFile]);
       },
       upload: file => execute('gh', ['release', 'upload', values['--tag'], file, '--repo', process.env.GITHUB_REPOSITORY]),
       verifyUpload: async (file, actual) => validateUploadedApk(await github.release(values['--tag']),
-        { tag: values['--tag'], name: basename(file), size: actual.size, sha256: actual.sha256 }),
+        { tag: values['--tag'], name: basename(file), size: actual.size, sha256: actual.sha256, prerelease }),
       publish: () => execute('gh', ['release', 'edit', values['--tag'], '--repo', process.env.GITHUB_REPOSITORY,
-        '--draft=false', '--prerelease', '--latest=false']),
+        '--draft=false', `--prerelease=${prerelease}`, '--latest=false']),
     });
   }, async () => { if (notesDirectory) await rm(notesDirectory, { recursive: true, force: true }); });
 }

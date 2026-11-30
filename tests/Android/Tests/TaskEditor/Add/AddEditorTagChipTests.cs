@@ -27,7 +27,7 @@ public sealed class AddEditor_tag_chips : AddEditorTestBase
     {
         var empty = new AddServices();
         empty.UseRepository();
-        var editor = new AddEditor(empty.Tasks, empty.TagColors, empty.Time, empty.Log.CreateLogger());
+        var editor = empty.NewAddEditor();
 
         editor.Open();
 

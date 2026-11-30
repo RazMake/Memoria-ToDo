@@ -3,31 +3,28 @@ using Memoria.ToDo.Shared.Sync;
 namespace Memoria.ToDo.Android.Shell;
 
 /// <summary>
-/// Asks Sync for a pass when the user comes back to the app on a configured phone. It counts the app's started screens,
-/// and a screen starting when none was showing is a coming back, except the very first start of the process, since
-/// Sync's own start runs a pass then, and the start of a screen Android recreated. Android reports starts and stops on
-/// the main thread.
+/// Starts Sync when the process's first screen starts, since Sync's start runs a pass then, and asks it for a pass when
+/// the user comes back to the app on a configured phone: a screen starting when none was started, other than that first
+/// start and the start of a screen Android recreated. When the last started screen stops while changes wait, it
+/// schedules the push. Android reports starts and stops on the main thread.
 /// </summary>
-internal sealed class ComingBack(ISyncSetup setup, SyncRequests requests, Serilog.ILogger logger)
+internal sealed class ComingBack(
+    StartedScreens screens, Action startSync, ISyncSetup setup, SyncRequests requests, Func<bool> changesWait,
+    IWorkScheduler scheduler, Serilog.ILogger logger)
 {
-    private int _started;
-    private int _recreating;
-    private bool _anyStartSeen;
-
     public void ScreenStarted()
     {
-        if (_recreating > 0)
+        switch (screens.Started())
         {
-            _recreating--;
-            logger.Debug("A screen started again after Android recreated it, which isn't the user coming back");
-            return;
-        }
-
-        var first = !_anyStartSeen;
-        _anyStartSeen = true;
-        if (++_started != 1 || first)
-        {
-            return;
+            case ScreenStart.Recreated:
+                logger.Debug("A screen started again after Android recreated it, which isn't the user coming back");
+                return;
+            case ScreenStart.First:
+                logger.Information("The first screen started, so sync starts");
+                startSync();
+                return;
+            case ScreenStart.Another:
+                return;
         }
 
         if (!setup.State.IsConfigured)
@@ -42,19 +39,21 @@ internal sealed class ComingBack(ISyncSetup setup, SyncRequests requests, Serilo
 
     /// <summary>
     /// A screen stopped. When Android stops it to recreate it, it still counts as started: the new instance's start
-    /// that follows replaces it and isn't counted.
+    /// that follows replaces it and isn't counted. When the last started screen stops, the user has left the app, and
+    /// the push is scheduled if changes wait.
     /// </summary>
     public void ScreenStopped(bool recreating)
     {
-        if (recreating)
+        if (screens.Stopped(recreating))
         {
-            _recreating++;
-            return;
-        }
-
-        if (_started > 0)
-        {
-            _started--;
+            if (changesWait())
+            {
+                scheduler.Schedule(BackgroundWork.Push);
+            }
+            else
+            {
+                logger.Debug("The user left the app with no changes waiting, so no push is scheduled");
+            }
         }
     }
 }

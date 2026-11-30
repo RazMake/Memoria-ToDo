@@ -28,6 +28,9 @@ internal sealed class TaskViewActivity : AppCompatActivity
     private ITagChipRow _tags = null!;
     private TextView _message = null!;
     private LinearLayout _undo = null!;
+    private LinearLayout _banner = null!;
+    private TextView _bannerText = null!;
+    private Button _bannerAction = null!;
     private TextView _undoLabel = null!;
     private EditText _search = null!;
 
@@ -62,6 +65,11 @@ internal sealed class TaskViewActivity : AppCompatActivity
 
         _search = FindViewById<EditText>(Resource.Id.tasklist_search)!;
         _search.AfterTextChanged += (_, _) => _model.SetSearch(_search.Text ?? "");
+        ContactAliasList.Attach(this, _search, _actions.Contacts, _actions.Logger);
+        _banner = FindViewById<LinearLayout>(Resource.Id.tasklist_banner)!;
+        _bannerText = FindViewById<TextView>(Resource.Id.tasklist_banner_text)!;
+        _bannerAction = FindViewById<Button>(Resource.Id.tasklist_banner_action)!;
+        _bannerAction.Click += (_, _) => _model.BannerActionTapped();
         _message = FindViewById<TextView>(Resource.Id.tasklist_message)!;
         _undo = FindViewById<LinearLayout>(Resource.Id.tasklist_undo_bar)!;
         _undoLabel = FindViewById<TextView>(Resource.Id.tasklist_undo_label)!;
@@ -145,6 +153,11 @@ internal sealed class TaskViewActivity : AppCompatActivity
         }
 
         _message.Text = _model.Message;
+        var banner = _model.Banner;
+        _banner.Visibility = banner is null ? ViewStates.Gone : ViewStates.Visible;
+        _bannerText.Text = banner?.Text ?? "";
+        _bannerAction.Text = banner?.ActionLabel ?? "";
+        _bannerAction.Visibility = banner?.ActionLabel is null ? ViewStates.Gone : ViewStates.Visible;
         _message.Visibility = _model.Message.Length == 0 ? ViewStates.Gone : ViewStates.Visible;
         _undo.Visibility = _model.UndoPending ? ViewStates.Visible : ViewStates.Gone;
         _undoLabel.Text = _model.UndoLabel;
@@ -263,7 +276,7 @@ internal sealed class TaskRows(TaskViewActivity activity, TaskViewModel model) :
         public void Show(TaskItem task)
         {
             _task = task;
-            MarkdownText.ShowTitle(_title, task.Title, _model.OpenLink);
+            MarkdownText.ShowTitle(_title, _model.TitleOf(task), _model.OpenLink);
             var expanded = _model.ExpandedTask?.Id == task.Id;
             _edit.Visibility = expanded ? ViewStates.Visible : ViewStates.Gone;
             _description.RemoveAllViews();

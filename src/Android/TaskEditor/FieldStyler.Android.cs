@@ -7,13 +7,13 @@ namespace Memoria.ToDo.Android.TaskEditor;
 
 /// <summary>
 /// Styles one field's text from Rendering's spans: the colors of the theme's text look, bold, italic, strike-through,
-/// underlined links, monospace code, larger headings, and dimmed Markdown marks. Each call replaces the spans the last one added.
+/// underlined links, monospace code, larger headings, dimmed Markdown marks, and a chip over each mention. Each call replaces the spans the last one added.
 /// </summary>
 internal sealed class FieldStyler
 {
     private readonly List<Java.Lang.Object> _applied = [];
 
-    public void Apply(IEditable text, IReadOnlyList<StyledSpan> spans, TextLook look, Color textColor)
+    public void Apply(IEditable text, IReadOnlyList<StyledSpan> spans, IReadOnlyList<MentionChip> chips, TextLook look, Color textColor, float density)
     {
         foreach (var old in _applied)
         {
@@ -27,6 +27,15 @@ internal sealed class FieldStyler
             if (span.Start < end)
             {
                 Style(text, span, span.Start, end, look, textColor);
+            }
+        }
+
+        foreach (var chip in chips)
+        {
+            var end = Math.Min(chip.Start + chip.Length, text.Length());
+            if (chip.Start < end)
+            {
+                Add(text, new MentionChipSpan(chip.Text, look, density), chip.Start, end);
             }
         }
     }
