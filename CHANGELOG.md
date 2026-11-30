@@ -6,6 +6,8 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+## 1.6.0
+
 - On the desktop, when you clone an empty repository in Configure, the app now adds a small set of example tasks and contacts to it. Change or delete them as you like. If they can't be added, Configure says why and doesn't finish the clone.
 
 - A photo taken sideways or mirrored now shows the right way round in a task when Add or the editor has to shrink it or convert it. Before, it could show turned on its side.
