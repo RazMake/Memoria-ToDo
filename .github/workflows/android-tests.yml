@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libpulse0
-      - name: Run native UX and Android-process integration tests on an emulator
+      - name: Check real app startup and run native tests on an emulator
         run: |
           node .agents/android-device-tests.mjs --project tests/Android/Tests/Memoria.ToDo.Android.Tests.csproj `
             --results-directory test-results/android-device --emulator

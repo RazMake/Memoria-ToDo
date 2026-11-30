@@ -37,9 +37,9 @@ Decided by the session for [delivery step 3](README.md#delivery-backlog), each a
 
 ### The widget shows the top tasks and an Add button
 
-The home-screen widget has an Add button and shows the top tasks. Proposed, each a decision to confirm:
+The home-screen widget has an Add button and shows the top tasks. User-confirmed choices are marked below; the remaining choices are proposed:
 
-- It shows the top 5 open tasks in rank order, from the [Task list](task-list.md#public-interface), with titles in plain text.
+- Decided by the user: it shows the top 5 open tasks in rank order, from the [Task list](task-list.md#public-interface), with titles in plain text.
 - Tapping a task opens Task View with that task expanded.
 - It updates after each sync and each change: Shell redraws it whenever the top tasks change ([widget updates](https://developer.android.com/develop/ui/views/appwidgets/advanced)).
 - Until the phone is configured, or when the tasks can't be read, it shows only the Add button.
@@ -48,7 +48,7 @@ The home-screen widget has an Add button and shows the top tasks. Proposed, each
 
 Proposed for [delivery step 9](README.md#delivery-backlog), each a decision to confirm: the widget's taps go through Shell's entry screen, as the app shortcut does, and Shell logs each at Information as a way in. Which rows show is decided by a plain class the PC tests run; one device test checks that Android can draw them.
 
-Decided by the session for [delivery step 9](README.md#delivery-backlog), each a decision to confirm:
+Decisions for [delivery step 9](README.md#delivery-backlog): user-confirmed choices are marked below; the remaining choices are proposed.
 
 - **What it draws:**
   - It redraws only on the three notices above. Connecting it draws nothing; Android asks once the widget is placed.
@@ -57,7 +57,7 @@ Decided by the session for [delivery step 9](README.md#delivery-backlog), each a
 - **Its taps:**
   - A task tap opens Task View on that task at once, without waiting for Sync.
   - Each tap has its own action, logged at Information as a way in that names the widget.
-  - A tap with no task ID is refused.
+  - Decided by the user: a tap with no task ID is refused.
 - **It reads the top tasks on the thread that asks for the redraw.**
 
 ### Sync runs while the app is open, and every few hours in the background
@@ -74,12 +74,15 @@ The Android app isn't meant to always run, so it syncs when it opens, soon after
 
 Background work runs through WorkManager, Android's library for work that must finish after the app closes ([WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work)). WorkManager has no battery-saver condition, so the background sync checks battery saver itself and skips the run ([PowerManager](https://developer.android.com/reference/android/os/PowerManager#isPowerSaveMode())).
 
-Proposed, each a decision to confirm:
+Decided by the user:
 
 - The background sync runs every 4 hours, and also needs the battery not to be low.
-- "The app opens" includes coming back to it after leaving it.
 - While the app is open, a failed sync retries as on the desktop. In the background, a failed sync waits for the next run, and a waiting push retries with WorkManager's growing waits.
 - Sync's own 30-minute timer doesn't run on the phone: Shell passes Sync no periodic interval, as [Sync's public interface](../sync.md#public-interface) proposes.
+
+Proposed, each a decision to confirm:
+
+- "The app opens" includes coming back to it after leaving it.
 - The app shows no notifications, so it never asks for that permission. Sync status shows in [Task View](task-list.md#task-view-shows-sync-status-and-banners) and [Configure](configure.md#configure-shows-how-sync-is-doing).
 
 Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm:
@@ -108,17 +111,17 @@ Decided by the session for [delivery step 5](README.md#delivery-backlog), each a
 - **A failed background sync waits for the next run**, since Sync's retries start only with `Start`. A waiting push still retries through WorkManager.
 - The desktop is unchanged.
 
-Proposed for [delivery step 6](README.md#delivery-backlog), each a decision to confirm:
+Decisions for [delivery step 6](README.md#delivery-backlog): user-confirmed choices are marked below; the remaining choices are proposed.
 
 - **The background work uses the Sync the composition root built.** WorkManager starts the app's process when it runs work, so the composition root has already built Sync and connected Shell. The work asks for one pass through Sync. Once a screen has started Sync, that pass joins one already running, such as the start's. In a process with no screen, it's the only pass.
 - **The periodic sync is one unique work, `memoria-sync`**, which Shell schedules each time the composition root connects it, keeping the existing schedule. So it never runs twice, and an update keeps it.
-- **A background run waits up to 30 seconds for Sync's first setup notice**, then skips with a Warning. A run on a phone that isn't configured, or a periodic sync in battery saver, skips and counts as done, with an Information entry saying why.
-- **The push ignores battery saver**, which the table above sets only for the periodic sync, so a waiting change isn't held for hours. Decided by the session, a decision to confirm.
-- **A push whose 30-second wait for the setup notice runs out asks WorkManager for a retry**, since changes still wait; the periodic sync counts it as done, since its next run is the retry. Decided by the session, a decision to confirm.
+- **Decided by the user: a background run waits up to 30 seconds for Sync's first setup notice**, then skips with a Warning. A run on a phone that isn't configured, or a periodic sync in battery saver, skips and counts as done, with an Information entry saying why.
+- **Decided by the user: the push ignores battery saver**, which the table above sets only for the periodic sync, so a waiting change isn't held for hours.
+- **Decided by the user: a push whose 30-second wait for the setup notice runs out asks WorkManager for a retry**, since changes still wait; the periodic sync counts it as done, since its next run is the retry.
 - **Shell logs each work it schedules at Information, naming it.**
 - **The periodic sync checks battery saver before it waits for the setup notice**, so a skipped run never waits 30 seconds. Decided by the session, a decision to confirm.
 - **A run whose request for a pass throws logs an Error with the exception and counts as done**, for both works, since a Sync that isn't ready or is shutting down won't recover on a retry. A pass that runs logs its end state at Information. Decided by the session, a decision to confirm.
-- **The push's first retry waits 30 seconds, and each later one waits twice as long as the last** ([WorkManager's exponential backoff](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#retries_backoff)). Decided by the session, a decision to confirm.
+- **Decided by the user: the push's first retry waits 30 seconds, and each later one waits twice as long as the last** ([WorkManager's exponential backoff](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#retries_backoff)).
 - **The work runs on WorkManager's own thread and stops waiting when WorkManager stops it**, such as when the network drops or after its 10-minute limit. A stopped push is retried by WorkManager.
 - **Shell's background rules sit in plain classes the PC tests run**: what to schedule, when a run skips, and what a run's result is. A thin Android class turns them into WorkManager calls, so only one device test checks that WorkManager starts the worker by its name.
 
@@ -137,23 +140,24 @@ Releases use the [independent Android pipeline](../android-releases.md). This ch
 Proposed, each a decision to confirm:
 
 - Shell shows the update banner through the [Task list's banners](task-list.md#public-interface), so the Task list holds no update code.
-- A failed check waits for the next day's check, with no banner, as on the desktop. A failed download removes the banner until the app's next process, as decided below.
+
+Decided by the user: a failed check waits for the next day's check, with no banner, as on the desktop. Proposed, a decision to confirm: a failed download removes the banner until the app's next process, as detailed below.
 
 **Decided by the user for [delivery step 7](README.md#delivery-backlog): the app shares the APK through a file provider and opens it with Android's view action.** Android installs an APK only through its installer, after the user allows the app to install apps ([unknown sources](https://developer.android.com/reference/android/provider/Settings#ACTION_MANAGE_UNKNOWN_APP_SOURCES)). Shell declares AndroidX's `FileProvider`, which already ships in the app through Material, for the cache folder that holds the download, and adds the `REQUEST_INSTALL_PACKAGES` permission. When the app isn't allowed yet, the tap opens Android's setting for it first, and the banner stays, so the next tap installs.
 
 **Decided by the user for [delivery step 7](README.md#delivery-backlog): the app's manifest declares the `INTERNET` permission beside `REQUEST_INSTALL_PACKAGES`**, and a PC test reads the [manifest](../../../src/Android/App/AndroidManifest.xml) for both. Android grants the internet permission to debug builds by itself, but not to release builds, so without it a released APK couldn't sync or check for updates.
 
-Proposed for [delivery step 7](README.md#delivery-backlog), each a decision to confirm:
+Decisions for [delivery step 7](README.md#delivery-backlog): user-confirmed choices are marked below; the remaining choices are proposed.
 
-- **The check runs when the app opens or comes back**, if the last check was 24 hours ago or more. Shell keeps the last check's time in a file in the device folder, so a new process doesn't check again. A failed check counts as a check; one that finds a newer version doesn't, as decided below.
-- **It reads every page of releases, 100 at a time**, as the desktop does, and keeps those the [shared release rule](../android-releases.md#each-updater-finds-only-its-own-releases) calls Android's, with exactly one `.apk` file. The highest version wins. It's newer when it's higher than the installed version, which the composition root reads from Android.
-- **The banner says "Version 1.4.0 is available" and its action says "Install".** A tap downloads the APK into the app's cache, replacing any older download, and checks its size, and its SHA-256 when GitHub gives one. While it downloads, the banner says "Downloading version 1.4.0…" with no action.
+- **Decided by the user: the check runs when the app opens or comes back**, if the last check was 24 hours ago or more. Shell keeps the last check's time in a file in the device folder, so a new process doesn't check again. A failed check counts as a check; one that finds a newer version doesn't, as decided below.
+- **Decided by the user: it reads every page of releases, 100 at a time**, as the desktop does, and keeps those the [shared release rule](../android-releases.md#each-updater-finds-only-its-own-releases) calls Android's, with exactly one `.apk` file. The highest version wins. It's newer when it's higher than the installed version, which the composition root reads from Android.
+- **The banner says "Version 1.4.0 is available" and its action says "Install".** A tap downloads the APK into the app's cache, replacing any older download. Decided by the user: it checks the size, and SHA-256 when GitHub gives one; without a digest, authenticity relies on Android's same-signing-key check described above. While it downloads, the banner says "Downloading version 1.4.0…" with no action.
 - **Shell logs the check and the download at Information**, a failure at Warning where it ends, and at Debug which release it chose and why.
 - **The check's rules sit in plain classes the PC tests run**, with a fake GitHub. Only the handoff to Android's installer needs a device test.
 
 **Decided by the user for [delivery step 7](README.md#delivery-backlog): the app's project sets a dev build's version to 0.0.0**, and the [release workflow](../android-releases.md) stamps each release's own version. So a dev build starts, since `Connect` accepts only three whole numbers, and sees every release as newer. Android refuses to install a release over it, because a dev build has another signing key.
 
-Decided by the session for [delivery step 7](README.md#delivery-backlog), each a decision to confirm:
+Decisions for [delivery step 7](README.md#delivery-backlog): user-confirmed choices are marked below; the remaining choices are proposed.
 
 - **When it checks:**
   - Every screen start asks for a check, and the 24 hours decide whether one runs. Once this process has found a newer version, no screen start checks again.
@@ -161,12 +165,12 @@ Decided by the session for [delivery step 7](README.md#delivery-backlog), each a
 - **The time file** is `last-update-check.txt` in the device folder, holding the time in UTC as ISO 8601.
   - A check writes it when it ends without an offer: when it fails or finds nothing newer. So both count, and one that finds a newer version doesn't.
   - A file that can't be read, or holds no time, logs one Warning, and the check runs now.
-  - A time in the future counts as due, so a wrong clock can't stop the checks.
+  - Decided by the user: a time in the future counts as due, so a wrong clock can't stop the checks.
   - A failed save logs one Warning, and the next screen start checks again.
 - **Requests to GitHub** send `User-Agent: Memoria-ToDo/<version>` and the GitHub JSON type ([API headers](https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#headers)). The download asks for the file itself.
 - **The download:**
   - It keeps the asset's file name.
-  - A digest other than SHA-256 fails it as unverifiable.
+  - Decided by the user: a digest other than SHA-256 fails it as unverifiable.
   - A failed download, or a wrong size or digest, removes the banner and leaves no file.
 - **After the handoff to Android's installer,** the banner again says the version is available, with Install, since Shell can't learn whether the user installed it.
   - A handoff that throws logs one Warning with the exception, removes the banner, and keeps the file. The app's next process offers it again.

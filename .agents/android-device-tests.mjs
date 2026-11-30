@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { emulatorSupport as realEmulatorSupport, withEmulator as realWithEmulator } from './android-emulator.mjs';
-import { createCommands, messageOf } from './github-runs.mjs';
+import { createCommands as realCreateCommands, messageOf } from './github-runs.mjs';
 import { withCleanup } from './with-cleanup.mjs';
 
 export function deviceConfiguration(config) {
@@ -33,6 +33,57 @@ export function validateResults(result, exitCode) {
     || result.passedResultCount !== result.total || !['Completed', 'Passed'].includes(result.outcome)) {
     throw new Error(`Device tests did not all pass: ${JSON.stringify(result)}, process exit ${exitCode}.`);
   }
+}
+
+function adbPath(properties, selectedSdk) {
+  const sdk = properties.find(value => value.startsWith('-p:AndroidSdkDirectory='))?.slice('-p:AndroidSdkDirectory='.length) || selectedSdk;
+  return sdk ? join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb') : 'adb';
+}
+
+async function androidProject(execute, project, properties, extra = []) {
+  const selected = JSON.parse(await execute('dotnet', ['msbuild', project, ...properties,
+    `-getProperty:${['TargetFramework', 'ApplicationId', 'AndroidSdkDirectory', ...extra].join(',')}`])).Properties;
+  if (!/^net\d+\.\d+-android$/.test(selected?.TargetFramework)) throw new Error(`The project ${project} selected ${selected?.TargetFramework}, not Android.`);
+  if (!/^[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+$/.test(selected.ApplicationId)) throw new Error(`The project ${project} has no valid ApplicationId.`);
+  return selected;
+}
+
+export async function checkAppStartup({ project, device, properties, execute, build = execute, log }) {
+  log(`Reading the real Android app's build settings: ${project}`);
+  const selected = await androidProject(execute, project, properties);
+  const id = selected.ApplicationId;
+  const adb = args => execute(adbPath(properties, selected.AndroidSdkDirectory), ['-s', device, 'shell', ...args]);
+  log(`Building and installing the real app ${id} on ${device}`);
+  await build('dotnet', ['build', project, ...properties, '-f', selected.TargetFramework, '-c', 'Debug',
+    '-r', 'android-x64', '-p:EmbedAssembliesIntoApk=true', `-p:AdbTarget=-s ${device}`, '-t:Install'], { live: true });
+
+  log(`Clearing only ${id} on the owned emulator ${device}`);
+  const cleared = await adb(['pm', 'clear', id]);
+  if (cleared.trim() !== 'Success') throw new Error(`Clearing ${id} failed: ${cleared.trim()}`);
+  log(`Resolving the installed launcher for ${id}`);
+  const resolved = await adb(['cmd', 'package', 'resolve-activity', '--brief',
+    '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-p', id]);
+  const component = resolved.split(/\r?\n/).map(line => line.trim())
+    .find(line => line.startsWith(`${id}/`) && /^[\w.$]+$/.test(line.slice(id.length + 1)));
+  if (!component) throw new Error(`No launcher resolved for ${id}: ${resolved.trim()}`);
+
+  log(`Starting the real app through ${component}`);
+  const launch = await adb(['am', 'start', '-W', '-a', 'android.intent.action.MAIN',
+    '-c', 'android.intent.category.LAUNCHER', '-n', component]);
+  if (!/^Status:\s*ok\s*$/m.test(launch) || /^\s*(?:Error|Warning|Exception|Failure)\b/im.test(launch)) {
+    throw new Error(`The real app ${id} did not launch successfully: ${launch.trim()}`);
+  }
+  log(`Checking the process and foreground screen for ${id}`);
+  if (!/^\d+(?:\s+\d+)*$/.test((await adb(['pidof', id])).trim())) {
+    throw new Error(`The real app ${id} has no running process after launch.`);
+  }
+  const activities = (await adb(['dumpsys', 'activity', 'activities'])).split(/\r?\n/);
+  const resumed = activities.find(line => /^\s*topResumedActivity=/.test(line))
+    ?? activities.find(line => /^\s*mResumedActivity:/.test(line));
+  if (/\su\d+\s+([^\s/]+)\//.exec(resumed ?? '')?.[1] !== id) {
+    throw new Error(`The real app ${id} has no foreground screen after launch: ${resumed?.trim() ?? 'no resumed activity'}`);
+  }
+  log(`Real Android app startup passed: ${id}`);
 }
 
 function parseArguments(args) {
@@ -64,7 +115,10 @@ async function refuseExisting(directory) {
 }
 
 /** Runs the device tests, on the emulator when `--emulator` is given, otherwise on the device `--device` or `DEVICE` names. */
-export async function main(args, { emulatorSupport = realEmulatorSupport, withEmulator = realWithEmulator, environment = process.env } = {}) {
+export async function main(args, {
+  emulatorSupport = realEmulatorSupport, withEmulator = realWithEmulator, environment = process.env,
+  createCommands = realCreateCommands,
+} = {}) {
   const values = parseArguments(args);
   if (!values.project) throw new Error('--project is required.');
   const root = process.cwd();
@@ -77,17 +131,17 @@ export async function main(args, { emulatorSupport = realEmulatorSupport, withEm
     const results = values.resultsDirectory ? resolve(values.resultsDirectory) : join(root, 'test-results', `android-${randomUUID()}`);
     await refuseExisting(results);
     // The emulator's script creates the results directory and saves the emulator's logs into it.
-    return withEmulator(({ device }) => runDeviceTests(values, device, results, environment, true), { resultsDirectory: results });
+    return withEmulator(({ device }) => runDeviceTests(values, device, results, environment, true, createCommands), { resultsDirectory: results });
   }
   const device = values.device ?? environment.DEVICE;
   if (!device) throw new Error('Select an attached Android device with --device or DEVICE, or run on an emulator with --emulator.');
   await mkdir(join(root, 'test-results'), { recursive: true });
   const results = values.resultsDirectory ? resolve(values.resultsDirectory) : await mkdtemp(join(root, 'test-results', 'android-'));
   if (values.resultsDirectory) await mkdir(results);
-  return runDeviceTests(values, device, results, environment, false);
+  return runDeviceTests(values, device, results, environment, false, createCommands);
 }
 
-async function runDeviceTests(values, device, results, environment, onEmulator) {
+async function runDeviceTests(values, device, results, environment, onEmulator, createCommands) {
   const root = process.cwd();
   const project = resolve(values.project);
   const configuration = deviceConfiguration(JSON.parse(await readFile('global.json', 'utf8')));
@@ -102,20 +156,28 @@ async function runDeviceTests(values, device, results, environment, onEmulator) 
   if (environment.ANDROID_HOME) properties.push(`-p:AndroidSdkDirectory=${environment.ANDROID_HOME}`);
   if (environment.JAVA_HOME) properties.push(`-p:JavaSdkDirectory=${environment.JAVA_HOME}`);
   let applicationId;
+  let adb;
   let started = false;
   await withCleanup(async () => {
     await writeFile(join(directory, 'global.json'), JSON.stringify(configuration));
-    const selected = JSON.parse(await execute('dotnet', ['msbuild', project, ...properties,
-      '-getProperty:TargetFramework,ApplicationId,MemoriaIsTestProject'])).Properties;
-    const framework = selected?.TargetFramework;
-    if (!/^net\d+\.\d+-android$/.test(framework)) throw new Error(`The device project selected ${framework}, not Android.`);
+    const selected = await androidProject(execute, project, properties, ['MemoriaIsTestProject']);
+    const framework = selected.TargetFramework;
     if (selected.MemoriaIsTestProject !== 'true') throw new Error('The selected Android project is not a test host.');
     applicationId = selected.ApplicationId;
-    if (!/^[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+$/.test(applicationId)) throw new Error('The test host has no valid ApplicationId.');
+    adb = adbPath(properties, selected.AndroidSdkDirectory);
+    const limited = (...args) => createCommands(directory, AbortSignal.timeout(minutes * 60_000))(...args);
+    if (onEmulator) {
+      const metadata = JSON.parse(await readFile(join(root, '.agents', 'release-platforms.json'), 'utf8'));
+      const app = metadata.platforms?.android?.roots?.[0];
+      if (typeof app !== 'string' || !app) throw new Error('The release metadata has no Android app project.');
+      await checkAppStartup({
+        project: resolve(root, app), device, properties, execute: limited, build: execute,
+        log: line => process.stdout.write(`${line}\n`),
+      });
+    }
     process.stdout.write(`Building Android test host for ${framework}\n`);
     await execute('dotnet', ['build', project, ...properties, '-f', framework], { live: true });
     const report = join(results, 'test-results.trx');
-    const limited = createCommands(directory, AbortSignal.timeout(minutes * 60_000));
     process.stdout.write(`Running ${filter} on ${device}\n`);
     started = true;
     await limited('dotnet', ['test', project, ...properties, '-f', framework, '--no-build',
@@ -127,7 +189,6 @@ async function runDeviceTests(values, device, results, environment, onEmulator) 
     await withCleanup(async () => {
       if (started && !onEmulator) { // an emulator is stopped whole right after, so its test host needs no stop of its own
         process.stdout.write(`Stopping test host ${applicationId} on ${device}\n`);
-        const adb = environment.ANDROID_HOME ? join(environment.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb') : 'adb';
         await execute(adb, ['-s', device, 'shell', 'am', 'force-stop', applicationId]);
       }
     }, () => rm(directory, { recursive: true, force: true }));

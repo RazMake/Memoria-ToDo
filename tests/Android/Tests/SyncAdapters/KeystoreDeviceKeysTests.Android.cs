@@ -16,11 +16,21 @@ public sealed class KeystoreDeviceKeysTests : IDisposable
     private static readonly byte[] Data = [1, 2, 3, 4, 5];
     private readonly InMemoryLogSink log = new();
 
-    public KeystoreDeviceKeysTests() => Create().Delete();
+    public KeystoreDeviceKeysTests() => RemoveLeftoverKey();
 
-    public void Dispose() => Create().Delete();
+    public void Dispose() => RemoveLeftoverKey();
 
     private IDeviceKeyStore Create() => KeystoreDeviceKeys.Create(log.CreateLogger());
+
+    private void RemoveLeftoverKey()
+    {
+        var keys = Create();
+        // Keep cleanup independent of the test that deletes a missing key.
+        if (keys.HasKey)
+        {
+            keys.Delete();
+        }
+    }
 
     [Fact]
     public void has_no_key_before_one_is_generated()

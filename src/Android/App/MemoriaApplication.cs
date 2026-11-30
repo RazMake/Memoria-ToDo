@@ -44,15 +44,15 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         var deviceFolder = Path.Combine(FilesDir!.AbsolutePath, "device");
 
         // The phone always has a repository folder: the saved one, or "clone" until the user sets up sync, which makes a
-        // folder of its own. It's selected before any store is built, so no store reads the wrong folder first. A failure ends the app.
+        // folder of its own. Every store registers before selection, which loads them before Sync or any screen is built.
         var defaultFolder = Directory.CreateDirectory(Path.Combine(FilesDir.AbsolutePath, "clone")).FullName;
-        var repositories = SavedRepositorySelection.Create(
-            files, repository.Select, Path.Combine(deviceFolder, "repository-folder.txt"), defaultFolder, ForComponent("App"));
-        repositories.Load();
 
         var tasks = TaskStore.Create(
             files, new BitmapImageEncoder(ForComponent("App")), TimeProvider.System, deviceFolder, repository, ForComponent("Tasks"));
         var contacts = ContactStore.Create(files, repository, ForComponent("Contacts"));
+        var repositories = SavedRepositorySelection.Create(
+            files, repository.Select, Path.Combine(deviceFolder, "repository-folder.txt"), defaultFolder, ForComponent("App"));
+        repositories.Load();
         var sync = SyncService.Create(
             repository, tasks.Synchronization, contacts.Files, files, KeystoreDeviceKeys.Create(ForComponent("Sync")), repositories,
             TimeProvider.System, deviceFolder, PhoneName(), periodicInterval: null, ForComponent("Sync"));

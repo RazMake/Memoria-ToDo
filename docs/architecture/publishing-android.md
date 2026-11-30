@@ -2,9 +2,9 @@
 
 Start **Test then Tag and Release Android** on GitHub's Actions page to publish a signed APK. Android has its own tests, version, notes, and queue; it does not wait for a desktop release.
 
-By default a run publishes a **stable release**, which installed phones are offered once the app's update check ships. Tick **prerelease** for an early test build that no installed phone is offered. Neither is a Google Play publication. [Android's delivery backlog](android/README.md#delivery-backlog) lists what remains.
+By default a run publishes a **stable release**, which installed phones with the update check are offered. Tick **prerelease** for an early test build that no installed phone is offered. Neither is a Google Play publication. [Android's delivery backlog](android/README.md#delivery-backlog) lists what remains.
 
-**Publication still needs its first real check.** [Pipeline verification](android-releases.md#verification) records the passing tests and signing check. Publishing with your release key has not run yet.
+[Pipeline verification](android-releases.md#verification) records passing tests and real publications with the release signing key.
 
 ## Set up publishing once
 
@@ -32,11 +32,13 @@ The first command encodes the keystore and pipes it to GitHub CLI, so nothing pr
 4. Starting this workflow approves publication. It plans the [Android tag](version-tags.md#each-app-has-its-own-tags-and-notes), reuses that commit's Android pass or runs both Android jobs, creates the tag, then builds and signs the APK. Before publishing, it checks that the draft is stable or a prerelease, as you chose.
 5. After **Publish** passes, open the repository's **Releases** page and download the APK from that Android release.
 
-For a preview before approval, run `node .agents\version-tag.mjs --platform android [<part>] --dry-run` from the repository root. It changes no tag, and requires your committed branch to be in step with origin. The first Android version is 1.0.0. Put its proposed version's notes in the Android changelog before starting the release.
+For a preview before approval, run `node .agents\version-tag.mjs --platform android [<part>] --dry-run` from the repository root. It changes no tag, and requires your committed branch to be in step with origin. Put the proposed version's notes in the Android changelog before starting the release.
 
 ## Install and check the APK
 
 The APK supports the [Android devices the app design specifies](android/README.md#the-app-runs-on-android-80-and-later-with-androidx-and-material). Transfer it to a supported ARM64 phone, open it, and allow installation from that trusted source when Android asks.
+
+**Android 1.1.0 has a reported startup failure.** Use a release containing the [startup fix](../../CHANGELOG.Android.md), and check that it opens before testing in-app updates. The fix and the [real-app startup check](technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release) still need a passing hosted run on their committed code. The 1.0.0 prerelease has no update check, so a phone running it needs a manual upgrade too.
 
 A debug-signed development copy cannot update to the release-signed copy. Back up anything you need before uninstalling it. Later releases signed with your unchanged release key can install over the earlier APK.
 

@@ -47,7 +47,7 @@ Each fallback changes how the Android app reaches git, so [How the apps fit toge
 
 ## The app runs on Android 8.0 and later, with AndroidX and Material
 
-Proposed, each a decision to confirm:
+Decided by the user:
 
 - **The app needs Android 8.0 (API level 26) or later.** .NET 11 needs Android 7.0 (API level 24) ([minimum Android API level](https://learn.microsoft.com/en-us/dotnet/core/compatibility/maui/11/android-minimum-api-level)). Android 8.0 made installing apps a permission of each app ([Android 8.0 changes](https://developer.android.com/about/versions/oreo/android-8.0-changes)), so the user allows only this app to install its [updates](shell.md#updates-come-from-this-repositorys-github-releases).
 - **The released APK holds only 64-bit ARM code (arm64-v8a).** Debug builds add x86_64 for the emulator. Each application binary interface (ABI) needs its own libgit2 build and makes the APK bigger, as the [risks](../overview.md#risks-the-later-rows-must-resolve) say. Phones with only 32-bit ARM can't install the app.
@@ -92,22 +92,16 @@ The table lists each step, what it builds, and its status:
 | 8 | Mentions | The [mention rules both apps share](task-editor.md#both-apps-share-the-mention-rules-through-contacts-and-rendering), moved to Contacts and Rendering, with the desktop switched to them; the Task editor's ["@" list and chips](task-editor.md#typing-an-at-sign-mentions-a-contact) and its [list for a plain text field](task-editor.md#a-plain-text-field-can-offer-contacts-by-alias); and the Task list's [mentions](task-list.md#mentions-show-each-contacts-current-details) and its search box's ["@" list and contact search](task-list.md#tags-and-search-narrow-the-list) | Next |
 | 9 | Widget | Shell's [home-screen widget](shell.md#the-widget-shows-the-top-tasks-and-an-add-button), with the Task list's top open tasks | Next |
 
-Steps 2, 3, and 4 are built, and the [Linux test job](../technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release) passes on the code that holds them: Android workflow run 46223288531 passed the PC tests and all 51 device tests for commit 0333515. They stay Next until two checks that need a device are done:
+Steps 2 to 9 are built. [Android workflow run 46362844566](https://github.com/RazMake/Memoria-ToDo/actions/runs/46362844566) passed their PC tests and all 82 device tests for commit `50af60a`, with none failed or skipped. **Next means acceptance checks remain, not missing feature code.** The remaining checks are:
 
-- **Failure proofs for five native UX tests.** Each test has been seen to pass, but not yet to fail: opening a saved task in the editor, keeping search after Task View is recreated, tapping a title link, editing without a Clear command, and the swipe direction setting. Each needs a device run with a temporary break in the app. The user chose to leave these for later and start step 5, since this PC can't run the [local emulator](../technology-stack.md#a-local-emulator-runs-the-device-tests-only-when-windows-hypervisor-platform-is-on): Windows Hypervisor Platform is off.
+- **Failure proofs for five native UX tests in steps 2 to 4.** Each test has been seen to pass, but not yet to fail: opening a saved task in the editor, keeping search after Task View is recreated, tapping a title link, editing without a Clear command, and the swipe direction setting. Each needs a device run with a temporary break in the app. You chose to prepare these breaks for manual cloud runs, rather than use this PC's [local emulator](../technology-stack.md#a-local-emulator-runs-the-device-tests-only-when-windows-hypervisor-platform-is-on).
+- **Failure proofs for the remaining device tests in steps 5 to 9.** Their passing hosted run is not proof that each test detects its intended break. These checks also need temporary breaks and manual cloud runs.
+- **A first hosted run of the startup fix and real-app startup check.** The passing run above predates the [real-app startup check](../technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release). You chose to base the proof branches on the current startup changes, after you commit them and their Android gate passes.
 - **Step 3's hand check on a phone.** It times Add from the app shortcut against its [start targets](task-editor.md#add-opens-full-screen-with-the-keyboard-up). The user will install a release build on the phone over USB and run it then.
+- **Step 3's image-shrinking hand check.** The [Android adapter's check](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) needs a large photo on a phone.
+- **Step 7's in-app update installation on a phone.** The [release pipeline has published both a prerelease and a stable APK](../android-releases.md#verification). Follow the [installation guide's startup requirements](../publishing-android.md#install-and-check-the-apk), then receive a newer release through the app's update banner.
 
-Step 5 is built too, as [the Android changelog](../../../CHANGELOG.Android.md) lists, so it's Next like steps 2 to 4, rather than Not scheduled. It becomes Implemented once its device tests pass in the Linux job and its new tests are proved able to fail.
-
-Steps 6 to 9 are built too, as the changelog lists, so they're Next. Their PC tests pass and are proved able to fail. Each becomes Implemented once its device tests pass in the Linux job, and its UX tests are proved able to fail there. Step 7 also needs its first real release: the signing secrets set, the [release workflow](../android-releases.md) run, and an update installed on a phone.
-
-Proposed, a decision to confirm:
-
-- **Adding and viewing come before sync**, as on the desktop. Until step 5, the phone keeps its tasks in its own clone folder, and nothing leaves it.
-
-Decided by the session, a decision to confirm: **steps 6 to 9 are built now, ahead of the checks that keep steps 2 to 5 Next**, rather than waiting for them in the table's order. They need only what those steps' code already gives, and those checks wait for a device either way. Each of steps 6 to 9 still becomes Implemented only once its own device tests pass in the Linux job.
-
-Step 7 also adds the [internet permission](shell.md#updates-come-from-this-repositorys-github-releases) a release build lacks today, as the user decided.
+Each step becomes Implemented once its remaining checks pass, under the [delivery process](../../contributing/process.md#changing-the-code). No failure proof or phone check is marked complete merely because a release shipped.
 
 The [technology stack](../technology-stack.md#each-android-module-builds-for-both-the-pc-and-android) says why step 1 runs nothing on an emulator, and [when the Linux job and the APK start](../technology-stack.md#three-github-actions-workflows-check-pushes-run-every-test-and-publish-releases).
 
@@ -124,4 +118,4 @@ The options below were considered and rejected, grouped by decision.
 
 None.
 
-The [DeviceRunners host](../technology-stack.md#devicerunners-runs-the-android-test-app) and [independent release pipeline](../android-releases.md) are decided; their implementation remains in steps 2 and 7.
+The [DeviceRunners host](../technology-stack.md#devicerunners-runs-the-android-test-app) and [independent release pipeline](../android-releases.md#verification) are built; the delivery backlog above owns the remaining acceptance checks.

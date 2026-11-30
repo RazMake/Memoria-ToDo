@@ -4,6 +4,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.1.1
+
+- Fixed the app closing immediately when opened, before setup or your tasks could appear.
+
 ## 1.1.0
 
 - You can now add tasks on the phone. Add, the screen that adds a task, opens with the keyboard up and the cursor in the title. It has a tag row, and a bar above the keyboard for bold, italic, lists, colors, pictures, and snippets. Typing "/" in the description lists the snippets, and a new line in a list continues it, as on the desktop. Leaving Add keeps what you typed for next time, and Clear starts over.

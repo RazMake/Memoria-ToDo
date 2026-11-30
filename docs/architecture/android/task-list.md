@@ -90,7 +90,8 @@ Decided by the session for [delivery step 5](README.md#delivery-backlog), each a
 - **The status line uses the desktop's words**, from [Sync's shared status words](../sync.md#both-apps-use-four-helpers-sync-publishes): why sync fails or can't reach the host, then the last successful sync. It shows only once the phone is configured, as you chose on November 28, 2026 with Shell's [rule for passes before setup](shell.md#nothing-shows-the-passes-that-run-before-the-phone-is-configured), and hides when a sync succeeds. Tapping it opens Configure through the same action as the Settings item.
 - **Pulling down while a sync runs waits for that sync**, with the spinner showing, and starts no second one. The spinner shows while the sync this pull asked for runs, then hides.
 - **A pull that fails shows why in the status line**, worded as the desktop's Sync button words it. A phone that isn't ready to sync, such as one with no key, shows Sync's reason. Decided by the session, a decision to confirm: a pull's own failure shows even before the phone is configured, since the user asked for that sync; only the sync status waits for setup.
-- **The spinner mirrors whether a pass runs, and a pull's failure line drops when Sync publishes a new status.** So the spinner also shows for a pass started elsewhere, as on the desktop. Decided by the session, a decision to confirm.- **Task View logs each pull at Information.** A failed pass is logged at Error where it ends, in the shared requests, as on the desktop.
+- **The spinner mirrors whether a pass runs, and a pull's failure line drops when Sync publishes a new status.** So the spinner also shows for a pass started elsewhere, as on the desktop. Decided by the session, a decision to confirm.
+- **Task View logs each pull at Information.** A failed pass is logged at Error where it ends, in the shared requests, as on the desktop.
 
 ### A Settings item opens Configure
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { deviceConfiguration, deviceFilter, main, validateResults } from './android-device-tests.mjs';
+import * as startup from './android-device-tests.mjs'; // a namespace, so a missing checkAppStartup fails its own tests, not the whole file
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -197,4 +198,173 @@ describe('Android hosted toolchain setup (integration)', () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+});
+
+const applicationId = 'org.example.startup';
+const launcher = `${applicationId}/crc64f00d.EntryActivity`;
+
+function fakeCommands(options = {}) {
+  const calls = [];
+  const { fail = () => false, id = applicationId, framework = 'net11.0-android', pid = '4321\n', sdk, launch, foreground, resolved } = options;
+  const component = launcher.replace(applicationId, id);
+  const answer = ({ file, args, text }) => {
+    const adb = /(^|[\\/])adb(\.exe)?$/.test(file);
+    if (file === 'dotnet' && args[0] === 'msbuild') {
+      const host = args[1].includes('Fake.Android.Tests');
+      return JSON.stringify({ Properties: { TargetFramework: framework, ApplicationId: host ? 'org.example.host' : id, AndroidSdkDirectory: sdk, MemoriaIsTestProject: String(host) } });
+    }
+    if (file === 'pwsh') return JSON.stringify({ total: 1, executed: 1, passed: 1, failed: 0, notExecuted: 0, resultCount: 1, passedResultCount: 1, outcome: 'Completed' });
+    if (!adb) return '';
+    if (text.includes('pm clear')) return 'Success\n';
+    if (text.includes('resolve-activity')) return resolved ?? `priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n${component}\n`;
+    if (text.includes('pidof')) return pid;
+    if (text.includes('dumpsys')) {
+      return foreground ?? `  topResumedActivity=ActivityRecord{1a2b u0 ${component} t12}\n  mResumedActivity: ActivityRecord{1a2b u0 ${component} t12}\n`;
+    }
+    if (/\bstart\b/.test(text)) {
+      return launch ?? `Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=${component} }\nStatus: ok\nLaunchState: COLD\nActivity: ${component}\nTotalTime: 812\nWaitTime: 820\nComplete\n`;
+    }
+    return '';
+  };
+  const commands = (cwd, signal) => async (file, args, commandOptions) => {
+    const call = { file, args, text: args.join(' '), signal };
+    calls.push(call);
+    if (fail(call)) throw new Error(`${file} ${args.slice(0, 2).join(' ')} failed: made-up failure`);
+    return answer(call);
+  };
+  const isAdb = call => /(^|[\\/])adb(\.exe)?$/.test(call.file);
+  return {
+    calls, commands, execute: commands(),
+    launches: () => calls.filter(call => isAdb(call) && /\bstart\b/.test(call.text)),
+    clears: () => calls.filter(call => isAdb(call) && call.text.includes('pm clear')),
+    adb: () => calls.filter(isAdb),
+  };
+}
+
+describe('Android app startup check (unit)', () => {
+  const run = (fake, overrides = {}) => startup.checkAppStartup({
+    project: 'src/Android/App/Example.App.csproj', device: 'emulator-5554', properties: ['-p:Example=1'],
+    execute: fake.execute, log: () => {}, ...overrides,
+  });
+
+  test('installs the app on the named emulator, clears only its data, launches its resolved launcher and accepts a running app in front', async () => {
+    const fake = fakeCommands({ id: 'org.example.other' });
+    const messages = [];
+    await run(fake, { log: message => messages.push(message) });
+    const query = fake.calls.find(call => call.args[0] === 'msbuild');
+    assert.ok(query, 'the app project is queried before any device changes');
+    assert.ok(query.args.includes('src/Android/App/Example.App.csproj') && query.args.includes('-p:Example=1'), 'the project is queried with the given properties');
+    const install = fake.calls.findIndex(call => ['Debug', 'android-x64', 'EmbedAssembliesIntoApk=true'].every(part => call.text.includes(part)));
+    const installed = fake.calls.findIndex(call => /install/i.test(call.text) && call.text.includes('emulator-5554') && call.args[0] !== 'msbuild');
+    assert.ok(install >= 0, 'an embedded Debug android-x64 build is made');
+    assert.ok(installed >= 0, 'it is installed on the named emulator');
+    const [clear] = fake.clears();
+    assert.equal(fake.clears().length, 1);
+    assert.match(clear.text, /-s emulator-5554/);
+    assert.ok(clear.args.at(-1) === 'org.example.other', 'only the project\'s own application id is cleared');
+    const [launch] = fake.launches();
+    assert.equal(fake.launches().length, 1);
+    assert.ok(launch.args.includes('-W') && launch.args.includes('org.example.other/crc64f00d.EntryActivity'), 'the resolved launcher component is launched');
+    assert.ok(installed < fake.calls.indexOf(clear) && fake.calls.indexOf(clear) < fake.calls.indexOf(launch));
+    assert.ok(fake.adb().every(call => call.args.join(' ').startsWith('-s emulator-5554 ')), 'every adb command targets the emulator');
+    assert.ok(messages.length > 0, 'the check logs what it does');
+  });
+
+  test('uses the projects Android SDK for startup commands when adb is not on PATH', async () => {
+    const sdk = join('private tools', 'android-sdk');
+    const fake = fakeCommands({ sdk });
+    await run(fake);
+    assert.ok(fake.adb().length > 0, 'startup is checked with the selected SDK tools');
+    assert.ok(fake.adb().every(call => call.file === join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb')));
+  });
+
+  test('keeps build and installation on the build runner instead of the short startup runner', async () => {
+    const fake = fakeCommands();
+    const failure = new Error('the build runner reported an installation failure');
+    await assert.rejects(run(fake, { build: async () => { throw failure; } }), error => error === failure);
+    assert.deepEqual(fake.launches(), []);
+  });
+
+  for (const [what, overrides] of [
+    ['a project that is not an Android one', { framework: 'net11.0' }],
+    ['an invalid application id', { id: 'not valid' }],
+  ]) {
+    test(`rejects ${what} before installing, clearing or launching`, async () => {
+      const fake = fakeCommands(overrides);
+      await assert.rejects(run(fake));
+      assert.deepEqual(fake.calls.filter(call => call.args[0] !== 'msbuild'), []);
+    });
+  }
+
+  for (const [what, fail] of [
+    ['the install fails', call => call.args[0] !== 'msbuild' && /install/i.test(call.text)],
+    ['clearing the app\'s data fails', call => call.text.includes('pm clear')],
+  ]) {
+    test(`rejects without launching when ${what}`, async () => {
+      const fake = fakeCommands({ fail });
+      await assert.rejects(run(fake), /failed/);
+      assert.deepEqual(fake.launches(), []);
+    });
+  }
+
+  for (const [what, overrides] of [
+    ['no launcher resolves', { resolved: 'No activity found\n' }],
+    ['the launch reports an error', { launch: 'Starting: Intent { cmp=x }\nError: Activity class {x} does not exist.\n' }],
+    ['the launch times out', { launch: 'Starting: Intent { cmp=x }\nStatus: timeout\nLaunchState: UNKNOWN (0)\nWaitTime: 30000\n' }],
+    ['the launch reports no status', { launch: 'Starting: Intent { cmp=x }\n' }],
+    ['the app process is gone, as after a crash', { pid: '' }],
+    ['another app is in front', {
+      foreground: `  topResumedActivity=ActivityRecord{9c u0 com.android.launcher3/.Launcher t1}\n  mResumedActivity: ActivityRecord{9c u0 com.android.launcher3/.Launcher t1}\n    * Hist #0: ActivityRecord{1a2b u0 ${launcher} t12}\n` }],
+  ]) {
+    test(`rejects when ${what}`, async () => {
+      await assert.rejects(run(fakeCommands(overrides)));
+    });
+  }
+});
+
+// These run main's real file reads and temporary folder with made-up commands, so they are integration tests. They start no
+// emulator, device or build. The test host project is a name no real project has, so a main that ignores the injected
+// commands fails fast instead of building anything.
+describe('Android app startup check within the emulator run (integration)', () => {
+  const host = 'tests/Android/Tests/Fake.Android.Tests.csproj';
+  const emulator = { emulatorSupport: async () => ({ available: true, reason: 'ok' }), environment: {} };
+  const inFolder = async body => {
+    const directory = mkdtempSync(join(tmpdir(), 'memoria-startup-'));
+    try {
+      return await body(join(directory, 'results'));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  };
+  const runOnEmulator = (fake, results) => main(['--project', host, '--emulator', '--results-directory', results], {
+    ...emulator, createCommands: fake.commands, withEmulator: run => run({ device: 'emulator-5554' }),
+  });
+  const testHostRan = fake => fake.calls.some(call => call.args[0] === 'test');
+
+  test('launches the production app, never the test host, within the emulator run and still runs the tests', () => inFolder(async results => {
+    const fake = fakeCommands({ id: 'org.example.production' });
+    await runOnEmulator(fake, results);
+    const [launch] = fake.launches();
+    assert.equal(fake.launches().length, 1, 'the real app is launched once');
+    assert.ok(launch.text.includes('emulator-5554') && launch.text.includes('org.example.production/'));
+    assert.ok(launch.signal instanceof AbortSignal, 'its commands use the test hang bound');
+    assert.ok(fake.clears().every(call => call.args.at(-1) === 'org.example.production'), 'the test host is not cleared');
+    assert.ok(testHostRan(fake));
+  }));
+
+  test('fails the emulator run without running the tests when the real app crashes at startup', () => inFolder(async results => {
+    const fake = fakeCommands({ pid: '' });
+    await assert.rejects(runOnEmulator(fake, results));
+    assert.equal(fake.launches().length, 1);
+    assert.ok(!testHostRan(fake));
+  }));
+
+  test('leaves an attached device alone: no installing, clearing or launching of the real app', () => inFolder(async results => {
+    const fake = fakeCommands();
+    await main(['--project', host, '--device', 'R58M123', '--results-directory', results], { environment: {}, createCommands: fake.commands });
+    assert.ok(testHostRan(fake));
+    assert.deepEqual(fake.launches(), []);
+    assert.deepEqual(fake.clears(), []);
+    assert.ok(!fake.calls.some(call => call.text.includes('org.example.startup') && /install/i.test(call.text)));
+  }));
 });

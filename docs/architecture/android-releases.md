@@ -1,6 +1,6 @@
 # How the Android app is released apart from the desktop app
 
-Status: Decided
+Status: Implemented
 
 Android has its own test and release pipelines. Neither app's release waits for the other's tests, queue, version, or notes. [Publish an Android APK](publishing-android.md) gives the setup and manual steps.
 
@@ -65,13 +65,13 @@ Already-installed desktop versions keep their old lookup. [Update the desktop ap
 
 ### Delivery follows the Android backlog
 
-The Android [delivery backlog](android/README.md#delivery-backlog) owns when the app's features are built. You brought the pipeline infrastructure and prerelease APK publication forward: workflows, shared tools, test host, version stamping, signing, and draft-then-publish upload. Stable publication and in-app updates remain in step 7. Building the infrastructure releases nothing; a manual workflow run approves only an early prerelease. [Verification](#verification) confirms the test pipelines, but this page stays Decided until the first real APK publication passes.
+The Android [delivery backlog](android/README.md#delivery-backlog) owns feature delivery and the remaining acceptance checks. The pipeline and both apps' update discovery are built. [Verification](#verification) records successful prerelease and stable APK publications. Building the infrastructure releases nothing; only a manual release run approves publication.
 
 Implementation covers these areas:
 
 - Release and test workflows, the shared run check, and platform test selection.
 - The existing version tag script and the separate Android changelog.
-- Desktop updater and delta lookup. Android in-app update discovery remains in step 7.
+- Desktop updater and delta lookup, and Android in-app update discovery.
 - DeviceRunners production integration, pinned dependencies, and portable Android project selection for Linux. The proof branch is never merged.
 - APK version stamping, signing, asset validation, and migration guidance.
 
@@ -95,7 +95,14 @@ The [November 28 hosted proof](https://github.com/RazMake/Memoria-ToDo/actions/r
 
 The fresh independent reviewer used Claude Opus 5.5, verified from its actual session usage, distinct from the implementation author's GPT-6.1-sol. It found eight implementation defects; each was fixed and checked with scoped tests before the closing failure proofs and final hosted run. All temporary behavior breaks were restored.
 
-No release tag, draft, asset upload, or publication was created. The real signing-secret configuration, live draft lookup, upload verification, and publication still need their first authorized release run. Simultaneous release dispatches and successful standalone-run reuse were checked through isolated tests and workflow inspection, not by publishing releases.
+The proof created no release tag, draft, asset upload, or publication. Simultaneous release dispatches were checked through isolated tests and workflow inspection, not by publishing releases.
+
+Real publication has since passed with the release signing key:
+
+- [Run 46168880387](https://github.com/RazMake/Memoria-ToDo/actions/runs/46168880387) published the first signed prerelease, [Android 1.0.0](https://github.com/RazMake/Memoria-ToDo/releases/tag/android-v1.0.0).
+- [Run 46363862289](https://github.com/RazMake/Memoria-ToDo/actions/runs/46363862289) published the first stable release, [Android 1.1.0](https://github.com/RazMake/Memoria-ToDo/releases/tag/android-v1.1.0), on commit `50af60a`. Plan reused that commit's successful [Android test run 46362844566](https://github.com/RazMake/Memoria-ToDo/actions/runs/46362844566), so Tests was skipped, then Tag and Publish passed. This is job reuse, not skipped tests.
+
+Publication does not prove the remaining [checks on a phone](android/README.md#delivery-backlog), including a real in-app update installation. The [installation guide](publishing-android.md#install-and-check-the-apk) records the reported startup failure in Android 1.1.0; a successfully published APK is not proof that the app starts.
 
 ## Public interface
 
@@ -164,7 +171,7 @@ public sealed class ReleaseRule
 
 None. Hosted validation and publication use the [publishing guide](publishing-android.md).
 
-### Decisions to confirm
+### Decisions confirmed by the user
 
 - **Platform test tools are selected from the shared release metadata.** This keeps workflow files free of module and script lists. The alternative is separate hand-kept workflow selections.
 - **The shared .NET setup action disables the workload resolver for desktop-only jobs.** Those jobs consume no workload; the SDK pin remains unchanged. Android jobs install the pinned Android or MAUI Android workload. The Android PC job also needs MAUI Android to check the native host's build properties, but runs no native screen tests.
