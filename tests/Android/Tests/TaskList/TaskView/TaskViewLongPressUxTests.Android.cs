@@ -75,11 +75,21 @@ public sealed class TaskViewLongPressUxTests
             Assert.True(showAll.PerformClick());
         });
 
+        View cardWindow = null!;
         await screen.CheckAsync(_ =>
         {
             var fields = TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_field).Select(TaskViewViews.TextOf).ToList();
             Assert.Contains(fields, field => field.Contains("Location"));
             Assert.Contains(fields, field => field.Contains("ID"));
+            cardWindow = Assert.Single(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading)).RootView!;
+        });
+        await TaskViewViews.BackAndWaitForDismissalAsync(cardWindow);
+
+        await screen.CheckAsync(activity =>
+        {
+            Assert.Empty(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading));
+            title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
+            Assert.False(title.HasSelection, "A long press on a mention shows its card without selecting text.");
             TaskViewViews.TapTitle(title, 2);
             Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
@@ -89,7 +99,13 @@ public sealed class TaskViewLongPressUxTests
         });
         await screen.CheckAsync(_ =>
         {
-            Assert.NotEmpty(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading));
+            cardWindow = Assert.Single(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading)).RootView!;
+        });
+        await TaskViewViews.BackAndWaitForDismissalAsync(cardWindow);
+
+        await screen.CheckAsync(_ =>
+        {
+            Assert.Empty(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading));
             services.Views.Single().TapImage(FakeDescriptionView.CloneImage);
         });
 

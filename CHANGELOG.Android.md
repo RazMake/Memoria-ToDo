@@ -4,6 +4,8 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+- The white checkmark now fits inside the round app icon, with space around it instead of clipped tips.
+
 ## 1.2.1
 
 - Tap a picture in a task's description in Task View to see it full screen. Pinch to zoom in, up to five times its size, and drag to look around; Back closes it.

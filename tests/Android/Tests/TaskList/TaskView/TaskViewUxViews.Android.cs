@@ -238,5 +238,26 @@ internal static class TaskViewViews
         root.DispatchKeyEvent(up);
     }
 
+    public static async Task BackAndWaitForDismissalAsync(View root)
+    {
+        var detached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnDetached(object? sender, EventArgs args) => detached.TrySetResult();
+
+        try
+        {
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                Assert.True(root.IsAttachedToWindow, "Back closes an open window.");
+                root.ViewDetachedFromWindow += OnDetached;
+                Back(root);
+            });
+            await detached.Task.WaitAsync(TestWait.ForSignal);
+        }
+        finally
+        {
+            await MainThread.InvokeOnMainThreadAsync(() => root.ViewDetachedFromWindow -= OnDetached);
+        }
+    }
+
     public static int ColorOf(View view) => Assert.IsType<ColorDrawable>(view.Background).Color.ToArgb();
 }

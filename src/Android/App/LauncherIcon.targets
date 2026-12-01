@@ -2,28 +2,33 @@
 
   <!--
     The launcher icon. The desktop's app.ico stays the icon's only home, so before each build this file makes the phone's adaptive icon
-    from it: the icon file's 256-pixel image, stored there as a PNG, is written unchanged as the picture of both layers, and Android
-    scales it. Everything it writes goes to the build's intermediate folder, and nothing is committed. The manifest names the icon.
+    from it: the unchanged 256-pixel PNG is inset over its own background colour. Everything it writes goes to the build's
+    intermediate folder, and nothing is committed. The manifest names the icon.
   -->
   <PropertyGroup>
     <LauncherIconSource Condition="'$(LauncherIconSource)' == ''">$(MSBuildThisFileDirectory)..\..\Desktop\App\app.ico</LauncherIconSource>
     <LauncherIconFolder>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)icon\res\</LauncherIconFolder>
     <LauncherIconPicture>$(LauncherIconFolder)drawable\ic_launcher_picture.png</LauncherIconPicture>
     <LauncherIconFile>$(LauncherIconFolder)mipmap-anydpi-v26\ic_launcher.xml</LauncherIconFile>
+    <LauncherIconColours>$(LauncherIconFolder)values\ic_launcher_colours.xml</LauncherIconColours>
+    <LauncherIconInset>14%</LauncherIconInset>
   </PropertyGroup>
 
   <ItemGroup>
     <AndroidResource Include="$(LauncherIconPicture)" />
     <AndroidResource Include="$(LauncherIconFile)" />
+    <AndroidResource Include="$(LauncherIconColours)" />
   </ItemGroup>
 
   <UsingTask TaskName="ExtractIconPng" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <IconFile ParameterType="System.String" Required="true" />
       <PngFile ParameterType="System.String" Required="true" />
+      <BackgroundColour ParameterType="System.String" Output="true" />
     </ParameterGroup>
     <Task>
       <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
       <Code Type="Fragment" Language="cs"><![CDATA[
         if (!File.Exists(IconFile))
         {
@@ -44,6 +49,58 @@
             bool isPng = size >= 8 && offset >= 0 && offset <= bytes.Length - size
                 && bytes[offset] == 0x89 && bytes[offset + 1] == 0x50 && bytes[offset + 2] == 0x4E && bytes[offset + 3] == 0x47;
             if (!isPng) continue;
+            try
+            {
+                var png = new byte[size];
+                Array.Copy(bytes, offset, png, 0, size);
+                Func<int, int> number = at => (png[at] << 24) | (png[at + 1] << 16) | (png[at + 2] << 8) | png[at + 3];
+                if (size < 33 || png[4] != 13 || png[5] != 10 || png[6] != 26 || png[7] != 10
+                    || number(8) != 13 || number(12) != 0x49484452 || number(16) != 256 || number(20) != 256
+                    || png[24] != 8 || (png[25] != 2 && png[25] != 6) || png[26] != 0 || png[27] != 0 || png[28] != 0)
+                {
+                    throw new InvalidDataException("The 256-pixel PNG must be non-interlaced, 8-bit RGB or RGBA.");
+                }
+
+                using (var compressed = new MemoryStream())
+                {
+                    for (int position = 8; position < size;)
+                    {
+                        if (position > size - 12) throw new InvalidDataException("The PNG has an incomplete chunk.");
+                        int length = number(position);
+                        if (length < 0 || length > size - position - 12) throw new InvalidDataException("The PNG has an invalid chunk length.");
+                        if (number(position + 4) == 0x49444154) compressed.Write(png, position + 8, length);
+                        position += length + 12;
+                    }
+
+                    compressed.Position = 0;
+                    int method = compressed.ReadByte();
+                    int flags = compressed.ReadByte();
+                    if (method < 0 || flags < 0 || (method & 15) != 8 || (method >> 4) > 7
+                        || ((method << 8) + flags) % 31 != 0 || (flags & 32) != 0)
+                    {
+                        throw new InvalidDataException("The PNG has an invalid zlib header.");
+                    }
+
+                    // At the first pixel all PNG filter predictors are zero. Only its colour is needed, not an image decoder.
+                    using (var decoded = new DeflateStream(compressed, CompressionMode.Decompress))
+                    {
+                        int filter = decoded.ReadByte();
+                        int red = decoded.ReadByte();
+                        int green = decoded.ReadByte();
+                        int blue = decoded.ReadByte();
+                        int alpha = png[25] == 6 ? decoded.ReadByte() : 255;
+                        if (filter < 0 || filter > 4 || red < 0 || green < 0 || blue < 0 || alpha < 0)
+                            throw new InvalidDataException("The PNG's first pixel could not be read.");
+                        if (alpha != 255) throw new InvalidDataException("The PNG's top-left pixel must be opaque.");
+                        BackgroundColour = String.Format("#{0:X2}{1:X2}{2:X2}", red, green, blue);
+                    }
+                }
+            }
+            catch (InvalidDataException error)
+            {
+                Log.LogError("The launcher icon's source '" + IconFile + "' is invalid: " + error.Message);
+                return false;
+            }
             Directory.CreateDirectory(Path.GetDirectoryName(PngFile));
             using (FileStream output = File.Create(PngFile)) output.Write(bytes, offset, size);
             Log.LogMessage(MessageImportance.Normal, "Wrote the launcher icon's picture from the 256-pixel PNG image of '" + IconFile + "'.");
@@ -53,16 +110,23 @@
     </Task>
   </UsingTask>
 
-  <Target Name="GenerateLauncherIcon" BeforeTargets="BeforeBuild" Inputs="$(LauncherIconSource)" Outputs="$(LauncherIconPicture)">
-    <ExtractIconPng IconFile="$(LauncherIconSource)" PngFile="$(LauncherIconPicture)" />
+  <Target Name="GenerateLauncherIcon" BeforeTargets="BeforeBuild"
+          Inputs="$(LauncherIconSource);$(MSBuildThisFileFullPath)"
+          Outputs="$(LauncherIconPicture);$(LauncherIconFile);$(LauncherIconColours)">
+    <ExtractIconPng IconFile="$(LauncherIconSource)" PngFile="$(LauncherIconPicture)">
+      <Output TaskParameter="BackgroundColour" PropertyName="LauncherIconBackgroundColour" />
+    </ExtractIconPng>
     <ItemGroup>
+      <LauncherIconColourLine Include="&lt;resources&gt;&lt;color name=&quot;ic_launcher_background&quot;&gt;$(LauncherIconBackgroundColour)&lt;/color&gt;&lt;/resources&gt;" />
       <LauncherIconLine Include="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;" />
       <LauncherIconLine Include="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;" />
-      <LauncherIconLine Include="  &lt;background android:drawable=&quot;@drawable/ic_launcher_picture&quot; /&gt;" />
-      <LauncherIconLine Include="  &lt;foreground android:drawable=&quot;@drawable/ic_launcher_picture&quot; /&gt;" />
+      <LauncherIconLine Include="  &lt;background android:drawable=&quot;@color/ic_launcher_background&quot; /&gt;" />
+      <LauncherIconLine Include="  &lt;foreground&gt;&lt;inset android:drawable=&quot;@drawable/ic_launcher_picture&quot; android:inset=&quot;$(LauncherIconInset)&quot; /&gt;&lt;/foreground&gt;" />
       <LauncherIconLine Include="&lt;/adaptive-icon&gt;" />
     </ItemGroup>
-    <WriteLinesToFile File="$(LauncherIconFile)" Lines="@(LauncherIconLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Message Importance="Low" Text="Android launcher background: $(LauncherIconBackgroundColour); centred foreground inset: $(LauncherIconInset)." />
+    <WriteLinesToFile File="$(LauncherIconColours)" Lines="@(LauncherIconColourLine)" Overwrite="true" />
+    <WriteLinesToFile File="$(LauncherIconFile)" Lines="@(LauncherIconLine)" Overwrite="true" />
   </Target>
 
 </Project>

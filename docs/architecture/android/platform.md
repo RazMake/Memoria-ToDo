@@ -38,9 +38,12 @@ Proposed for [delivery step 10](README.md#delivery-backlog), each a decision to 
 
 - **A build step in the composition root writes the launcher icon from `app.ico` before each Android build**, into the build's output folder, as `Shortcuts.targets` writes the shortcuts' resources there today. Nothing it writes is committed.
 - **It takes the icon file's 256-pixel image**, stored there as a PNG, and writes it unchanged as the icon's picture. Android scales it down for each screen.
-- **It's an [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)**, the kind every launcher since Android 8 expects, and the app runs on Android 8 and later. The picture fills the whole icon, and the launcher's shape, a circle or rounded square, trims its edges, so the picture's corners may be cut. A legacy icon would show shrunk inside a white shape.
+- **It's an [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)**, the kind every launcher since Android 8 expects, and the app runs on Android 8 and later. Its background is the picture's opaque top-left pixel, so the colour has no second home. Its foreground is the unchanged picture, inset about its centre; the matching blue around the checkmark blends into the background. The background contains no second checkmark for a launcher's movement to uncover.
+- **The whole checkmark fits inside a round launcher's disk.** You chose on December 1, 2026 to change only Android, leaving the desktop's icon unchanged, with at least 1 dp between the checkmark and the disk's edge at the standard 48 dp display size, at rest. The softened edge pixels count too. The inset lives in the [build step](../../../src/Android/App/LauncherIcon.targets); its pixel checks allow for filtering when Android scales the picture. Other launcher sizes scale the gap with the icon.
+- **The build regenerates every icon resource when the source or the build step changes**, and replaces a missing generated resource.
+- Decided by the session, a decision to confirm: the source PNG must be non-interlaced, 8-bit RGB or RGBA, with an opaque top-left pixel. Reading that one pixel uses .NET's built-in decompression, with no image-library dependency.
 - **The manifest names the icon** for the app, so the launcher, the app's settings, and the recent apps screen show it.
-- **A unit test on the PC checks the link**: the composition root's manifest names the icon, and `app.ico` holds a 256-pixel PNG image, as the existing manifest tests read the manifest. How the icon looks, trimmed by the launcher's shape, is checked by hand on a phone in step 10.
+- **Integration tests on the PC build the icon resources** and measure the checkmark's clearance from the disk, including room for filtering. They also check the source colour, an invalid background, replacement of a missing resource, and the manifest's link to the icon. How it looks on a real launcher is checked by hand on a phone.
 
 ### Each project builds for the PC and Android, except the composition root
 
@@ -128,7 +131,7 @@ From [delivery step 11](README.md#delivery-backlog), it also publishes the [swip
 - **Building the app fails in `OnCreate`**: the failure is logged once, as an error no module handles, and Android ends the app before any screen shows.
 - **The log can't be written**: the app carries on, as [Logging](../logging.md#a-log-that-cant-be-written-never-stops-the-app) decides.
 - **The clone's folder can't be created or read at start**: the failure is logged, as an error no module handles, and Android ends the app. Decided by the session, a decision to confirm: the folder is in the app's own storage, so this means the phone is out of space or broken, and no screen could save a task anyway.
-- **`app.ico` is missing, or has no 256-pixel PNG image**: the Android build fails, with a message naming the file and what it lacks, so no app ships without its icon. Proposed, a decision to confirm.
+- **`app.ico` is missing, has no 256-pixel PNG, or its PNG doesn't meet the [source requirements](#the-launcher-icon-is-made-from-the-desktops-icon-when-the-app-builds)**: the Android build fails, naming the file and the problem, so no app ships without its icon.
 
 ## Ruled out
 
