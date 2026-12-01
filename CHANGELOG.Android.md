@@ -4,14 +4,13 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
-- The white checkmark now fits inside the round app icon, with space around it instead of clipped tips.
-
 ## 1.2.1
 
 - Tap a picture in a task's description in Task View to see it full screen. Pinch to zoom in, up to five times its size, and drag to look around; Back closes it.
 - Fixed pressing and holding a mention in Task View: it now shows the contact's card, in a task's title and in its description, instead of selecting a word or showing nothing.
 - A task's description in Task View is now as tall as its text, with no empty space below it, and no longer stays tall after you press and hold in it.
 - Fixed the app closing when you save a task in Edit, the screen that changes a task, or go back from it. Both now return to Task View with the task still open; Back there then leaves the app.
+- The white checkmark now fits inside the round app icon, with space around it instead of clipped tips.
 
 ## 1.2.0
 
