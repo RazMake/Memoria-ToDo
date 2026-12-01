@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Graphics;
+using Android.OS;
 using Android.Views;
 using Android.Webkit;
 using Memoria.ToDo.Android.TaskList;
@@ -66,6 +67,12 @@ internal sealed class DescriptionWebView : IDescriptionWebView
     {
         public override bool OnSingleTapConfirmed(MotionEvent e)
         {
+            // Android confirms a tap only after the double-tap time, by which time Task View may have released this web view.
+            if (owner._disposed || owner._failed)
+            {
+                return false;
+            }
+
             // An image inside a link is a SrcImageAnchorType, which stays a link.
             if (owner._view.GetHitTestResult() is { Type: HitTestResult.ImageType, Extra: { } address })
             {
@@ -179,6 +186,15 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         _view.StopLoading();
         _view.Destroy();
         _view.Dispose();
-        _taps?.Dispose();
+        if (_taps is not null)
+        {
+            // Drops a tap Android hasn't confirmed yet, so it never reaches the released view.
+            var now = SystemClock.UptimeMillis();
+            var cancel = MotionEvent.Obtain(now, now, MotionEventActions.Cancel, 0, 0, 0)!;
+            _taps.OnTouchEvent(cancel);
+            cancel.Recycle();
+            cancel.Dispose();
+            _taps.Dispose();
+        }
     }
 }

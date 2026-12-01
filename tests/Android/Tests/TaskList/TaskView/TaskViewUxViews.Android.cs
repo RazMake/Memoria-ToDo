@@ -154,12 +154,13 @@ internal static class TaskViewViews
     /// <summary>A view's position in the list's own coordinates.</summary>
     public static (float X, float Y) Center(View row) => (row.Left + row.Width / 2f, row.Top + row.Height / 2f);
 
-    /// <summary>The offset of a title's character, as a point inside the view, on its first line.</summary>
+    /// <summary>The offset of a title's character, as a point inside the view, on the line that shows it.</summary>
     public static (float X, float Y) TitlePoint(TextView title, int offset)
     {
         var layout = Assert.IsAssignableFrom<global::Android.Text.Layout>(title.Layout);
+        var line = layout.GetLineForOffset(offset);
         var x = layout.GetPrimaryHorizontal(offset) + title.TotalPaddingLeft - title.ScrollX;
-        var y = (layout.GetLineTop(0) + layout.GetLineBottom(0)) / 2f + title.TotalPaddingTop - title.ScrollY;
+        var y = (layout.GetLineTop(line) + layout.GetLineBottom(line)) / 2f + title.TotalPaddingTop - title.ScrollY;
         return (x, y);
     }
 
@@ -174,18 +175,21 @@ internal static class TaskViewViews
     }
 
     /// <summary>
-    /// Presses on a title's character, holds until <paramref name="held"/> completes, then lifts the finger, so Android's own long-press
-    /// timing runs. The touches go through the activity's own touch dispatch, in window coordinates, so they pass the pull-down layout,
-    /// the list and its row to the title as a finger's do. <paramref name="held"/> starts on the main thread just before the press and
-    /// completes when the long press has had its effect, such as a selection or a card; a test fails when it doesn't.
+    /// Presses the middle of <paramref name="text"/> where the title first shows it, holds until <paramref name="held"/> completes, then
+    /// lifts the finger, so Android's own long-press timing runs. The touches go through the activity's own touch dispatch, in window
+    /// coordinates, so they pass the pull-down layout, the list and its row to the title as a finger's do. <paramref name="held"/> starts
+    /// on the main thread just before the press and completes when the long press has had its effect, such as a selection or a card; a
+    /// test fails when it doesn't.
     /// </summary>
-    public static async Task LongPressTitleAsync(global::Android.App.Activity activity, TextView title, int offset, Func<Task> held)
+    public static async Task LongPressTitleAsync(global::Android.App.Activity activity, TextView title, string text, Func<Task> held)
     {
         Task signal = Task.CompletedTask;
+        (float X, float Y) point = default;
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
+            point = MiddleOf(title, text);
             signal = held();
-            Touch(activity, title, offset, MotionEventActions.Down);
+            Touch(activity, title, point, MotionEventActions.Down);
         });
         try
         {
@@ -193,13 +197,24 @@ internal static class TaskViewViews
         }
         finally
         {
-            await MainThread.InvokeOnMainThreadAsync(() => Touch(activity, title, offset, MotionEventActions.Up));
+            await MainThread.InvokeOnMainThreadAsync(() => Touch(activity, title, point, MotionEventActions.Up));
         }
     }
 
-    private static void Touch(global::Android.App.Activity activity, TextView title, int offset, MotionEventActions action)
+    // Android measures a mention's chip as a whole and places any offset inside it at the chip's end, so only the middle of a piece of
+    // text is surely inside it.
+    private static (float X, float Y) MiddleOf(TextView title, string text)
     {
-        var (x, y) = TitlePoint(title, offset);
+        var start = title.Text!.IndexOf(text, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"The title shows \"{text}\".");
+        var (from, y) = TitlePoint(title, start);
+        var (to, _) = TitlePoint(title, start + text.Length);
+        return ((from + to) / 2, y);
+    }
+
+    private static void Touch(global::Android.App.Activity activity, TextView title, (float X, float Y) point, MotionEventActions action)
+    {
+        var (x, y) = point;
         var place = new int[2];
         title.GetLocationInWindow(place);
         var time = SystemClock.UptimeMillis();

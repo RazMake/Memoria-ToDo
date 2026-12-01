@@ -29,7 +29,7 @@ public sealed class TaskViewLongPressUxTests
             var list = TaskViewViews.ListOf(activity);
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(list, "Plan budget with Ana Pop"));
         });
-        await TaskViewViews.LongPressTitleAsync(current, title, 7, () => TaskViewViews.WhenDrawn(title, () => title.HasSelection));
+        await TaskViewViews.LongPressTitleAsync(current, title, "budget", () => TaskViewViews.WhenDrawn(title, () => title.HasSelection));
 
         await screen.CheckAsync(activity =>
         {
@@ -54,14 +54,12 @@ public sealed class TaskViewLongPressUxTests
             GC.Collect();
             global::Java.Lang.Runtime.GetRuntime()!.Gc();
         });
-        var mention = 0;
         await screen.CheckAsync(activity =>
         {
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
-            mention = title.Text!.IndexOf("Ana", StringComparison.Ordinal);
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
-        await TaskViewViews.LongPressTitleAsync(current, title, mention + 1, CardShown);
+        await TaskViewViews.LongPressTitleAsync(current, title, "Ana Pop", CardShown);
 
         await screen.CheckAsync(_ =>
         {

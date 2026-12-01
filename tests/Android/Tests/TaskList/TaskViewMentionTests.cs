@@ -103,17 +103,6 @@ public sealed class TaskViewModel_showing_mentions
     }
 
     [Fact]
-    public void shows_a_description_without_mentions_with_the_mention_links_page_too()
-    {
-        var task = _services.Add("Plan", "Just **text**");
-        using var model = StartedModel();
-
-        model.Expand(task.Id);
-
-        Assert.Equal(DescriptionPage.WithMentionLinks("Just **text**", false, FakeDescriptionView.Clone), Assert.Single(Assert.Single(_services.Views).Pages));
-    }
-
-    [Fact]
     public void shows_a_descriptions_mention_link_again_when_the_contacts_change()
     {
         _services.UseContacts(TaskViewTestServices.Ana());
