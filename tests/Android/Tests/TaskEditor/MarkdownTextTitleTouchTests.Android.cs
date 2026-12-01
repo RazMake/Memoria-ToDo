@@ -29,6 +29,16 @@ public sealed class MarkdownText_title_touches
     // Android views are made, shown, and touched on the main thread, where they belong.
     private static Task OnMainThread(Action body) => MainThread.InvokeOnMainThreadAsync(body);
 
+    // A detached parent supplies context-menu routing and layout parameters without opening a screen.
+    private static TextView NewTitle()
+    {
+        var parent = new FrameLayout(Application.Context);
+        var view = new TextView(Application.Context);
+        parent.AddView(view, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        return view;
+    }
+
     // Lays the view out at a fixed width: the width its text takes on one line, times the fraction. Under 1 the text wraps.
     private static void LayOut(TextView view, double fraction)
     {
@@ -41,7 +51,7 @@ public sealed class MarkdownText_title_touches
 
     private TextView Show(string markdown, double fraction = 2)
     {
-        var view = new TextView(Application.Context);
+        var view = NewTitle();
         ShowAgain(view, markdown, _opened.Add, _contacts.Add, fraction);
         return view;
     }
@@ -147,7 +157,7 @@ public sealed class MarkdownText_title_touches
         {
             var selectedAtContact = new List<bool>();
             var clicks = 0;
-            var view = new TextView(Application.Context);
+            var view = NewTitle();
             ShowAgain(view, $"Talk to {Ana} now", _opened.Add, address =>
             {
                 _contacts.Add(address);
