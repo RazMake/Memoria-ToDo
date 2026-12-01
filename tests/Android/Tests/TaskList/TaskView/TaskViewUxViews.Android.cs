@@ -175,19 +175,17 @@ internal static class TaskViewViews
 
     /// <summary>
     /// Presses on a title's character, holds until <paramref name="held"/> completes, then lifts the finger, so Android's own long-press
-    /// timing runs. <paramref name="held"/> starts on the main thread just before the press and completes when the long press has had
-    /// its effect, such as a selection or a card; a test fails when it doesn't.
+    /// timing runs. The touches go through the activity's own touch dispatch, in window coordinates, so they pass the pull-down layout,
+    /// the list and its row to the title as a finger's do. <paramref name="held"/> starts on the main thread just before the press and
+    /// completes when the long press has had its effect, such as a selection or a card; a test fails when it doesn't.
     /// </summary>
-    public static async Task LongPressTitleAsync(TextView title, int offset, Func<Task> held)
+    public static async Task LongPressTitleAsync(global::Android.App.Activity activity, TextView title, int offset, Func<Task> held)
     {
         Task signal = Task.CompletedTask;
         await MainThread.InvokeOnMainThreadAsync(() =>
         {
             signal = held();
-            var (x, y) = TitlePoint(title, offset);
-            var time = SystemClock.UptimeMillis();
-            using var down = MotionEvent.Obtain(time, time, MotionEventActions.Down, x, y, 0);
-            title.DispatchTouchEvent(down);
+            Touch(activity, title, offset, MotionEventActions.Down);
         });
         try
         {
@@ -195,14 +193,26 @@ internal static class TaskViewViews
         }
         finally
         {
-            await MainThread.InvokeOnMainThreadAsync(() =>
-            {
-                var (x, y) = TitlePoint(title, offset);
-                var time = SystemClock.UptimeMillis();
-                using var up = MotionEvent.Obtain(time, time, MotionEventActions.Up, x, y, 0);
-                title.DispatchTouchEvent(up);
-            });
+            await MainThread.InvokeOnMainThreadAsync(() => Touch(activity, title, offset, MotionEventActions.Up));
         }
+    }
+
+    private static void Touch(global::Android.App.Activity activity, TextView title, int offset, MotionEventActions action)
+    {
+        var (x, y) = TitlePoint(title, offset);
+        var place = new int[2];
+        title.GetLocationInWindow(place);
+        var time = SystemClock.UptimeMillis();
+        using var touch = MotionEvent.Obtain(time, time, action, place[0] + x, place[1] + y, 0);
+        activity.DispatchTouchEvent(touch);
+    }
+
+    /// <summary>Stops and starts the activity again, as Edit opening in front of Task View and closing does, keeping the same screen, list, and model.</summary>
+    public static void StopAndStart(global::Android.App.Activity activity)
+    {
+        using var instrumentation = new global::Android.App.Instrumentation();
+        instrumentation.CallActivityOnStop(activity);
+        instrumentation.CallActivityOnStart(activity);
     }
 
     public static void Back(View root)

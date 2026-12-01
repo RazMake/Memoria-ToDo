@@ -67,7 +67,7 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         PageImages Images() => new(files, tasks.Synchronization.Files,
             [repository.Folder ?? throw new InvalidOperationException("No repository folder is selected.")], ForComponent("Task list"));
         var taskView = TaskViewScreen.Create(tasks, contacts.Contacts, tasks.TagOrder, tasks.TagColors,
-            () => new DescriptionWebView(this, Images()), new DefaultBrowser(this), add, edit, sync, configure.Show,
+            () => DescriptionWebView.ForDescription(this, Images()), () => DescriptionWebView.ForImage(this, Images()), new DefaultBrowser(this), add, edit, sync, configure.Show,
             TimeProvider.System, opener, ForComponent("Task list"));
         var topTasks = TopTasks.Create(tasks, contacts.Contacts, ForComponent("Task list"));
         AppEntry.Connect(taskView, add, configure, sync, topTasks, VersionName(), files, deviceFolder, ForComponent("Shell"));

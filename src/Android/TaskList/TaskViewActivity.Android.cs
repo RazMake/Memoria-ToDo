@@ -34,6 +34,8 @@ internal sealed class TaskViewActivity : AppCompatActivity
     private Snackbar? _undo;
     private string? _undoShown;
     private BottomSheetDialog? _card;
+    private Dialog? _image;
+    private IDescriptionWebView? _imageShown;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -121,6 +123,7 @@ internal sealed class TaskViewActivity : AppCompatActivity
         _model.Stop();
         _card?.Dismiss();
         _card = null;
+        RenderImage();
         _undo?.Dismiss();
         _undo = null;
         _undoShown = null;
@@ -175,7 +178,33 @@ internal sealed class TaskViewActivity : AppCompatActivity
         _bannerAction.Visibility = banner?.ActionLabel is null ? ViewStates.Gone : ViewStates.Visible;
         _message.Visibility = _model.Message.Length == 0 ? ViewStates.Gone : ViewStates.Visible;
         RenderUndo();
+        RenderImage();
         _rows.Refresh();
+    }
+
+    // The viewer is a full-screen dialog over Task View, showing the model's image web view. Back cancels the dialog, which closes the
+    // viewer in the model; the model also closes it when Task View stops or the viewer fails, and then the dialog goes with it.
+    private void RenderImage()
+    {
+        var view = _model.ImageView;
+        if (view == _imageShown)
+        {
+            return;
+        }
+
+        _image?.Dismiss();
+        _image = null;
+        _imageShown = view;
+        if (view is null)
+        {
+            return;
+        }
+
+        (view.View.Parent as ViewGroup)?.RemoveView(view.View);
+        _image = new Dialog(this, global::Android.Resource.Style.ThemeBlackNoTitleBarFullScreen);
+        _image.SetContentView(view.View, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        _image.CancelEvent += (_, _) => _model.CloseImage();
+        _image.Show();
     }
 
     // A Snackbar above the Add button; it stays until Undo is tapped or something else makes the delete final.

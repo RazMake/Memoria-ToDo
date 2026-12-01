@@ -169,15 +169,26 @@ The user decided that a mention shows on one soft accent background in each them
 - **A reference-style contact link isn't a mention**, such as a hand-typed `[Ana][p]` with `[p]: contact:… "…"` elsewhere. Contacts only writes a mention with its address in place, and a mention's text can only be swapped where its address follows it. It keeps a link's look, as above. This is a decision to confirm.
 - **A mention shows in the normal text color, on the text look's mention background**, one soft color per theme, like code's background: the user chose a purple that suits each theme, a pale lavender in light and a deep purple in dark. Its text keeps any inline style it has: bold, italic, strikethrough, code, or a color. The background has rounded corners of `TextLooks.MentionCornerRadius`, 4 pixels, and leaves room around the text: `TextLooks.MentionPaddingSides`, 4 pixels, left and right, `MentionPaddingTop`, 1 pixel, above, and `MentionPaddingBottom`, 3 pixels, below. The room above and below doesn't make the line taller. This holds in the description page, a title, and an editor chip alike; the user asked for this look. The color itself belongs in code, checked by a unit test to keep normal text at least 4.5:1 on it, as [WCAG 2.2](https://www.w3.org/TR/WCAG22/#contrast-minimum) asks.
 - **The description page shows a mention as `<span class="mention">` with no link**, styled by the page's one style block, so there's nothing to click and the [browser check](#only-web-links-open-in-the-browser) never sees its address.
+- **A second page, for the Android app, shows each mention as a link**, proposed for the [Android app's step 12](android/README.md#delivery-backlog): `<a class="mention" data-mention="N" href="contact:…">`, with the contact address as the mention's link holds it. It looks the same as the span: the normal text color, the mention background, and no underline. Android's web view can report a long press only on a link or an image, so the phone needs a link to show the contact's [card](android/task-list.md#a-long-press-on-a-mention-shows-the-contacts-card). A tap on it opens nothing, since the browser check refuses a contact address. The desktop keeps the plain page, as you chose on November 30, 2026. Its scripts rule and content security policy don't change.
 - **Each mention's span carries its number in a `data-mention` attribute**, counted from 0 in the order Rendering's mention list finds the mentions in the same Markdown, as images carry `data-image`. So an app can tell which mention the pointer is over, to show the contact's [card](desktop/formatted-view.md#a-mention-shows-a-card-its-user-makes), without a script on the page and without the address in it. Proposed, a decision to confirm; the page's look, its scripts rule, and its content security policy don't change.
 - **Rendering lists each mention's whole extent, address, template, and stored text**, so the editors can draw each one as a single chip. The stored text is the link's text as written, its Markdown included, so a chip can format it. Proposed, a decision to confirm.
 - **Rendering swaps each mention's text for a live one** that its caller supplies, as the Markdown it is, so a template's styling shows: [Contacts](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) gives text that fits a link's text, with every Markdown character in its values escaped. The user asked that a template's Markdown show as styling wherever a mention shows, so `{fullName} (_{alias}_)` shows the alias in italic. A mention the caller has no text for keeps its stored text. The screens that show tasks pass the result to the page or the title, so the page and the spans need no contacts. Proposed, a decision to confirm.
+
+### One image shows on a page of its own, to zoom
+
+Proposed for the [Android app's step 12](android/README.md#delivery-backlog), for the web view [viewer](android/task-list.md#a-tap-on-a-descriptions-image-opens-it-full-screen-to-zoom) you chose on November 30, 2026: the phone shows a tapped image full screen in a second web view, on a page Rendering makes, so the page's content security policy keeps one home. Decided by the session, each a decision to confirm:
+
+- **The page holds the one image, fitted to the screen and centered, on a black background**, in both themes, as photo viewers show one. Fitted means as large as the screen allows with its shape kept, so a small image grows too, since the user asked for the viewer because images can be too small to see. It has no other text.
+- **Its viewport lets the user zoom from fitted up to five times**, through the page's `viewport` meta tag, which the web view reads.
+- **It carries the description page's content security policy**, so it runs no script and loads only from the clone's address. It refuses an image address that doesn't begin with the clone's address.
+- **The desktop doesn't use it.**
 
 ## Public interface
 
 Both apps use these parts:
 
-- **The description page**: from the Markdown, the theme, and the clone's base address, a full HTML page for the web view, plain or with [resizable images](#an-image-keeps-the-width-the-user-gives-it).
+- **The description page**: from the Markdown, the theme, and the clone's base address, a full HTML page for the web view, plain or with [resizable images](#an-image-keeps-the-width-the-user-gives-it), and, proposed for the phone, with [mention links](#a-mention-shows-on-a-colored-background).
+- **The image page**, proposed for the phone: one image on a [page of its own](#one-image-shows-on-a-page-of-its-own-to-zoom), to zoom.
 - **Styled spans**: from a title's or the editor's Markdown, the styled stretches of text.
 - **The palette**: each color's name and its values for the light and dark themes.
 - **The text look**, proposed: for each theme, the [colors of headings, links, code, and italic text](#headings-links-code-and-italic-text-have-one-look-in-each-theme), code's background and font, and each heading level's size; and the color a styled span shows in. Every heading level has a color, so `HeadingColor` never answers null.
@@ -417,6 +428,30 @@ public static class StyledSpans
 }
 ```
 
+Proposed for the [Android app's step 12](android/README.md#delivery-backlog), each a decision to confirm. The page with mention links is a function of its own, as the page with resizable images is, so `Of` and the desktop don't change. `ImagePage` comes only with the web view viewer:
+
+```csharp
+namespace Memoria.ToDo.Shared.Rendering;
+
+public static class DescriptionPage
+{
+    // Of and WithResizableImages as above.
+
+    /// The same page as Of, except that each mention is a link to its contact address, with the mention's
+    /// look and number. Throws as Of does.
+    public static string WithMentionLinks(string markdown, bool dark, Uri cloneAddress);
+}
+
+public static class ImagePage
+{
+    /// A full HTML page that shows the one image at imageAddress, fitted and centered on black, which the user
+    /// can zoom up to five times. It holds no script and carries the description page's content security policy.
+    /// Throws ArgumentException when cloneAddress isn't an absolute http or https address ending in "/", or when
+    /// imageAddress doesn't begin with cloneAddress.
+    public static string Of(string imageAddress, Uri cloneAddress);
+}
+```
+
 ## Failure modes
 
 - **There's no invalid Markdown**: any text renders, and what Markdown can't read shows as text.
@@ -474,6 +509,10 @@ The options below were considered and rejected, grouped by decision.
   - **A mention with an empty template**: Contacts would be asked for text from an empty template, which no stored mention has.
 - How a mention's live text goes into the Markdown:
   - **Escaping every Markdown character, so it shows as written**: the first design; the user asked that a template's Markdown show as styling.
+- How the phone's page gets mention links:
+  - **A flag on `Of`**: as for resize corners, every caller would pass a value it doesn't care about.
+- Which pages have mention links; you chose the phone's only on November 30, 2026:
+  - **Both apps' pages**: one page for both and no new function, but the desktop would show a hand pointer over each mention and report its click as a link's, which its [Formatted view](desktop/formatted-view.md#a-mention-shows-a-card-its-user-makes) must then ignore, and its tests on mentions would change, for no gain on the desktop.
 
 ## Open questions
 

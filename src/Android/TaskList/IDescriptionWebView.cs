@@ -6,6 +6,12 @@ public partial interface IDescriptionWebView : IDisposable
     void Show(string page);
     event EventHandler<string>? LinkClicked;
     event EventHandler<string>? LinkLongPressed;
+
+    /// <summary>
+    /// Raised with the address of an image the user tapped once, when the image isn't inside a link.
+    /// The web view opens nothing itself.
+    /// </summary>
+    event EventHandler<string>? ImageTapped;
     event EventHandler<string>? Failed;
 }
 

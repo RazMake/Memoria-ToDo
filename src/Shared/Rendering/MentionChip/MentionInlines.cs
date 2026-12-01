@@ -11,7 +11,7 @@ internal static class MentionInlines
         var number = 0;
         foreach (var link in document.Descendants<LinkInline>().Where(Mentions.IsMention).ToList())
         {
-            link.ReplaceBy(new MentionInline(number++) { Span = link.Span }, copyChildren: true);
+            link.ReplaceBy(new MentionInline(number++, link.Url!) { Span = link.Span }, copyChildren: true);
         }
     }
 }

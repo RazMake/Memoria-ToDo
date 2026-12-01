@@ -2,7 +2,9 @@
 
 Status: Decided
 
-The Task list is the Android app's Task View screen: the open tasks grouped by their first tag, as on the desktop, each on its own card. A tap expands a task in place, swipes resolve and delete, a long press selects text or shows a contact's card, and a floating button adds a task. Pulling the list down syncs at once.
+The Task list is the Android app's Task View screen: the open tasks grouped by their first tag, as on the desktop, each on its own card. A tap expands a task in place, a tap on a description's image opens it full screen, swipes resolve and delete, a long press selects text or shows a contact's card, and a floating button adds a task. Pulling the list down syncs at once.
+
+[Delivery step 12](README.md#delivery-backlog) fixes four problems the user reported, in [the image viewer](#a-tap-on-a-descriptions-image-opens-it-full-screen-to-zoom), [mentions in a description](#a-long-press-on-a-mention-shows-the-contacts-card), [the description's height](#a-description-is-as-tall-as-its-content), and [returning from Edit](#task-view-shows-again-when-edit-closes).
 
 ## Behavior
 
@@ -68,6 +70,12 @@ The user asked that a long press on a contact's name show the contact's card, as
 - **A "Show all details" button shows every field**, as `CardFields(true)` gives them, as holding Ctrl does on the desktop, since a phone has no Ctrl.
 - **The card reads the contact once, when it opens.** It doesn't change while it shows.
 - **The description's web view reports a long press on a link**, through its [interface](#public-interface), and doesn't select the link's text. Task View shows the card for a mention, and does nothing for any other link.
+- **Proposed for [step 12](README.md#delivery-backlog): in a description, a mention is a link on the phone**, so its long press reaches Task View like any link's. The user reported that a long press on a mention in a description shows no card. The cause: Rendering's page draws a mention as text with no link, as the [desktop needs](../rendering.md#a-mention-shows-on-a-colored-background), and Android's web view can report a long press only on a link or an image, so it selected text instead. So the phone shows Rendering's page with mention links, which look the same; the desktop's page keeps its plain mentions, as you chose on November 30, 2026. A tap on one still does nothing, since the browser check refuses a contact address. Decided by the session, a decision to confirm: the web view is still made with the app's context, not Task View's, and the hand check says whether text selection and its menu look right.
+- **Proposed for [step 12](README.md#delivery-backlog): a title looks up the mention under the finger in its own list.** The user reported that on their phone, a long press on a mention in a title always selects the word and shows no card, while the emulator's test of it passes. The title asked Android for the mention object under the finger, then needed .NET to hand back that same object. The likeliest cause is that this hand-back fails in the released app, which is trimmed, unlike the emulator's Debug build; it can't be confirmed without the phone. Decided by the session, each a decision to confirm:
+  - The [title helper](task-editor.md#public-interface) records where each mention and link sits in the shown text when it shows a title. It finds the one under the finger in that record, so it never asks Android for an object. A tap on a link works the same way.
+  - Each title keeps one touch handler that a list refresh updates rather than replaces, so a refresh during a press doesn't lose where the press started.
+  - A press counts as on a mention or a link only between where its text starts and ends on the pressed line, so a press anywhere on a mention's chip finds it, and a press on the plain text beside it doesn't. A link that wraps counts on each of its lines.
+  - The emulator tests run a Debug build, so they may pass even before the fix; the hand check on the phone is what proves it.
 - **The Task list makes the card**, since it's the phone's only screen that shows one. The Task list already uses Contacts and Rendering, so the [module map](../modules.md#module-map) doesn't change. If the Task editor's chips later show a card too, the card moves to the Task editor, which the Task list uses.
 
 Decided by the session, each a decision to confirm:
@@ -107,6 +115,43 @@ Decided by the session, each a decision to confirm:
 
 - **The rule logs nothing.** Its choice is made per request, which [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) keeps out of the log. Page images log each failed read at Warning, and Task View logs a failed page at Error, with the reason that names the HTTP status.
 - **An address with a query is refused**, as the phone's web view refused it before. You chose on November 30, 2026 to refuse one with a fragment too. The desktop's web view drops both and serves the path; the image links the apps make never have either.
+
+### A tap on a description's image opens it full screen, to zoom
+
+The user asked that a tap on an image in a description open it large, with zooming in and out, since an image can be too small to see in the description. Proposed for [step 12](README.md#delivery-backlog):
+
+- **A tap on an image in an open description opens it full screen**, over Task View, fitted to the screen on a black background. Pinching zooms in and out, from fitted up to five times that size, and a drag moves around a zoomed image. Back closes it, and Task View shows as it was.
+- **An image inside a link stays a link**: a tap opens the link, as [above](#one-web-view-starts-the-first-time-a-task-expands). An image from outside the clone already shows as a link, as [Rendering](../rendering.md#the-web-view-runs-no-scripts-and-loads-images-only-from-the-clones-address) says, so only the clone's images open.
+- **The viewer shows only what the description showed**: it loads the image from the clone's address, through the same [request rule](#one-rule-in-the-task-list-answers-the-web-views-requests), and runs no script.
+
+The viewer is a second web view, with Android's own pinch zoom turned on and its zoom buttons hidden, showing a one-image page that [Rendering](../rendering.md#one-image-shows-on-a-page-of-its-own-to-zoom) makes; you chose it on November 30, 2026. It reuses what's built and checked: the composition root makes it, as it makes the description's, and its image loads through the same request rule, so the phone keeps one way to load images and needs no new dependency.
+
+Decided by the session, each a decision to confirm:
+
+- **The web view reports a tap on an image itself.** Android's web view reports taps only on links, so the composition root's web view asks Android's [hit test](https://developer.android.com/reference/android/webkit/WebView#getHitTestResult()) what lies under a confirmed single tap, so a double tap or a long press doesn't count. For an image that isn't inside a link, it raises `ImageTapped` with the image's address. Task View opens the viewer only when the address begins with the web view's `CloneAddress`, and ignores any other, logging it at Debug, so that check runs in PC unit tests. A tap that only clears a text selection may also open the viewer; the hand check says whether it does.
+- **The viewer stays open when Android recreates Task View**, such as on rotation, so turning the phone to see a wide image works. Its zoom starts again fitted. Like the description's, its web view is released when Task View stops and made again when it starts.
+- **Task View logs each image it opens at Debug**, with its address. Opening one changes nothing, so it writes no Information entry.
+- **The viewer is a full-screen dialog over Task View**, holding the viewer's web view. Back cancels the dialog, which closes the viewer, so Task View needs no Back handling of its own. When Task View stops, the dialog closes with it, and it opens again when Task View starts.
+- **A tap on another image while a viewer is open replaces it**: Task View releases the open viewer's web view first. Back from the new one returns to Task View, not to the first image.
+
+### A description is as tall as its content
+
+The user reported that descriptions show much taller than their content. The cause: the web view sets its own height in pixels from the page's height, and Android's web view counts a page as at least as tall as the view showing it. So the one web view, which every expanded task reuses, can grow but never shrink. Proposed for [step 12](README.md#delivery-backlog):
+
+- **An open description is as tall as its content**, with no empty space under its last line, and shrinks when a shorter description shows in its place.
+- **Selecting text, or a long press on a mention, doesn't change its height.** The user reported a description that stayed tall after a long press until the app restarted.
+- **The list still [scrolls again](#newly-shown-content-scrolls-into-view) when the description's height arrives.**
+
+Decided by the session, a decision to confirm: **the web view's height is Android's `WRAP_CONTENT`**, set once where the composition root makes it, and the web view no longer sets a height of its own. With it, Android's web view lays the page out as if the view had no height, so the page is as tall as its content, and the view asks for a new layout whenever that height changes, as Chromium's [layout sizer](https://chromium.googlesource.com/chromium/src/+/main/android_webview/java/src/org/chromium/android_webview/AwLayoutSizer.java) does. UX tests' fake web view is a text view of fixed height, so only a hand check on a phone proves it: a long description, then a short one, then a long press in it.
+
+### Task View shows again when Edit closes
+
+The user reported that saving an edit closes the app, and that Back in Edit leaves the app instead of returning to Task View. Both are most likely one crash. Task View stops when Edit opens, and releases its web view. But its list kept watching the released view's height, and when Edit closes and Task View starts again with a new web view, the list stops watching the old one. That call fails, since the view is gone, and Android ends the app. Proposed for [step 12](README.md#delivery-backlog):
+
+- **Closing Edit, by Save or by Back, shows Task View again**, with the edited task still expanded, its description in a new web view, and the app running. Back with changes shows the Undo bar, as [Edit](task-editor.md#edit-opens-the-same-screen-for-a-task-in-task-view) says. Back in Task View then leaves the app, as Back does on an app's first screen.
+- **Nothing in Task View uses a web view after releasing it.** So Task View also keeps running after a web view fails, and when it shows again after Add, Configure, Home, or a rotation, with a task expanded. The list doesn't stop watching a released view's height; it only forgets that view and ignores any height change that isn't from the view it watches. Decided by the session, a decision to confirm.
+
+No crash log exists, since this PC has no Android device or emulator. So the UX test that follows this path on an emulator, below, must fail before the fix. If it doesn't, the cause is elsewhere, and the coder looks again before changing anything.
 
 ### Swipes resolve and delete, and a drag moves a task
 
@@ -202,6 +247,15 @@ Task View may have at most [ten UX tests](../test-selection.md#each-screen-has-a
 | Long-pressing a title | A long press on a word selects it and moves no task; a long press on a mention shows the contact's card with its heading and common fields |
 
 UX tests use a fake web view, so a long press in Android's real web view, and how a swipe looks on a phone, are checked by hand, as [step 10](README.md#delivery-backlog) says. Existing UX tests that find a task in the list keep working under its group heading, so the count stays at ten. The widget's top open tasks stay in rank order, ungrouped, so nothing about them changes.
+
+Proposed for [step 12](README.md#delivery-backlog), a decision to confirm: it adds no UX test, so the count stays at ten. Two existing paths go further, and PC unit tests cover every other rule of step 12, with its edge cases and errors:
+
+| Existing path | What it also checks |
+| --- | --- |
+| Expanding a saved task and opening it in Edit | When Edit closes, Task View starts again with the task still expanded, in a new web view, and keeps running |
+| Long-pressing a title | A long press on a mention in a collapsed task's title shows its card, after .NET and Java have both collected unused memory, as a while of use would; a tap on a description's image opens the viewer full screen, and Back closes it with the task still expanded |
+
+For the first path to fail as the real crash does, the fake web view releases its Android view when it's disposed, as the real one does, and the test host stops and starts the same Task View, as Edit opening in front does; recreating Task View makes a new list, which hides the crash. Only a real web view shows the description's height, a tap on a real image, a long press on a mention in a description, and pinch zoom, so those are checked by hand on a phone, along with a long press on a title's mention in the released app.
 
 ## Public interface
 
@@ -437,6 +491,44 @@ public partial interface IDescriptionWebView : System.IDisposable
 }
 ```
 
+Proposed for [delivery step 12](README.md#delivery-backlog), each a decision to confirm. The web view reports a tap on an image, and `Create` takes a second factory, for the [image viewer's](#a-tap-on-a-descriptions-image-opens-it-full-screen-to-zoom) web view. The composition root makes both from its one web view class, and UX tests' fake raises `ImageTapped` by hand. The viewer reuses `IDescriptionWebView`, since it needs `CloneAddress`, `Show`, `Failed`, and the view; it never raises the link and image events, as its page has no link and Task View ignores a tap there:
+
+```csharp
+namespace Memoria.ToDo.Android.TaskList;
+
+public partial interface IDescriptionWebView : System.IDisposable
+{
+    // CloneAddress, Show, LinkClicked, LinkLongPressed, and Failed as above.
+
+    /// Raised with the address of an image the user tapped once, when the image isn't inside a link.
+    /// The web view opens nothing itself.
+    event System.EventHandler<string>? ImageTapped;
+}
+
+public static class TaskViewScreen
+{
+    /// As step 8's Create, and also opens a tapped image of the clone full screen, in a web view from imageViews,
+    /// which fills its space and zooms by pinching. Throws ArgumentNullException when an argument is null.
+    public static ITaskViewScreen Create(
+        Memoria.ToDo.Shared.Tasks.ITasks tasks,
+        Memoria.ToDo.Shared.Contacts.IContacts contacts,
+        Memoria.ToDo.Shared.Tasks.ITagOrder tagOrder,
+        Memoria.ToDo.Shared.Tasks.ITagColors tagColors,
+        System.Func<IDescriptionWebView> webViews,
+        System.Func<IDescriptionWebView> imageViews,
+        IDefaultBrowser browser,
+        Memoria.ToDo.Android.TaskEditor.IAddScreen add,
+        Memoria.ToDo.Android.TaskEditor.IEditScreen edit,
+        Memoria.ToDo.Shared.Sync.ISyncService sync,
+        System.Action openSettings,
+        System.TimeProvider time,
+        Memoria.ToDo.Android.Platform.IScreenOpener screens,
+        Serilog.ILogger logger);
+}
+```
+
+The Android-only `View`'s comment becomes "The view that shows the page: as tall as the page for a description, and filling its space for an image." Nothing else in the Task list's public interface changes for step 12: the description's height, mention links, and returning from Edit change only code behind it.
+
 ## Failure modes
 
 - **The web view can't start, or a move, resolve, reopen, or delete can't be saved, or an edit's images can't be removed**: Task View handles it as the [desktop does](../desktop/task-list.md#failure-modes), including several failures at once (`AggregateException`) and a saved change whose notice failed (`NoticeFailedException`), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#public-interface). Decided by the session, each a decision to confirm: the message shows in a line under the top app bar, as Add's does. When the web view fails, the line says "Descriptions can't show formatted: " and the reason, and the expanded task shows its description as plain Markdown text. The next time Task View starts, it tries a new web view again.
@@ -445,6 +537,8 @@ public partial interface IDescriptionWebView : System.IDisposable
 - **A sync started from Task View fails**: the status line shows the error.
 - **`tags.json` can't be read, or has a newer version**: the groups come in alphabetical order, as [Tasks](../tasks.md#failure-modes) says, and the list still loads.
 - **A long-pressed mention's contact isn't found**, such as when it was deleted or two contacts share its ID: no card shows, as on the desktop, and Task View logs it at Debug. The mention already shows its stored text.
+- **The image viewer's web view fails, or its page doesn't load**, proposed for [step 12](README.md#delivery-backlog): the viewer closes, and the message line says "The image can't show: " and the reason, as for a failed description. Task View logs it at Error. The description stays as it was. Decided by the session, a decision to confirm.
+- **A tapped image is missing from the clone**, such as when a sync removed it meanwhile: the viewer opens on its black background with nothing in it, and Back closes it. Only the page's own load counts as a failure, as for a description. Decided by the session, a decision to confirm.
 
 ## Ruled out
 
@@ -495,6 +589,20 @@ The options below were considered and rejected, grouped by decision.
 - Leaving an unsaved edit:
   - **Ask before discarding, with no Undo**: adds a tap and differs from the desktop.
   - **Save on Back**: saves a change the user meant to discard.
+- How the web view finds a tap on an image:
+  - **Rendering wraps each image in a link to itself**: the desktop's page would change too, and in its edit Preview, where the user drags an image's corner, a click would open a link.
+  - **A script on the page**: Rendering's [rule](../rendering.md#the-web-view-runs-no-scripts-and-loads-images-only-from-the-clones-address) runs no script.
+- How the description's height is measured:
+  - **Set the height to zero before each page**: the list would jump on every expand, and the height would still be rounded from the page's units.
+  - **A script that reports the page's height**: no script runs.
+  - **A new web view for each expanded task**: every expand would wait for a web view to start, which [one web view](#one-web-view-starts-the-first-time-a-task-expands) avoids.
+- How a mention in a description becomes long-pressable:
+  - **The web view finds the mention under the finger**: Android's web view tells only what link or image lies under a point, not what text, without a script.
+- Which context the description's web view is made with:
+  - **Task View's screen, in place of the app's**, so Android's text selection menu takes the screen's theme: the web view factory would need the screen, a change to `Create`'s arguments, for a problem nobody has seen.
+- What shows a tapped image full screen; you chose a second web view on November 30, 2026:
+  - **A native image view, with pinch and pan code of our own**, on Android's `ScaleGestureDetector`: it could feel like a photo app, but at about 200 lines of code to keep, and `Create` would take the request rule so Task View could read the image's bytes.
+  - **A zoom library, such as [Subsampling Scale Image View](https://github.com/davemorrissey/subsampling-scale-image-view) or PhotoView**: a photo app's feel for little code, but a new dependency with no maintained .NET binding, so the repository would keep a binding project for it. Images are at most 1 MB, so its tiling of huge images isn't needed.
 
 ## Open questions
 

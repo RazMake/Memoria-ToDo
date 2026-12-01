@@ -14,6 +14,7 @@ internal sealed class TaskViewModel : IDisposable
     private readonly IContacts _contacts;
     private readonly ITagOrder _tagOrder;
     private readonly Func<IDescriptionWebView> _webViews;
+    private readonly Func<IDescriptionWebView> _imageViews;
     private readonly IDefaultBrowser _browser;
     private readonly IEditScreen _edit;
     private readonly ILogger _logger;
@@ -25,6 +26,10 @@ internal sealed class TaskViewModel : IDisposable
     private string? _expandedId;
     private string? _shownDescription;
     private IDescriptionWebView? _webView;
+    private IDescriptionWebView? _imageView;
+
+    // The image the viewer should show. It outlives the viewer's web view, which Stop releases, so Start can open the viewer again.
+    private string? _imageAddress;
     private bool _active;
     private bool _disposed;
     private bool _dark;
@@ -36,12 +41,13 @@ internal sealed class TaskViewModel : IDisposable
     private readonly HashSet<string?> _collapsed = [];
 
     public TaskViewModel(ITasks tasks, IContacts contacts, ITagOrder tagOrder, Func<IDescriptionWebView> webViews,
-        IDefaultBrowser browser, IEditScreen edit, TimeProvider time, ILogger logger)
+        Func<IDescriptionWebView> imageViews, IDefaultBrowser browser, IEditScreen edit, TimeProvider time, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(tagOrder);
         ArgumentNullException.ThrowIfNull(webViews);
+        ArgumentNullException.ThrowIfNull(imageViews);
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(edit);
         ArgumentNullException.ThrowIfNull(time);
@@ -50,6 +56,7 @@ internal sealed class TaskViewModel : IDisposable
         _contacts = contacts;
         _tagOrder = tagOrder;
         _webViews = webViews;
+        _imageViews = imageViews;
         _browser = browser;
         _edit = edit;
         _logger = logger;
@@ -69,6 +76,9 @@ internal sealed class TaskViewModel : IDisposable
     public string Message { get; private set; } = "";
     public string? PlainDescription => _descriptionFailed ? ExpandedTask?.Description : null;
     public IDescriptionWebView? DescriptionView => _webView;
+
+    /// <summary>The open image viewer's web view. Null when no viewer is open, and while Task View is stopped.</summary>
+    public IDescriptionWebView? ImageView => _imageView;
     public bool ResolveSwipesLeft { get; set; }
     public TaskViewBanner? Banner => _banner;
     public bool UndoPending => _pending.IsPending;
@@ -103,6 +113,11 @@ internal sealed class TaskViewModel : IDisposable
             RevealNow(id);
         }
 
+        if (_imageAddress is not null && _imageView is null)
+        {
+            ShowImage();
+        }
+
         Refresh();
     }
 
@@ -118,6 +133,7 @@ internal sealed class TaskViewModel : IDisposable
 
         _pending.Commit();
         ReleaseDescription();
+        ReleaseImage();
         _shownDescription = null;
         _logger.Debug("Task View stopped and finished its pending Undo");
     }
@@ -535,10 +551,11 @@ internal sealed class TaskViewModel : IDisposable
                 _webView = _webViews() ?? throw new InvalidOperationException("The description view factory returned null.");
                 _webView.LinkClicked += DescriptionLink;
                 _webView.LinkLongPressed += DescriptionLongPress;
+                _webView.ImageTapped += DescriptionImageTapped;
                 _webView.Failed += DescriptionFailed;
             }
 
-            _webView.Show(DescriptionPage.Of(description, _dark, _webView.CloneAddress));
+            _webView.Show(DescriptionPage.WithMentionLinks(description, _dark, _webView.CloneAddress));
             _shownDescription = description;
         }
         catch (Exception failure) when (failure is IOException or InvalidOperationException)
@@ -569,7 +586,72 @@ internal sealed class TaskViewModel : IDisposable
             _webView = null;
             view.LinkClicked -= DescriptionLink;
             view.LinkLongPressed -= DescriptionLongPress;
+            view.ImageTapped -= DescriptionImageTapped;
             view.Failed -= DescriptionFailed;
+            view.Dispose();
+        }
+    }
+
+    private void DescriptionImageTapped(object? sender, string address)
+    {
+        if (_webView is not { } description || !address.StartsWith(description.CloneAddress.AbsoluteUri, StringComparison.Ordinal))
+        {
+            _logger.Debug("Task View ignored a tap on an image outside the clone: {Address}", address);
+            return;
+        }
+
+        ReleaseImage();
+        _imageAddress = address;
+        ShowImage();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Closes the image viewer and releases its web view. Does nothing when no viewer is open.</summary>
+    public void CloseImage()
+    {
+        if (_imageAddress is null)
+        {
+            return;
+        }
+
+        _logger.Debug("Task View closed the image {Address}", _imageAddress);
+        _imageAddress = null;
+        ReleaseImage();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowImage()
+    {
+        try
+        {
+            _imageView = _imageViews() ?? throw new InvalidOperationException("The image view factory returned null.");
+            _imageView.Failed += ImageFailed;
+            _imageView.Show(ImagePage.Of(_imageAddress!, _imageView.CloneAddress));
+            _logger.Debug("Task View opened the image {Address}", _imageAddress);
+        }
+        catch (Exception failure) when (failure is IOException or InvalidOperationException)
+        {
+            FailImage(failure.Message, failure);
+        }
+    }
+
+    private void ImageFailed(object? sender, string reason) => FailImage(reason, null);
+
+    private void FailImage(string reason, Exception? failure)
+    {
+        _imageAddress = null;
+        Message = $"The image can't show: {reason}";
+        _logger.Error(failure, "Task View's image view failed: {Reason}", reason);
+        ReleaseImage();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ReleaseImage()
+    {
+        if (_imageView is { } view)
+        {
+            _imageView = null;
+            view.Failed -= ImageFailed;
             view.Dispose();
         }
     }

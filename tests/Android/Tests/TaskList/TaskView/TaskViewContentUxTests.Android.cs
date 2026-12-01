@@ -16,7 +16,7 @@ namespace Memoria.ToDo.Android.TaskList.Tests.TaskView;
 public sealed class TaskViewContentUxTests
 {
     [Fact]
-    public async Task expanding_a_saved_task_shows_edit_and_opens_that_task_in_the_editor()
+    public async Task expanding_a_saved_task_opens_it_in_the_editor_and_shows_it_expanded_in_a_new_web_view_when_edit_closes()
     {
         var services = new TaskViewTestServices();
         var task = services.Add("A saved task", "**Description**", "work");
@@ -33,7 +33,29 @@ public sealed class TaskViewContentUxTests
             var edit = Assert.IsAssignableFrom<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
             Assert.True(edit.PerformClick());
             Assert.Equal(task.Id, Assert.Single(services.Edit.Opened).Started.Id);
+            Assert.Same(services.Views.Single(), TaskViewServices.Current.Get().Model.DescriptionView);
+
+            // Edit opens in front of the same Task View, which stops and releases its web view; Save or Back then starts it again.
+            TaskViewViews.StopAndStart(activity);
+            Assert.True(services.Views[0].Disposed, "Stopping releases the description's web view.");
         });
+
+        // The render the start posted runs before this check does; a list that still used the released web view would end the app there.
+        await screen.CheckAsync(activity =>
+        {
+            Assert.Equal(2, services.Views.Count);
+            var fresh = services.Views[1];
+            Assert.False(fresh.Disposed);
+            Assert.NotEmpty(fresh.Pages);
+            Assert.Same(fresh, TaskViewServices.Current.Get().Model.DescriptionView);
+            Assert.Equal(task.Id, TaskViewServices.Current.Get().Model.ExpandedTask!.Id);
+            Assert.NotNull(fresh.View.Parent);
+            Assert.Equal("A saved task", Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.tasklist_task_title)).Text);
+            Assert.NotNull(activity.FindViewById(Resource.Id.tasklist_edit));
+        });
+
+        await screen.CheckAsync(activity => Assert.True(activity.FindViewById(Resource.Id.tasklist_edit)!.PerformClick()));
+        await screen.CheckAsync(activity => Assert.Equal(2, services.Edit.Opened.Count));
     }
 
     [Fact]

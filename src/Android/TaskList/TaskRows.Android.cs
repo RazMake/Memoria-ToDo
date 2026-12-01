@@ -44,16 +44,12 @@ internal sealed class TaskRows(TaskViewActivity activity, TaskViewModel model, I
     }
 
     // The page's height arrives after the page draws, so the list may need to scroll again to keep the whole task in view.
+    // The model releases a description's web view when Task View stops, so the list never touches the old view again: it only forgets it.
     private void WatchHeightOf(View? view)
     {
         if (view == _watched)
         {
             return;
-        }
-
-        if (_watched is not null)
-        {
-            _watched.LayoutChange -= HeightMayHaveChanged;
         }
 
         _watched = view;
@@ -65,7 +61,7 @@ internal sealed class TaskRows(TaskViewActivity activity, TaskViewModel model, I
 
     private void HeightMayHaveChanged(object? sender, View.LayoutChangeEventArgs e)
     {
-        if (e.Bottom - e.Top != e.OldBottom - e.OldTop)
+        if (ReferenceEquals(sender, _watched) && e.Bottom - e.Top != e.OldBottom - e.OldTop)
         {
             model.DescriptionHeightChanged();
         }

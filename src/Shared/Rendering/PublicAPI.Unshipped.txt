@@ -74,6 +74,9 @@ override Memoria.ToDo.Shared.Rendering.StyledSpan.Equals(object? obj) -> bool
 override Memoria.ToDo.Shared.Rendering.StyledSpan.GetHashCode() -> int
 override Memoria.ToDo.Shared.Rendering.StyledSpan.ToString() -> string!
 static Memoria.ToDo.Shared.Rendering.BrowserCheck.MayOpen(string! address) -> bool
+Memoria.ToDo.Shared.Rendering.ImagePage
+static Memoria.ToDo.Shared.Rendering.ImagePage.Of(string! imageAddress, System.Uri! cloneAddress) -> string!
+static Memoria.ToDo.Shared.Rendering.DescriptionPage.WithMentionLinks(string! markdown, bool dark, System.Uri! cloneAddress) -> string!
 static Memoria.ToDo.Shared.Rendering.DescriptionPage.WithResizableImages(string! markdown, bool dark, System.Uri! cloneAddress) -> string!
 static Memoria.ToDo.Shared.Rendering.DescriptionPage.Of(string! markdown, bool dark, System.Uri! cloneAddress) -> string!
 static Memoria.ToDo.Shared.Rendering.Palette.Colors.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Rendering.PaletteColor!>!

@@ -11,18 +11,24 @@ internal sealed class DescriptionWebView : IDescriptionWebView
 {
     private const string LoadFailure = "The description couldn't load";
 
-    private readonly SizedWebView _view;
+    private readonly WebView _view;
     private readonly DescriptionRequests _requests;
+    private readonly GestureDetector? _taps;
     private bool _disposed;
     private bool _failed;
 
-    public DescriptionWebView(Context context, PageImages images)
+    /// <summary>A web view for a description: as tall as its page, reporting links and taps on images.</summary>
+    public static DescriptionWebView ForDescription(Context context, PageImages images) => new(context, images, viewer: false);
+
+    /// <summary>A web view for one image: fills its space on black, and zooms by pinching.</summary>
+    public static DescriptionWebView ForImage(Context context, PageImages images) => new(context, images, viewer: true);
+
+    private DescriptionWebView(Context context, PageImages images, bool viewer)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(images);
         _requests = new DescriptionRequests(images, CloneAddress);
-        _view = new SizedWebView(context);
-        _view.SetBackgroundColor(Color.Transparent);
+        _view = new WebView(context);
         var settings = _view.Settings;
         settings.JavaScriptEnabled = false;
         settings.AllowFileAccess = false;
@@ -30,7 +36,44 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         settings.BlockNetworkLoads = true;
         settings.DomStorageEnabled = false;
         _view.SetWebViewClient(new Client(this));
+
+        if (viewer)
+        {
+            _view.SetBackgroundColor(Color.Black);
+            _view.LayoutParameters = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
+            settings.SetSupportZoom(true);
+            settings.BuiltInZoomControls = true;
+            settings.DisplayZoomControls = false;
+            // Without a wide viewport Android ignores the page's viewport tag, which sets the zoom limits.
+            settings.UseWideViewPort = true;
+            return;
+        }
+
+        _view.SetBackgroundColor(Color.Transparent);
+        _view.LayoutParameters = new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
         _view.LongClick += OnLongClick;
+        _taps = new GestureDetector(context, new TapListener(this));
+        // Only watches the touches: the web view still handles them, so links, scrolling and selection work.
+        _view.Touch += (_, e) =>
+        {
+            _taps.OnTouchEvent(e.Event!);
+            e.Handled = false;
+        };
+    }
+
+    // A confirmed single tap isn't a double tap or the start of a long press.
+    private sealed class TapListener(DescriptionWebView owner) : GestureDetector.SimpleOnGestureListener
+    {
+        public override bool OnSingleTapConfirmed(MotionEvent e)
+        {
+            // An image inside a link is a SrcImageAnchorType, which stays a link.
+            if (owner._view.GetHitTestResult() is { Type: HitTestResult.ImageType, Extra: { } address })
+            {
+                owner.ImageTapped?.Invoke(owner, address);
+            }
+
+            return false;
+        }
     }
 
     // A long press on a link reports its address and stops Android from selecting the link's text; elsewhere Android selects as usual.
@@ -48,6 +91,7 @@ internal sealed class DescriptionWebView : IDescriptionWebView
     public Uri CloneAddress { get; } = new("https://memoria-clone.invalid/");
     public event EventHandler<string>? LinkClicked;
     public event EventHandler<string>? LinkLongPressed;
+    public event EventHandler<string>? ImageTapped;
     public event EventHandler<string>? Failed;
 
     public void Show(string page)
@@ -100,14 +144,6 @@ internal sealed class DescriptionWebView : IDescriptionWebView
             return true;
         }
 
-        public override void OnPageFinished(WebView? view, string? url)
-        {
-            if (!owner._disposed && !owner._failed)
-            {
-                owner._view.FitContent();
-            }
-        }
-
         public override bool OnRenderProcessGone(WebView? view, RenderProcessGoneDetail? detail)
         {
             owner.Fail("Android ended the description renderer.");
@@ -131,25 +167,6 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         }
     }
 
-    private sealed class SizedWebView(Context context) : WebView(context)
-    {
-        public void FitContent()
-        {
-            var height = Math.Max(1, (int)Math.Ceiling(ContentHeight * Resources!.DisplayMetrics!.Density));
-            if (LayoutParameters is { } parameters && parameters.Height != height)
-            {
-                parameters.Height = height;
-                LayoutParameters = parameters;
-            }
-        }
-
-        protected override void OnDraw(Canvas canvas)
-        {
-            base.OnDraw(canvas);
-            FitContent();
-        }
-    }
-
     public void Dispose()
     {
         if (_disposed)
@@ -162,5 +179,6 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         _view.StopLoading();
         _view.Destroy();
         _view.Dispose();
+        _taps?.Dispose();
     }
 }

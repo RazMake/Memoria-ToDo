@@ -127,6 +127,8 @@ An expanded task's Edit button in [Task View](task-list.md#swipes-resolve-and-de
 
 Back discards the change, and Task View shows an Undo bar, as Esc does on the [desktop](../desktop/task-list.md#edit-description-turns-the-right-side-into-the-editor). You chose the discarded-edit event for this on November 28, 2026.
 
+The user reported that saving an edit closes the app, and that Back in Edit leaves the app. Proposed for [delivery step 12](README.md#delivery-backlog): **closing Edit, by Save or by Back, shows Task View again**, with the task still expanded, and a Back there leaves the app. The cause is most likely a crash in Task View when it shows again, so the fix is in the [Task list](task-list.md#task-view-shows-again-when-edit-closes), and Edit's own rules don't change. Edit opens with the keyboard up, and Android's Back first hides the keyboard. You chose to keep that order on November 30, 2026, as in every Android app: Back hides the keyboard, the next Back closes Edit, and one more leaves the app. A user who hides the keyboard first, or taps outside the fields, gets the two Backs.
+
 Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
 
 - **Edit is its own screen, `memoria.todo.taskeditor.EditActivity`, on the same fields, toolbar, and chips as Add.** It has no Clear button and no draft: an edit's text lives only while the screen is open, as on the desktop.
@@ -328,6 +330,8 @@ public static class MarkdownText
 }
 ```
 
+For [delivery step 12](README.md#delivery-backlog), `ShowTitle` keeps this declaration. How it now finds the mention or link under a finger is in [Task list](task-list.md#a-long-press-on-a-mention-shows-the-contacts-card).
+
 Proposed for [delivery step 8](README.md#delivery-backlog), a decision to confirm: Add's and Edit's `Create` also take Contacts, as this page [says above](#public-interface). These declarations replace steps 3's and 4's, with their callers adapted. `ShowTitle` keeps its declaration and draws a mention as a chip; Task View passes it the title with its mentions' current text:
 
 ```csharp
@@ -421,6 +425,8 @@ The options below were considered and rejected.
   - **A new shared module, Mentions**, using Contacts, Editing, and Rendering, holding every mention rule both editors share: one home for all of them, but a new project and map row for about 150 lines, which [Modules](../modules.md#ruled-out) turned down for a smaller case.
 - How a chip is drawn:
   - **A field that holds the shown text**, with a map from shown offsets to Markdown offsets that the editor keeps up to date and turns back into Markdown on save: the keyboard would see only what the user sees, but every edit and the Undo history would go through the map, about as much code again as the chips.
+- How Back works while the keyboard shows; you chose Android's own order on November 30, 2026:
+  - **One Back closes Edit even with the keyboard up**, by catching Back before the keyboard does: Android 13 and later move Back to [predictive back](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture), where the keyboard handles Back before the screen, so it may not work on newer phones, and Add would differ from Edit or change too.
 
 ## Open questions
 

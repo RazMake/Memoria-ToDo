@@ -12,18 +12,25 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
     {
         var services = new TaskViewTestServices();
         return TaskViewScreen.Create(services.Tasks, services.Contacts, services.TagOrder, services.TagColors, services.NewView,
-            services.Browser, add, services.Edit, services.Sync, settings, services.Time, opener, logger);
+            services.NewImageView, services.Browser, add, services.Edit, services.Sync, settings, services.Time, opener, logger);
     }
 
     public static ITaskViewScreen CreateWithSync(ISyncService sync) =>
         TaskViewScreen.Create(new TaskViewTestServices().Tasks, new TaskViewTestServices().Contacts, new FakeTagOrder(), new FakeTagColors(),
-            () => new FakeDescriptionView(), new RecordingBrowser(), new CountingAddScreen(), new RecordingEditScreen(), sync, () => { },
-            TimeProvider.System, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
+            () => new FakeDescriptionView(), () => new FakeDescriptionView(), new RecordingBrowser(), new CountingAddScreen(), new RecordingEditScreen(),
+            sync, () => { }, TimeProvider.System, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
     /// <summary>Creates Task View with the given contacts, which may be null, and everything else as a default.</summary>
     public static ITaskViewScreen CreateWithContacts(IContacts? contacts) =>
         TaskViewScreen.Create(new TaskViewTestServices().Tasks, contacts!, new FakeTagOrder(), new FakeTagColors(),
-            () => new FakeDescriptionView(), new RecordingBrowser(), new CountingAddScreen(), new RecordingEditScreen(),
+            () => new FakeDescriptionView(), () => new FakeDescriptionView(), new RecordingBrowser(), new CountingAddScreen(),
+            new RecordingEditScreen(), new FakeSyncService(), () => { }, TimeProvider.System, new RecordingScreenOpener(),
+            new InMemoryLogSink().CreateLogger());
+
+    /// <summary>Creates Task View with the given image viewer factory, which may be null, and everything else as a default.</summary>
+    public static ITaskViewScreen CreateWithImageViews(Func<IDescriptionWebView>? imageViews) =>
+        TaskViewScreen.Create(new TaskViewTestServices().Tasks, new TaskViewTestServices().Contacts, new FakeTagOrder(), new FakeTagColors(),
+            () => new FakeDescriptionView(), imageViews!, new RecordingBrowser(), new CountingAddScreen(), new RecordingEditScreen(),
             new FakeSyncService(), () => { }, TimeProvider.System, new RecordingScreenOpener(), new InMemoryLogSink().CreateLogger());
 
     public TaskViewTestServices() : base("android-task-view-tests")
@@ -62,6 +69,12 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
     public TaskItem Add(string title, string description = "", params string[] tags) =>
         Tasks.Add(Tasks.StartDraft() with { Title = title, Description = description, Tags = tags });
 
+    /// <summary>The image viewer's web views, in the order Task View made them.</summary>
+    public List<FakeDescriptionView> ImageViews { get; } = [];
+
+    /// <summary>When set, <see cref="NewImageView"/> throws it, as a web view that can't start does.</summary>
+    public Exception? ImageViewFailure { get; set; }
+
     public FakeDescriptionView NewView()
     {
         var view = new FakeDescriptionView();
@@ -69,10 +82,22 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
         return view;
     }
 
-    public TaskViewModel Model() => new(Tasks, Contacts, TagOrder, NewView, Browser, Edit, Time, Log.CreateLogger());
+    public FakeDescriptionView NewImageView()
+    {
+        if (ImageViewFailure is not null)
+        {
+            throw ImageViewFailure;
+        }
+
+        var view = new FakeDescriptionView();
+        ImageViews.Add(view);
+        return view;
+    }
+
+    public TaskViewModel Model() => new(Tasks, Contacts, TagOrder, NewView, NewImageView, Browser, Edit, Time, Log.CreateLogger());
 
     public ITaskViewScreen Screen(CountingAddScreen? add = null, Action? settings = null, RecordingScreenOpener? opener = null) =>
-        TaskViewScreen.Create(Tasks, Contacts, TagOrder, TagColors, NewView, Browser, add ?? new CountingAddScreen(),
+        TaskViewScreen.Create(Tasks, Contacts, TagOrder, TagColors, NewView, NewImageView, Browser, add ?? new CountingAddScreen(),
             Edit, Sync, settings ?? (() => { }), Time, opener ?? new RecordingScreenOpener(), Log.CreateLogger());
 }
 
@@ -102,15 +127,31 @@ internal sealed class RecordingBrowser : IDefaultBrowser
 
 internal sealed partial class FakeDescriptionView : IDescriptionWebView
 {
-    public Uri CloneAddress { get; } = new("https://clone.invalid/");
+    public static readonly Uri Clone = new("https://clone.invalid/");
+
+    /// <summary>The address of an image in the clone.</summary>
+    public const string CloneImage = "https://clone.invalid/images/chart.png";
+
+    // As the real web view does, a released one refuses further use, so code that keeps using it fails a test.
+    public Uri CloneAddress => Disposed ? throw new ObjectDisposedException(nameof(FakeDescriptionView)) : Clone;
     public List<string> Pages { get; } = [];
     public bool Disposed { get; private set; }
     public event EventHandler<string>? LinkClicked;
     public event EventHandler<string>? LinkLongPressed;
+    public event EventHandler<string>? ImageTapped;
     public event EventHandler<string>? Failed;
-    public void Show(string page) => Pages.Add(page);
+    public void Show(string page) => Pages.Add(Disposed ? throw new ObjectDisposedException(nameof(FakeDescriptionView)) : page);
     public void Click(string address) => LinkClicked?.Invoke(this, address);
     public void LongPress(string address) => LinkLongPressed?.Invoke(this, address);
+    public void TapImage(string address) => ImageTapped?.Invoke(this, address);
     public void Fail(string reason) => Failed?.Invoke(this, reason);
-    public void Dispose() => Disposed = true;
+
+    public void Dispose()
+    {
+        Disposed = true;
+        ReleaseView();
+    }
+
+    // Where the Android build releases its native view, as the real web view does.
+    partial void ReleaseView();
 }

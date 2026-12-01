@@ -3,6 +3,7 @@ using Android.Widget;
 using Google.Android.Material.Card;
 using Memoria.ToDo.Android.DeviceHost;
 using Memoria.ToDo.Shared.Fakes;
+using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -12,7 +13,7 @@ namespace Memoria.ToDo.Android.TaskList.Tests.TaskView;
 public sealed class TaskViewLongPressUxTests
 {
     [Fact]
-    public async Task long_pressing_selects_a_title_word_and_a_mention_opens_a_card_that_can_show_all_details()
+    public async Task long_pressing_selects_a_title_word_or_opens_a_mentions_card_even_after_memory_is_collected_and_a_tapped_description_image_opens_a_viewer_that_back_closes()
     {
         var services = new TaskViewTestServices();
         services.UseContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("location", "Cluj")));
@@ -20,13 +21,15 @@ public sealed class TaskViewLongPressUxTests
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         TextView title = null!;
+        TaskViewActivity current = null!;
 
         await screen.CheckAsync(activity =>
         {
+            current = activity;
             var list = TaskViewViews.ListOf(activity);
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(list, "Plan budget with Ana Pop"));
         });
-        await TaskViewViews.LongPressTitleAsync(title, 7, () => TaskViewViews.WhenDrawn(title, () => title.HasSelection));
+        await TaskViewViews.LongPressTitleAsync(current, title, 7, () => TaskViewViews.WhenDrawn(title, () => title.HasSelection));
 
         await screen.CheckAsync(activity =>
         {
@@ -41,22 +44,29 @@ public sealed class TaskViewLongPressUxTests
             TaskViewViews.TapTitle(title, 2);
             Assert.False(title.HasSelection, "A tap while text is selected only clears the selection.");
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
-            TaskViewViews.TapTitle(title, 2);
-            Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
 
-        // The expansion re-renders the list, which rebinds the row; a press held while that render is pending would be cancelled.
+        // After a while of use, .NET and Java have both collected what nothing uses, as the phone's app has; the title still finds its mention.
+        await Task.Run(() =>
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            global::Java.Lang.Runtime.GetRuntime()!.Gc();
+        });
         var mention = 0;
         await screen.CheckAsync(activity =>
         {
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
             mention = title.Text!.IndexOf("Ana", StringComparison.Ordinal);
+            Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
-        await TaskViewViews.LongPressTitleAsync(title, mention + 1, CardShown);
+        await TaskViewViews.LongPressTitleAsync(current, title, mention + 1, CardShown);
 
         await screen.CheckAsync(_ =>
         {
             Assert.Empty(services.Browser.Opened);
+            Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
             var heading = Assert.IsAssignableFrom<TextView>(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading).Single());
             Assert.Contains("Ana Pop", heading.Text);
             Assert.Contains("Team", TaskViewViews.TextOf(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_group_heading).Single()));
@@ -72,11 +82,36 @@ public sealed class TaskViewLongPressUxTests
             var fields = TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_field).Select(TaskViewViews.TextOf).ToList();
             Assert.Contains(fields, field => field.Contains("Location"));
             Assert.Contains(fields, field => field.Contains("ID"));
+            TaskViewViews.TapTitle(title, 2);
+            Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
+        });
+        await screen.CheckAsync(_ =>
+        {
             services.Views.Single().LongPress("contact:ana");
         });
         await screen.CheckAsync(_ =>
         {
             Assert.NotEmpty(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading));
+            services.Views.Single().TapImage(FakeDescriptionView.CloneImage);
+        });
+
+        FakeDescriptionView viewer = null!;
+        await screen.CheckAsync(_ =>
+        {
+            viewer = Assert.Single(services.ImageViews);
+            Assert.Same(viewer, TaskViewServices.Current.Get().Model.ImageView);
+            Assert.Equal([ImagePage.Of(FakeDescriptionView.CloneImage, FakeDescriptionView.Clone)], viewer.Pages);
+            Assert.True(viewer.View.IsAttachedToWindow, "The viewer shows over Task View.");
+            Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
+            TaskViewViews.Back(viewer.View.RootView!);
+        });
+
+        await screen.CheckAsync(_ =>
+        {
+            Assert.Null(TaskViewServices.Current.Get().Model.ImageView);
+            Assert.True(viewer.Disposed, "Back releases the viewer's web view.");
+            Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
+            Assert.False(services.Views.Single().Disposed);
         });
     }
 

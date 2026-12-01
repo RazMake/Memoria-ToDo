@@ -1,3 +1,4 @@
+using Memoria.ToDo.Shared.Rendering;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -69,6 +70,61 @@ public sealed class TaskViewModel_showing_mentions
         model.Expand(task.Id);
 
         Assert.Contains("Old Name", Assert.Single(Assert.Single(_services.Views).Pages));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void shows_a_descriptions_mention_as_a_link_so_the_web_view_reports_its_long_press(bool dark)
+    {
+        _services.UseContacts(TaskViewTestServices.Ana());
+        var task = _services.Add("Plan", $"Ask {TaskViewTestServices.OldAna} first, then **Bob**");
+        using var model = _services.Model();
+        model.Start(action => action(), dark);
+
+        model.Expand(task.Id);
+
+        var page = Assert.Single(Assert.Single(_services.Views).Pages);
+        var markdown = "Ask [Ana Pop](contact:ana \"{fullName}\") first, then **Bob**";
+        Assert.Equal(DescriptionPage.WithMentionLinks(markdown, dark, FakeDescriptionView.Clone), page);
+        Assert.NotEqual(DescriptionPage.Of(markdown, dark, FakeDescriptionView.Clone), page);
+    }
+
+    [Fact]
+    public void shows_a_descriptions_stored_mention_as_a_link_when_the_contact_is_gone()
+    {
+        var task = _services.Add("Plan", $"Ask {TaskViewTestServices.OldAna} first");
+        using var model = StartedModel();
+
+        model.Expand(task.Id);
+
+        Assert.Equal(DescriptionPage.WithMentionLinks(
+            $"Ask {TaskViewTestServices.OldAna} first", false, FakeDescriptionView.Clone), Assert.Single(Assert.Single(_services.Views).Pages));
+    }
+
+    [Fact]
+    public void shows_a_description_without_mentions_with_the_mention_links_page_too()
+    {
+        var task = _services.Add("Plan", "Just **text**");
+        using var model = StartedModel();
+
+        model.Expand(task.Id);
+
+        Assert.Equal(DescriptionPage.WithMentionLinks("Just **text**", false, FakeDescriptionView.Clone), Assert.Single(Assert.Single(_services.Views).Pages));
+    }
+
+    [Fact]
+    public void shows_a_descriptions_mention_link_again_when_the_contacts_change()
+    {
+        _services.UseContacts(TaskViewTestServices.Ana());
+        var task = _services.Add("Plan", $"Ask {TaskViewTestServices.OldAna} first");
+        using var model = StartedModel();
+        model.Expand(task.Id);
+
+        _services.ChangeContacts(TaskViewTestServices.Ana("Ana Maria Pop"));
+
+        Assert.Equal(DescriptionPage.WithMentionLinks("Ask [Ana Maria Pop](contact:ana \"{fullName}\") first", false, FakeDescriptionView.Clone),
+            Assert.Single(_services.Views).Pages[^1]);
     }
 
     [Fact]

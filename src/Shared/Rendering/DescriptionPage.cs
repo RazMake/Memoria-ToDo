@@ -1,8 +1,8 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using Markdig;
 using Markdig.Renderers;
+using Markdig.Renderers.Html;
 using Markdig.Renderers.Html.Inlines;
 using Memoria.ToDo.Shared.Rendering.ColorDirective;
 using Memoria.ToDo.Shared.Rendering.ImageBox;
@@ -36,7 +36,7 @@ public static class DescriptionPage
         return $"html,body{{color:{text};font-family:system-ui;font-size:14px}}"
             + sizes
             + $"a{{color:{look.Link}}}em{{color:{look.Italic}}}"
-            + $".mention{{color:{text};background:{look.MentionBackground};border-radius:{TextLooks.MentionCornerRadius}px;padding:{TextLooks.MentionPaddingTop}px {TextLooks.MentionPaddingSides}px {TextLooks.MentionPaddingBottom}px}}"
+            + $".mention{{color:{text};background:{look.MentionBackground};border-radius:{TextLooks.MentionCornerRadius}px;padding:{TextLooks.MentionPaddingTop}px {TextLooks.MentionPaddingSides}px {TextLooks.MentionPaddingBottom}px;text-decoration:none}}"
             + $"code,pre{{color:{look.Code};background:{faded};font-family:{TextLooks.CodeFont},monospace}}"
             + "pre{padding:8px;overflow-x:auto}pre code{background:transparent}"
             + "[data-image]{display:inline-block;" + (resizable ? ResizeRule : "") + "overflow:hidden;max-width:100%}"
@@ -47,7 +47,15 @@ public static class DescriptionPage
     /// The same page as <see cref="Of"/>, plus a resize corner on every loaded image box, so the user can drag an image to a new width.
     /// Throws ArgumentException when cloneAddress isn't an absolute http or https address ending in "/".
     /// </summary>
-    public static string WithResizableImages(string markdown, bool dark, Uri cloneAddress) => Build(markdown, dark, cloneAddress, true);
+    public static string WithResizableImages(string markdown, bool dark, Uri cloneAddress) =>
+        Build(markdown, dark, cloneAddress, true, new MentionInlineRenderer());
+
+    /// <summary>
+    /// The same page as <see cref="Of"/>, except that each mention is a link to its contact address, with the mention's look and number,
+    /// so the phone's web view can report a long press on it. Throws as <see cref="Of"/> does.
+    /// </summary>
+    public static string WithMentionLinks(string markdown, bool dark, Uri cloneAddress) =>
+        Build(markdown, dark, cloneAddress, false, new MentionLinkRenderer());
 
     /// <summary>
     /// A full HTML page of the description for the web view, in the light or dark theme.
@@ -55,19 +63,12 @@ public static class DescriptionPage
     /// a relative image path, such as images/&lt;task-id&gt;/&lt;image-id&gt;.png, loads from it.
     /// Throws ArgumentException when cloneAddress isn't an absolute http or https address ending in "/".
     /// </summary>
-    public static string Of(string markdown, bool dark, Uri cloneAddress) => Build(markdown, dark, cloneAddress, false);
+    public static string Of(string markdown, bool dark, Uri cloneAddress) => Build(markdown, dark, cloneAddress, false, new MentionInlineRenderer());
 
-    private static string Build(string markdown, bool dark, Uri cloneAddress, bool resizable)
+    private static string Build(string markdown, bool dark, Uri cloneAddress, bool resizable, HtmlObjectRenderer<MentionInline> mentionRenderer)
     {
         ArgumentNullException.ThrowIfNull(markdown);
-        ArgumentNullException.ThrowIfNull(cloneAddress);
-        if (!cloneAddress.IsAbsoluteUri
-            || !BrowserCheck.MayOpen(cloneAddress.AbsoluteUri)
-            || !cloneAddress.AbsoluteUri.EndsWith('/'))
-        {
-            throw new ArgumentException("The clone address must be an absolute http or https address ending in \"/\".", nameof(cloneAddress));
-        }
-
+        CloneAddress.Check(cloneAddress);
         var document = Markdown.Parse(markdown, DescriptionMarkdown.Pipeline);
         MentionInlines.Wrap(document);
         ImageBoxes.Box(document, markdown);
@@ -75,9 +76,9 @@ public static class DescriptionPage
         NestedTextColors.Apply(document, TextLooks.Of(dark));
 
         var writer = new StringWriter();
-        writer.Write("<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src ");
-        writer.Write(WebUtility.HtmlEncode(cloneAddress.AbsoluteUri));
-        writer.Write("; style-src 'unsafe-inline'\">\n<style>");
+        writer.Write("<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\n");
+        CloneAddress.WritePolicy(writer, cloneAddress);
+        writer.Write("\n<style>");
         writer.Write(dark ? (resizable ? DarkResizableStyle : DarkStyle) : (resizable ? LightResizableStyle : LightStyle));
         writer.Write("</style>\n</head><body>\n");
 
@@ -85,7 +86,7 @@ public static class DescriptionPage
         DescriptionMarkdown.Pipeline.Setup(renderer);
         renderer.ObjectRenderers.Insert(0, new ColorInlineRenderer(dark));
         renderer.ObjectRenderers.Insert(0, new ImageBoxRenderer());
-        renderer.ObjectRenderers.Insert(0, new MentionInlineRenderer());
+        renderer.ObjectRenderers.Insert(0, mentionRenderer);
         renderer.ObjectRenderers.FindExact<LineBreakInlineRenderer>()!.RenderAsHardlineBreak = true;
         renderer.Render(document);
 

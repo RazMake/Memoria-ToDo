@@ -5,6 +5,7 @@ using Android.Text.Method;
 using Android.Text.Style;
 using Android.Views;
 using Android.Widget;
+using System.Runtime.CompilerServices;
 using Memoria.ToDo.Shared.Rendering;
 
 namespace Memoria.ToDo.Android.TaskEditor;
@@ -28,26 +29,44 @@ public static class MarkdownText
         var chips = Mentions.Chips(markdown, true)
             .Select(mention => new MentionChip(mention.Start, mention.Length, mention.StoredText))
             .ToList();
+        var targets = new List<Target>();
         var text = TitleStyling.Of(markdown, chips, look, new Color(view.CurrentTextColor), density, (styled, spans) =>
         {
             foreach (var span in spans.Where(span => span.LinkAddress is not null && (span.Styles & SpanStyle.Marker) == 0))
             {
                 var address = span.LinkAddress!;
-                styled.SetSpan(new TitleLink(() => openLink(address)), span.Start, span.Start + span.Length, SpanTypes.ExclusiveExclusive);
+                var link = new TitleLink(() => openLink(address));
+                styled.SetSpan(link, span.Start, span.Start + span.Length, SpanTypes.ExclusiveExclusive);
+                targets.Add(new Target(link, null, link));
             }
 
             foreach (var mention in Mentions.Chips(markdown, true))
             {
-                styled.SetSpan(new MentionAddress(mention.Address), mention.Start, mention.Start + mention.Length, SpanTypes.ExclusiveExclusive);
+                var marker = new MentionMarker();
+                styled.SetSpan(marker, mention.Start, mention.Start + mention.Length, SpanTypes.ExclusiveExclusive);
+                targets.Add(new Target(marker, mention.Address, null));
             }
         });
+
+        // The markers are gone now, so each span's range is where its target sits in the shown text. Only these ranges are used from
+        // here on: Android is never asked for the span objects, which a trimmed release build doesn't map back to managed ones.
+        targets.RemoveAll(target => !target.Locate(text));
 
         // Selectable first: it sets the movement method and makes a long press select a word. The touch listener handles links itself.
         view.SetTextIsSelectable(true);
         view.SetText(text, TextView.BufferType.Spannable);
-        var touch = new TitleTouch(view, showContact);
+        Touches.GetValue(view, NewTouch).Show(targets, showContact);
+    }
+
+    // One touch handler per title view, so showing a title again during a press keeps where the press started.
+    private static readonly ConditionalWeakTable<TextView, TitleTouch> Touches = new();
+
+    private static TitleTouch NewTouch(TextView view)
+    {
+        var touch = new TitleTouch(view);
         view.SetOnTouchListener(touch);
         view.SetOnLongClickListener(touch);
+        return touch;
     }
 
     private sealed class TitleLink(Action open) : ClickableSpan
@@ -55,14 +74,31 @@ public static class MarkdownText
         public override void OnClick(View widget) => open();
     }
 
-    private sealed class MentionAddress(string address) : Java.Lang.Object
+    // Rides in the text only so Android moves its range as the markers are removed.
+    private sealed class MentionMarker : Java.Lang.Object;
+
+    // A mention (with an address) or a link (with an action) and the range it covers in the shown text.
+    private sealed class Target(Java.Lang.Object span, string? address, TitleLink? link)
     {
-        public string Address { get; } = address;
+        public string? Address { get; } = address;
+        public TitleLink? Link { get; } = link;
+        public int Start { get; private set; }
+        public int End { get; private set; }
+
+        // False when the span collapsed to nothing, as when only markers were inside it.
+        public bool Locate(ISpanned text)
+        {
+            Start = text.GetSpanStart(span);
+            End = text.GetSpanEnd(span);
+            return Start >= 0 && End > Start;
+        }
     }
 
-    private sealed class TitleTouch(TextView view, Action<string> showContact) : Java.Lang.Object, View.IOnTouchListener, View.IOnLongClickListener
+    private sealed class TitleTouch(TextView view) : Java.Lang.Object, View.IOnTouchListener, View.IOnLongClickListener
     {
-        private ClickableSpan? _pressed;
+        private IReadOnlyList<Target> _targets = [];
+        private Action<string> _showContact = _ => { };
+        private Target? _pressed;
         private bool _tracking;
         private bool _clearsSelection;
         private bool _longPressed;
@@ -70,16 +106,25 @@ public static class MarkdownText
         private float _downX;
         private float _downY;
 
+        // Replaces what the handler looks up with a newly shown title's targets. A press in progress stays on the link it started on.
+        public void Show(IReadOnlyList<Target> targets, Action<string> showContact)
+        {
+            var pressed = _pressed;
+            _targets = targets;
+            _showContact = showContact;
+            _pressed = pressed is null ? null : targets.FirstOrDefault(target => target.Link is not null && target.Start == pressed.Start && target.End == pressed.End);
+        }
+
         // A long press on a mention shows its contact and returns true, which stops Android from selecting text; elsewhere it selects.
         public bool OnLongClick(View? touched)
         {
             _longPressed = true;
-            if (SpanAt<MentionAddress>(_downX, _downY) is not { } mention)
+            if (TargetAt(_downX, _downY, true) is not { } mention)
             {
                 return false;
             }
 
-            showContact(mention.Address);
+            _showContact(mention.Address!);
             return true;
         }
 
@@ -95,7 +140,7 @@ public static class MarkdownText
                 _longPressed = false;
                 _isTap = true;
                 _clearsSelection = view.HasSelection;
-                _pressed = _clearsSelection ? null : SpanAt<ClickableSpan>(_downX, _downY);
+                _pressed = _clearsSelection ? null : TargetAt(_downX, _downY, false);
                 _tracking = _pressed is not null;
                 return false;
             }
@@ -128,9 +173,9 @@ public static class MarkdownText
                 }
 
                 CancelView(motion);
-                if (pressed is not null && pressed.Equals(SpanAt<ClickableSpan>(motion.GetX(), motion.GetY())))
+                if (pressed is not null && pressed == TargetAt(motion.GetX(), motion.GetY(), false))
                 {
-                    pressed.OnClick(view);
+                    pressed.Link!.OnClick(view);
                 }
 
                 return true;
@@ -141,7 +186,7 @@ public static class MarkdownText
                 _pressed = null;
                 _tracking = false;
             }
-            else if (motion.ActionMasked == MotionEventActions.Move && _pressed?.Equals(SpanAt<ClickableSpan>(motion.GetX(), motion.GetY())) != true)
+            else if (motion.ActionMasked == MotionEventActions.Move && (_pressed is null || _pressed != TargetAt(motion.GetX(), motion.GetY(), false)))
             {
                 _pressed = null;
             }
@@ -170,7 +215,7 @@ public static class MarkdownText
                 return false;
             }
 
-            // Reset first: the click may rebind the row and call ShowTitle again, which replaces this listener.
+            // Reset first: the click may rebind the row and call ShowTitle again.
             var isTap = _isTap && !_longPressed;
             _isTap = false;
             if (!isTap)
@@ -219,13 +264,15 @@ public static class MarkdownText
             return false;
         }
 
-        // The span of type T under the touch point, or null: the point must lie on text, not beside a short line.
-        private T? SpanAt<T>(float touchX, float touchY) where T : class
+        // The mention (or link) under the touch point, or null: the point must lie on text, not beside a short line. A target is hit
+        // when the point is between where its range starts and ends on that line, so a press anywhere on a chip counts as on its
+        // mention while the plain text beside it doesn't.
+        private Target? TargetAt(float touchX, float touchY, bool mention)
         {
             var layout = view.Layout;
             var x = touchX - view.TotalPaddingLeft + view.ScrollX;
             var y = touchY - view.TotalPaddingTop + view.ScrollY;
-            if (layout is null || y < 0 || y >= layout.Height || view.TextFormatted is not ISpanned text)
+            if (layout is null || y < 0 || y >= layout.Height)
             {
                 return null;
             }
@@ -236,8 +283,30 @@ public static class MarkdownText
                 return null;
             }
 
-            var offset = layout.GetOffsetForHorizontal(line, x);
-            return text.GetSpans(offset, offset, Java.Lang.Class.FromType(typeof(T)))?.OfType<T>().FirstOrDefault();
+            var lineStart = layout.GetLineStart(line);
+            var lineEnd = layout.GetLineEnd(line);
+            foreach (var target in _targets)
+            {
+                if ((target.Address is not null) != mention || target.End <= lineStart || target.Start >= lineEnd)
+                {
+                    continue;
+                }
+
+                var from = layout.GetPrimaryHorizontal(Math.Max(target.Start, lineStart));
+                var to = target.End < lineEnd || line == layout.LineCount - 1
+                    ? layout.GetPrimaryHorizontal(target.End)
+                    : LineEndEdge(layout, line);
+                if (x >= Math.Min(from, to) && x < Math.Max(from, to))
+                {
+                    return target;
+                }
+            }
+
+            return null;
         }
+
+        // Where a wrapped line's text ends. The offset at the line's end belongs to the next line, so its x is that line's start.
+        private static float LineEndEdge(Layout layout, int line) =>
+            layout.GetParagraphDirection(line) == TextLayoutDirection.LeftToRight ? layout.GetLineRight(line) : layout.GetLineLeft(line);
     }
 }
