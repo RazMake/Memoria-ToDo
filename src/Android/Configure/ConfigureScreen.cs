@@ -40,7 +40,7 @@ public static class ConfigureScreen
 
         var settings = new ConfigureSettings(sharedSettings, swipeLeftResolves, logger);
         var setup = new ConfigureSetup(sync, repository, new ConfigureCarryIn(repositoryRules, files, logger), files, time, clonesFolder, logger);
-        ConfigureServices.Current.Set(new ConfigureParts(settings, setup));
+        ConfigureServices.Current.Set(new ConfigureParts(settings, setup, logger));
         return new OpeningConfigureScreen(screens, settings);
     }
 }

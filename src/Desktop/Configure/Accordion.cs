@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Memoria.ToDo.Desktop.Platform;
+using Memoria.ToDo.Shared.Platform;
 
 namespace Memoria.ToDo.Desktop.Configure;
 

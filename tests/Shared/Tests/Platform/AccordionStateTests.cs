@@ -1,7 +1,7 @@
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.Configure.Tests;
+namespace Memoria.ToDo.Shared.Platform.Tests;
 
 /// <summary>Which section of the window is open: exactly one always is, the first at first.</summary>
 [Unit]

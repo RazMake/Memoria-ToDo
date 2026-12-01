@@ -1,3 +1,7 @@
+Memoria.ToDo.Shared.Platform.AccordionState
+Memoria.ToDo.Shared.Platform.AccordionState.AccordionState(int count) -> void
+Memoria.ToDo.Shared.Platform.AccordionState.Open.get -> int
+Memoria.ToDo.Shared.Platform.AccordionState.Select(int index) -> bool
 Memoria.ToDo.Shared.Platform.ContactAddress
 Memoria.ToDo.Shared.Platform.OnOffSettingFile
 Memoria.ToDo.Shared.Platform.OnOffSettingFile.OnOffSettingFile(Memoria.ToDo.Shared.Platform.IFileSystem! files, string! path, bool whenMissing, string! name, Serilog.ILogger! logger) -> void

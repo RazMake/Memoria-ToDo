@@ -78,6 +78,14 @@ The composition root writes the log to Android's system log, Logcat, through a s
 - **You read the log with `adb logcat` on a connected PC.** Android keeps only recent entries, so a problem on the phone is explainable only while it's connected, or soon after.
 - **Each entry's tag is the component that wrote it**, such as "Task list", and its Logcat priority follows its level. Proposed, a decision to confirm.
 
+### The swipe icons live in the Android platform
+
+Task View's swipes and Configure's [swipe control](configure.md#behavior-shows-each-swipe-sides-action-and-one-switch-swaps-them) show the same three icons: a trash can for delete, a check mark for resolve, and an arrow for reopen. Configure may not use the Task list, so you chose on November 30, 2026 to move the icons from the Task list to the Android platform, as the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) requires for a second use. They're the platform's first Android resources.
+
+- **The icons keep their drawing, and only their names change**, to the platform's prefix, as each module's resources start with its own name: `platform_ic_delete`, `platform_ic_resolve`, and `platform_ic_reopen`. The Task list's row uses the moved icons.
+- **Each screen picks the icons' color.** Task View draws them on Rendering's red and blue; Configure draws them in the theme's text color, since it doesn't use Rendering.
+- Proposed, a decision to confirm: **the icons are Android vector drawables, which build only for Android**, so the platform's PC build and its public API files don't change.
+
 ## Public interface
 
 The modules use two parts, proposed for [delivery step 1](README.md#delivery-backlog). The [screen opener](#screens-open-through-one-opener-the-composition-root-supplies) is proposed, a decision to confirm:
@@ -110,6 +118,8 @@ public sealed class ScreenServices<T> where T : class
 The composition root implements the screen opener. It's the app, so nothing uses it.
 
 From [delivery step 3](README.md#delivery-backlog), the platform also publishes the Android file system, on the shared file code the user chose; its declaration is in the [module rules](../modules.md#the-file-system-interface-reads-and-writes-whole-files). The platform's project then references the shared platform's.
+
+From [delivery step 11](README.md#delivery-backlog), it also publishes the [swipe icons](#the-swipe-icons-live-in-the-android-platform), as Android resources the Task list's and Configure's layouts and code name.
 
 ## Failure modes
 

@@ -20,7 +20,7 @@ Every module follows the rules below, and the [module map](#module-map) lists th
 
 ### The platform serves every module and knows none
 
-- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, the [contact address](#a-contact-address-has-one-home), the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), the [Undo bar's pending action](#one-pending-undo-waits-10-seconds-at-a-time), and the [release rule](android-releases.md#public-interface) both apps' update checks follow, and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
+- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, the [contact address](#a-contact-address-has-one-home), the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), the [Undo bar's pending action](#one-pending-undo-waits-10-seconds-at-a-time), the [one open section of a settings screen](#one-section-of-a-settings-screen-is-open-at-a-time), and the [release rule](android-releases.md#public-interface) both apps' update checks follow, and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
 - **Every module takes the time from .NET's [TimeProvider](https://learn.microsoft.com/en-us/dotnet/api/system.timeprovider)**, which gives the time and timers, and the composition root passes the system's. The shared library has no clock interface of its own. The one exception is the time on a log entry, which Serilog stamps, as [Logging](logging.md#every-module-logs-through-serilogs-logger) says.
 - **Every project outside the modules marks its public interface as modules do.** The platform's projects, and each app's projects outside its modules, such as the one with its composition root, keep everything else `internal` and list their public interface in the two public API files.
 - **Code shared by two modules moves to the platform**, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. Code shared only inside one module stays in that module.
@@ -522,6 +522,37 @@ public sealed class PendingUndo : System.IDisposable
     public void Dispose();
 }
 ```
+
+### One section of a settings screen is open at a time
+
+Both apps' Configure screens show their settings in sections, one open at a time: the [desktop's](desktop/configure.md#the-window-shows-its-settings-in-labeled-sections) and [Android's](android/configure.md#the-screen-groups-its-settings-in-three-sections-one-open-at-a-time). That rule lives in one class in the shared platform. You chose on November 30, 2026 to move it there from the desktop's Configure, with its behavior and tests unchanged, for the Android app's second use.
+
+- **Exactly one section is always open**, the first at first.
+- **Selecting the open section changes nothing**, and no section can be closed on its own. Selecting another opens it and closes the open one.
+- **It logs nothing itself**: each Configure logs the section it opens and why.
+
+Proposed, a decision to confirm: this declaration, moved unchanged from the desktop's internal class:
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// Which of a fixed number of sections is open: exactly one always is, the first at first. Selecting the
+/// open one changes nothing, and no section can be closed on its own.
+public sealed class AccordionState
+{
+    /// Throws ArgumentOutOfRangeException when count is less than 1.
+    public AccordionState(int count);
+
+    /// The index of the open section.
+    public int Open { get; }
+
+    /// Opens the section and closes the open one. Returns false, changing nothing, when it's the open one.
+    /// Throws ArgumentOutOfRangeException for an index outside the sections.
+    public bool Select(int index);
+}
+```
+
+One option was ruled out: **Android's Configure keeps its own class**, which gives the rule two homes, as [Configure](android/configure.md#ruled-out) says.
 
 ### Modules depend only on what the map allows
 

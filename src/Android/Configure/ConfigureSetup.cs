@@ -9,13 +9,14 @@ namespace Memoria.ToDo.Android.Configure;
 /// The guided sync setup and the sync status Configure shows. Each step calls Sync's setup and Sync holds the result,
 /// so what's shown is read from Sync; this keeps only the last message, whether Try again shows, and the old folder
 /// waiting for a first sync. Operations never throw: a failure is logged and becomes <see cref="Message"/>.
-/// Started and stopped with the activity; its members run on the UI thread.
+/// Each page starts it when it starts and disposes the handle when it stops; its members run on the UI thread.
 /// </summary>
 internal sealed class ConfigureSetup(
     ISyncService sync, ISyncedRepository repository, ConfigureCarryIn carryIn, IFileSystem files, TimeProvider time, string clonesFolder, ILogger logger)
 {
     private SyncRequests? _requests;
     private Action<Action>? _post;
+    private Listening? _listening;
     private string? _oldFolder;
 
     /// <summary>Raised on the UI thread when something shown here changed.</summary>
@@ -45,21 +46,48 @@ internal sealed class ConfigureSetup(
 
     public string? Details => SyncStatusText.Details(sync.Status);
 
-    /// <summary>Starts listening to sync. <paramref name="post"/> runs an action on the UI thread, from any thread.</summary>
-    public void Start(Action<Action> post)
+    /// <summary>The repository's address Sync holds, or null when there is none.</summary>
+    public string? RepositoryAddress => sync.Setup.State.RepositoryAddress;
+
+    /// <summary>The setup snapshot Sync holds, for the opening rule.</summary>
+    public ISyncSetupState State => sync.Setup.State;
+
+    /// <summary>The status Sync holds, for the opening rule.</summary>
+    public ISyncStatus Status => sync.Status;
+
+    /// <summary>
+    /// Starts listening to sync, in place of any earlier Start. <paramref name="post"/> runs an action on the UI thread,
+    /// from any thread. Disposing the returned handle stops listening, unless a later Start replaced it: Android starts
+    /// the next page before it stops the one behind, and the page behind must not stop the page in front.
+    /// </summary>
+    public IDisposable Start(Action<Action> post)
     {
-        Stop();
+        StopListening();
         _post = post;
         _requests = new SyncRequests(sync, post, RaiseChanged, logger);
         sync.Setup.Changed += OnSetupChanged;
+        _listening = new Listening(this);
+        return _listening;
     }
 
-    public void Stop()
+    private sealed class Listening(ConfigureSetup setup) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (ReferenceEquals(setup._listening, this))
+            {
+                setup.StopListening();
+            }
+        }
+    }
+
+    private void StopListening()
     {
         sync.Setup.Changed -= OnSetupChanged;
         _requests?.Dispose();
         _requests = null;
         _post = null;
+        _listening = null;
     }
 
     /// <summary>Logs a failure of a step the activity ran itself, such as Share, and shows it.</summary>
@@ -116,7 +144,7 @@ internal sealed class ConfigureSetup(
             if (!sync.Setup.CheckAddress(address, out _))
             {
                 logger.Debug("Configure refused the address {Address}, which Sync doesn't accept", address);
-                Message = "Enter the repository's SSH address, such as git@github.com:owner/repository.git.";
+                Message = "Enter the repository's SSH address, such as " + RepositoryAddressExample.Value + ".";
                 return;
             }
 

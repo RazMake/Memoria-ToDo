@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="configure_title">Configure</string>
+  <string name="configure_repository_title">Repository setup</string>
 </resources>

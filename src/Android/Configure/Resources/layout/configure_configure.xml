@@ -10,79 +10,122 @@
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize"
       app:title="@string/configure_title" />
-  <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:text="@string/configure_device_name_label" />
-  <EditText android:id="@+id/configure_device_name"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:paddingHorizontal="16dp" android:inputType="textPersonName" android:singleLine="true" />
-  <Button android:id="@+id/configure_save_device_name"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_save_device_name" />
-  <Button android:id="@+id/configure_generate_key"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_generate_key" />
-  <TextView android:id="@+id/configure_public_key"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:textIsSelectable="true" android:visibility="gone" />
-  <LinearLayout android:id="@+id/configure_key_actions"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="horizontal" android:visibility="gone">
-    <Button android:id="@+id/configure_share_key"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/configure_share_key" />
-    <Button android:id="@+id/configure_copy_key"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/configure_copy_key" />
-    <Button android:id="@+id/configure_open_key_page"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/configure_open_key_page" />
-  </LinearLayout>
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:text="@string/configure_address_label" />
-  <EditText android:id="@+id/configure_address"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:paddingHorizontal="16dp" android:inputType="textUri" android:singleLine="true" />
-  <Button android:id="@+id/configure_set_up"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_set_up" />
-  <LinearLayout android:id="@+id/configure_host_key"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="vertical" android:visibility="gone">
-    <TextView android:id="@+id/configure_host_fingerprint"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="16dp" android:textIsSelectable="true" />
-    <Button android:id="@+id/configure_accept_host_key"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/configure_accept_host_key" />
-  </LinearLayout>
-  <Button android:id="@+id/configure_try_again"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_try_again" android:visibility="gone" />
-  <TextView android:id="@+id/configure_setup_message"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:textColor="?attr/colorError" android:visibility="gone" />
-  <Button android:id="@+id/configure_sync_now"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_sync_now" android:visibility="gone" />
-  <TextView android:id="@+id/configure_sync_status"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:visibility="gone" />
-  <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:text="@string/configure_delay_label" />
-  <EditText android:id="@+id/configure_deletion_delay"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:paddingHorizontal="16dp" android:inputType="number" android:singleLine="true" />
-  <Button android:id="@+id/configure_save_delay"
-      android:layout_width="wrap_content" android:layout_height="wrap_content"
-      android:text="@string/configure_save_delay" />
-  <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/configure_swipe_left"
-      android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:padding="16dp" android:text="@string/configure_swipe_left" />
   <TextView android:id="@+id/configure_message"
       android:layout_width="match_parent" android:layout_height="wrap_content"
       android:padding="16dp" android:textColor="?attr/colorError" android:visibility="gone" />
+  <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+  <TextView android:id="@+id/configure_heading_behavior" style="@style/configure_heading"
+      android:text="@string/configure_heading_behavior" />
+  <LinearLayout android:id="@+id/configure_section_behavior"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:visibility="gone">
+    <TextView android:id="@+id/configure_swipe_description"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:text="@string/configure_swipe_title" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingHorizontal="16dp"
+        android:importantForAccessibility="noHideDescendants">
+      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+          android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="&#8592;" />
+          <ImageView android:id="@+id/configure_swipe_left_icon" style="@style/configure_swipe_icon" />
+          <TextView android:id="@+id/configure_swipe_left_action" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="horizontal">
+          <ImageView android:id="@+id/configure_swipe_left_note_icon" style="@style/configure_swipe_icon"
+              android:src="@drawable/platform_ic_reopen" />
+          <TextView android:id="@+id/configure_swipe_left_note" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" />
+        </LinearLayout>
+      </LinearLayout>
+      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+          android:gravity="end" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical|end" android:orientation="horizontal">
+          <TextView android:id="@+id/configure_swipe_right_action" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+              android:gravity="end" />
+          <ImageView android:id="@+id/configure_swipe_right_icon" style="@style/configure_swipe_icon" />
+          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="&#8594;" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical|end" android:orientation="horizontal">
+          <TextView android:id="@+id/configure_swipe_right_note" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+              android:gravity="end" />
+          <ImageView android:id="@+id/configure_swipe_right_note_icon" style="@style/configure_swipe_icon"
+              android:src="@drawable/platform_ic_reopen" />
+        </LinearLayout>
+      </LinearLayout>
+    </LinearLayout>
+    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/configure_swap_sides"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:text="@string/configure_swap_sides" />
+  </LinearLayout>
+
+  <TextView android:id="@+id/configure_heading_app_identity" style="@style/configure_heading"
+      android:text="@string/configure_heading_app_identity" />
+  <LinearLayout android:id="@+id/configure_section_app_identity"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:visibility="gone">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:text="@string/configure_device_name_label" />
+    <EditText android:id="@+id/configure_device_name"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:inputType="textPersonName" android:singleLine="true" />
+    <Button android:id="@+id/configure_save_device_name"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/configure_save_device_name" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+      <Button android:id="@+id/configure_generate_key"
+          android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:text="@string/configure_generate_key" />
+      <Button android:id="@+id/configure_show_key"
+          android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+      <Button android:id="@+id/configure_share_key"
+          android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:text="@string/configure_share_key" android:visibility="gone" />
+      <Button android:id="@+id/configure_copy_key"
+          android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:text="@string/configure_copy_key" android:visibility="gone" />
+    </LinearLayout>
+    <TextView android:id="@+id/configure_public_key"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:textIsSelectable="true" android:visibility="gone" />
+  </LinearLayout>
+
+  <TextView android:id="@+id/configure_heading_sync_settings" style="@style/configure_heading"
+      android:text="@string/configure_heading_sync_settings" />
+  <LinearLayout android:id="@+id/configure_section_sync_settings"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:visibility="gone">
+    <TextView android:id="@+id/configure_repository"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:textIsSelectable="true" />
+    <Button android:id="@+id/configure_change_repository"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/configure_sync_status"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:visibility="gone" />
+    <Button android:id="@+id/configure_sync_now"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/configure_sync_now" android:visibility="gone" />
+    <Button android:id="@+id/configure_try_again"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/configure_try_again" android:visibility="gone" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:text="@string/configure_delay_label" />
+    <EditText android:id="@+id/configure_deletion_delay"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:inputType="number" android:singleLine="true" />
+    <Button android:id="@+id/configure_save_delay"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/configure_save_delay" />
+  </LinearLayout>
+
   </LinearLayout>
   </ScrollView>
 </LinearLayout>

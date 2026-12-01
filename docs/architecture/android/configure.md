@@ -2,7 +2,7 @@
 
 Status: Decided
 
-Configure is the Android app's settings screen. It sets up sync with the phone's own key, changes the deletion delay every device shares, holds the swipe direction, and shows how sync is doing.
+Configure is the Android app's settings screen. It sets up sync with the phone's own key, changes the deletion delay every device shares, holds the swipe direction, and shows how sync is doing, in [three sections, one open at a time](#the-screen-groups-its-settings-in-three-sections-one-open-at-a-time), with the repository's address entered on a [page of its own](#repository-setup-is-a-page-of-its-own).
 
 ## Behavior
 
@@ -20,8 +20,8 @@ Configure changes the deletion delay and sets up sync as on the [desktop](../des
 
 Decided by the session for [delivery step 4](README.md#delivery-backlog), each a decision to confirm:
 
-- **Step 4's Configure shows only the deletion delay and the swipe direction**; step 5 adds sync's setup and status. The delay is a days field with a Save button. It reads, checks, and saves through Tasks' [deletion delay setting](../tasks.md#both-apps-configure-screens-share-the-deletion-delay-fields-rules), which the desktop's Configure uses too, and shows that setting's message under the field.
-- **The swipe direction is one switch, "Swipe left to resolve"**, off by default, and it applies to the next swipe in Task View. It's kept in `device/swipe-left-resolves.txt`, and its messages call it "Swipe direction's file". When it can't be read, the switch is off; when it can't be saved, the switch keeps its last value. Either way the message shows under the fields.
+- **Step 4's Configure shows only the deletion delay and the swipe direction**; step 5 adds sync's setup and status. The delay is a days field with a Save button. It reads, checks, and saves through Tasks' [deletion delay setting](../tasks.md#both-apps-configure-screens-share-the-deletion-delay-fields-rules), which the desktop's Configure uses too, and shows that setting's message in [Configure's message line](#the-screen-groups-its-settings-in-three-sections-one-open-at-a-time).
+- **The swipe direction is off by default, so swiping right resolves, and it applies to the next swipe in Task View.** It's kept in `device/swipe-left-resolves.txt`, and its messages call it "Swipe direction's file". When it can't be read, the phone uses the default; when it can't be saved, it keeps its last value. Either way the message shows. Behavior's [swipe control](#behavior-shows-each-swipe-sides-action-and-one-switch-swaps-them) shows and changes it.
 
 Proposed, each a decision to confirm:
 
@@ -31,6 +31,98 @@ Proposed, each a decision to confirm:
 - **The phone remembers its clone's folder as the desktop does.** You chose on November 28, 2026 that `device/repository-folder.txt` holds the selected folder's full path, in the desktop's [format](../desktop/configure.md#the-sync-settings-section-sets-the-devices-clone), through Sync's [saved selection](../sync.md#both-apps-use-four-helpers-sync-publishes). When the file is missing, the phone uses `clone`. Each setup clones into a new folder, named `clone-` and the setup's UTC time. The [composition root's startup order](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) makes the selection before any screen opens, so Add never waits for Sync. Its cost: the clone's folder name changes with each setup.
 
 **Decided by the user: Android's Auto Backup is off for the app.** Otherwise Android copies app data to the user's cloud backup by default ([Auto Backup](https://developer.android.com/identity/data/autobackup)), which would put every task there, and restore a clone without its key.
+
+### The screen groups its settings in three sections, one open at a time
+
+Configure shows its settings in three sections, so the page reads at a glance instead of as one long list. You asked for this on November 30, 2026, because the flat list of step 5 looked messy.
+
+Decided by the user on November 30, 2026:
+
+- **Three sections, in this order: Behavior, App Identity, and Sync settings.** Behavior holds the [swipe actions](#behavior-shows-each-swipe-sides-action-and-one-switch-swaps-them). App Identity holds the [device name and the key](#app-identity-shows-the-key-only-when-asked). Sync settings holds the [repository, the last sync, and Auto delete resolved tasks](#sync-settings-shows-the-repository-the-last-sync-and-the-deletion-delay).
+- **One section is open at a time.** Tapping a closed section's heading opens it and closes the open one. Tapping the open section's heading does nothing, so no section closes on its own, as on the [desktop](../desktop/configure.md#the-window-shows-its-settings-in-labeled-sections).
+- **Headings look different from the rest of the text**: larger, bold, and in another color.
+- **Configure opens on the section with the phone's next step, read from its state.** Shell opens Configure for setup and from Task View's sync-failure line without saying why, and Configure's `Show` keeps taking no argument, so Shell doesn't choose. The table lists each state and the section it opens:
+
+  | The phone when Configure opens | Open section |
+  | --- | --- |
+  | No key yet | App Identity |
+  | A key, not configured yet | Sync settings |
+  | Configured, and sync fails or is offline, as Sync's [`SyncStatusText.IsFailure`](../../../src/Shared/Sync/Status/SyncStatusText.cs) says, which Task View's line uses too | Sync settings |
+  | Configured, and sync is fine | Behavior |
+
+- **Every message shows in one line between the top bar and the sections**, whichever section is open. So a message is never hidden in a closed section, and a step that ends after the user opened another section still shows. Messages come from a step the user ran, such as Generate key or Sync now, and from settings Configure can't read when it opens. Sync's status details aren't messages: they stay in [Sync settings](#sync-settings-shows-the-repository-the-last-sync-and-the-deletion-delay). Its cost: a message, such as a deletion delay that isn't a number, shows away from its field.
+- **The shared platform's [`AccordionState`](../modules.md#one-section-of-a-settings-screen-is-open-at-a-time) keeps exactly one section open**, the class the desktop's Configure uses, moved there for this second use. Configure opens the opening rule's section through its `Select`. A plain class in Configure holds the opening rule, so the module's unit tests check it without Android.
+
+Proposed, each a decision to confirm:
+
+- **Headings use Material's large title text look, bold, in the theme's primary color** ([type scale](https://m3.material.io/styles/typography/type-scale-tokens)), so they follow the light and dark themes. They show no arrow, as on the desktop, since a heading only opens.
+- **Each heading is at least 48 dp tall, and TalkBack announces it as a heading**, through AndroidX, which supports that back to Android 8 ([accessible apps](https://developer.android.com/guide/topics/ui/accessibility/apps#large-controls)). TalkBack also says whether its section is open.
+- **Rotating the phone keeps the open section.** Android recreates the screen on a rotation, so Configure keeps the open section in the screen's saved state ([saving UI state](https://developer.android.com/topic/libraries/architecture/saving-states)). Only a fresh open uses the opening rule.
+- **Configure logs at Debug which section it opened and why**, naming the state it read, and the section a rotation kept. A tapped heading isn't logged: the user chose it, so nothing needs explaining ([Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens)).
+
+### Behavior shows each swipe side's action, and one switch swaps them
+
+Decided by the user on November 30, 2026: the swipe direction is one control, since choosing the side that deletes also makes the other side resolve. It shows what the left and the right swipe do, and a switch swaps them. The resolve side reopens a resolved task, and its icon says so. Task View already does this: the [Task list](task-list.md#swipes-resolve-and-delete-and-a-drag-moves-a-task) built it in [SwipeLook.cs](../../../src/Android/TaskList/SwipeLook.cs) and [TaskViewModel.cs](../../../src/Android/TaskList/TaskViewModel.cs), so Task View needs no change for it.
+
+Proposed, each a decision to confirm:
+
+- **The control is titled "Swipe actions", with one line for the two sides.** The left side shows a left arrow, its action's icon, and its name; the right side shows the same, mirrored. Delete shows a trash can. Resolve shows a check mark, with the reopen arrow and "Reopens resolved tasks" beneath it.
+- **The switch is labeled "Swap sides"**, in place of "Swipe left to resolve". It's on when swiping left resolves, and off by default: delete on the left, resolve on the right.
+- **Flipping it swaps both sides at once and saves at once**, through the [existing setting](#each-setting-has-one-owner): the same file and format, the same Information entry, and the same notice Shell passes to Task View. A save that fails leaves the sides and the switch as they were.
+- **TalkBack reads the line as one sentence**, such as "Swipe left deletes. Swipe right resolves, or reopens a resolved task."
+
+Decided by the user on November 30, 2026: **the control shows the Task list's trash can, check mark, and reopen arrow, which move to the [Android platform](platform.md#the-swipe-icons-live-in-the-android-platform)** so both modules use them. Configure draws them in the theme's text color; only Task View draws them on Rendering's red and blue, which Configure doesn't use.
+
+### App Identity shows the key only when asked
+
+Decided by the user on November 30, 2026: App Identity holds the device name and the key's buttons. The public key's text no longer shows on its own, since it takes much space; a Show key button shows it when the user wants it. The user also decided:
+
+- **Generate key shows until the key exists; then Show key, Share, and Copy take its place**, so the section only offers what works now. A second Generate key would do nothing ([SyncSetup.cs](../../../src/Shared/Sync/Setup/SyncSetup.cs)), and the phone has no Forget key.
+- **Show key shows the key's text below the buttons, selectable, and becomes Hide key.** Each fresh open starts with the key hidden, and a rotation keeps it shown or hidden, as the open section is kept.
+- **Open key page lives on the [setup page](#repository-setup-is-a-page-of-its-own) only**, for the address typed there, since that's where the address is before setup.
+
+Proposed, each a decision to confirm:
+
+- **The device name keeps its field and Save button**, which work as before.
+- **Share and Copy work as before**, through Android's share sheet and clipboard.
+
+### Sync settings shows the repository, the last sync, and the deletion delay
+
+Decided by the user on November 30, 2026: Sync settings shows the repository's address, or "No repository setup yet" when there's none, with a button that opens the [Repository setup page](#repository-setup-is-a-page-of-its-own). It shows the last sync time with a Sync now button, and Auto delete resolved tasks.
+
+Proposed, each a decision to confirm:
+
+- **The address is the one Sync's setup state gives**, [`ISyncSetupState.RepositoryAddress`](../../../src/Shared/Sync/Setup/ISyncSetupState.cs): the selected clone's origin. A folder that isn't a git repository has none ([NativeGitOperations.cs](../../../src/Shared/Sync/Git/NativeGitOperations.cs)), so before setup, when the phone uses `clone`, the line says "No repository setup yet".
+- **The button reads "Set up" while there's no address, and "Change" once there is one.**
+- **The last sync time and Sync now show only once the phone is configured**, by the [rule you chose](#step-5-sets-up-sync-in-one-guided-section) on November 28, 2026. Below them come the [status details](#configure-shows-how-sync-is-doing): changes waiting, why sync fails, and skipped files.
+- **Try again shows here too while a first sync waits to be confirmed**, since leaving the setup page doesn't stop its step, and the user may come back to this page first.
+- **Auto delete resolved tasks is the deletion delay**: a field labeled "Auto delete resolved tasks after (days)" and a Save button, with the [same rules](../tasks.md#both-apps-configure-screens-share-the-deletion-delay-fields-rules) as before.
+
+### Repository setup is a page of its own
+
+Decided by the user on November 30, 2026: the button in Sync settings opens another page, which holds the repository's address field. It tells the user to use the repository's SSH address, with an example. **After a setup started on the page succeeds, the page closes back to Configure's page**, which shows the address and the last sync, and Configure logs the closing at Debug. So after a first setup, Shell's handoff to Task View, below, happens at once.
+
+Proposed, each a decision to confirm:
+
+- **It's a second screen in Configure, a new activity**, which Configure's own page opens. It needs no new module and no public interface. Configure then has two screens, so its code and tests move into [screen folders](../test-selection.md#a-change-inside-screens-runs-only-those-screens-tests), `Configure/` and `RepositorySetup/`. The setup state both pages show stays at the module's top.
+- **From top to bottom**: a line saying "Use your repository's SSH address, not its HTTPS one. For example: `git@github.com:owner/repository.git`."; the address field, filled with the current address when there is one; Open key page; and Set up. Below them come, when they apply, the custom host's fingerprint with Accept, the setup's message, and Try again. The example is today's refusal message's example, so it has one home in Configure, which both use.
+- **The setup steps don't change.** Set up, Accept, and Try again run [step 5's setup](#step-5-sets-up-sync-in-one-guided-section) and [carry-in](#setup-carries-the-phones-tasks-into-the-new-clone) as before. While a step runs, every button that uses the setup waits, on both pages: the step buttons, Show key, Share, Copy, Set up or Change, and Open key page. So the user can't leave for the setup page in the middle of Sync now and lose its outcome. The deletion delay's Save and the Swap sides switch don't use the setup, so they don't wait.
+- **Back leaves the page at any time, and a running step carries on**, by the existing rule that leaving the screen never cancels a setup step. Configure's page then shows the step's outcome: its message, and Try again when the first sync can't be confirmed.
+- **Only the page in front listens to the setup.** Android starts the new page before it stops the old one, so stopping the page behind must not stop the page in front from listening. Configure's unit tests check this on the setup class.
+- **Shell's handoff to Task View needs no change.** Shell opens Task View once the Configure it sent the user to is back in front after setup finishes ([ConfiguredHome.cs](../../../src/Android/Shell/ConfiguredHome.cs), [Shell](shell.md#sync-runs-while-the-app-is-open-and-every-few-hours-in-the-background)). The setup page isn't that screen, so Task View opens when the user is back on Configure's page.
+
+### UX tests follow each page's common paths
+
+Each screen keeps at most [10 UX tests](../test-selection.md#each-screen-has-at-most-10-ux-tests). Unit tests of Configure's plain classes check every rule above, with its edge cases and errors. Proposed, a decision to confirm: Configure's page replaces its three UX tests with the first four paths below, and the setup page has two. The table lists each path and what its test checks on the way:
+
+| Path | Screen | What the test checks on the way |
+| --- | --- | --- |
+| Opening a new phone and moving between sections | Configure | Three headings in order; the opening rule's section is open and the others closed; a tap opens another and closes it; a tap on the open heading changes nothing |
+| Swapping the swipe sides | Configure | Delete on the left and Resolve with Reopen on the right; Swap sides swaps them, and the phone's swipe setting changes |
+| Making and showing the key | Configure | Generate key makes the key without showing it; the key's buttons appear; Show key shows it and hiding it hides it |
+| Checking sync on a configured phone | Configure | The address and Change; the last sync, the failure details, and Sync now; a new deletion delay saved |
+| Setting up with an address | Repository setup | The SSH line and example; the typed address is cloned; the page's outcome after success |
+| Accepting a custom host's key | Repository setup | The fingerprint and Accept show; Accept trusts that key; Set up then goes on |
 
 ### The key is made inside the Android Keystore and never leaves it
 
@@ -44,19 +136,19 @@ You chose on November 28, 2026 that the app may use the key whenever it runs, wi
 
 You also chose that the key lives in `Memoria.ToDo.Android.SyncAdapters`, a new Android project in `src/Android/SyncAdapters/`, beside the committed [libgit2 files](../technology-stack.md#a-script-in-this-repository-builds-libgit2-for-android-and-its-binaries-are-committed). It isn't a module, and Configure doesn't hold the key: [Modules](../modules.md#the-android-apps-adapters-for-sync-have-their-own-project) says what the project may use. Only the composition root and the Android test app use it. So its integration tests run on the emulator's Keystore in the [Linux job](../technology-stack.md#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release): the key is made, signs data its public key verifies, opens again, and is deleted, and Sync starts with libgit2 loaded.
 
-Decided by the user: Configure shows the public key with Share and Copy buttons, so the user can send it to the computer where they add it on the git host.
+Decided by the user: Configure gives the public key Share and Copy buttons, so the user can send it to the computer where they add it on the git host. Its text shows only when asked, as [App Identity](#app-identity-shows-the-key-only-when-asked) says.
 
 The rest of the setup follows Sync's steps: the host key check, the clone, and the first sync.
 
 ### Configure shows how sync is doing
 
-As on the [desktop](../desktop/configure.md#configure-shows-how-sync-is-doing), Configure shows the last successful sync time, the files sync skipped, and the error's details while sync fails. Its Sync now button starts a sync at once.
+As on the [desktop](../desktop/configure.md#configure-shows-how-sync-is-doing), Configure shows the last successful sync time, the files sync skipped, and the error's details while sync fails, in [Sync settings](#sync-settings-shows-the-repository-the-last-sync-and-the-deletion-delay). Its Sync now button starts a sync at once.
 
 ### Step 5 sets up sync in one guided section
 
 Decided by the session for [delivery step 5](README.md#delivery-backlog), each a decision to confirm:
 
-- **Setup runs top to bottom**: the device name, then Generate key with the public key and its Share and Copy buttons, then the repository's address, then Set up. Set up checks the host key, clones, [carries in the phone's tasks](#setup-carries-the-phones-tasks-into-the-new-clone), and runs the first sync. A custom host's key shows its fingerprint with Accept, as on the [desktop](../desktop/configure.md#git-access-accepts-a-custom-hosts-new-or-changed-key). Each step calls [Sync's setup](../sync.md#public-interface); Configure keeps no setup state of its own.
+- **Setup runs in order**: the device name and Generate key in [App Identity](#app-identity-shows-the-key-only-when-asked), then the repository's address and Set up on the [Repository setup page](#repository-setup-is-a-page-of-its-own). Set up checks the host key, clones, [carries in the phone's tasks](#setup-carries-the-phones-tasks-into-the-new-clone), and runs the first sync. A custom host's key shows its fingerprint with Accept, as on the [desktop](../desktop/configure.md#git-access-accepts-a-custom-hosts-new-or-changed-key). Each step calls [Sync's setup](../sync.md#public-interface); Configure keeps no setup state of its own.
 - **The device name starts as the name the user gave the phone**, Android's [`Settings.Global.DEVICE_NAME`](https://developer.android.com/reference/android/provider/Settings.Global#DEVICE_NAME), or the model name, [`Build.MODEL`](https://developer.android.com/reference/android/os/Build#MODEL), when that's blank. The composition root reads it and passes it to Sync as the default name.
 - **Share and Copy run in Configure's own screen**, through Android's share sheet ([sending content](https://developer.android.com/training/sharing/send)) and clipboard. Configure's screen is an activity, so it needs no port for them. The host's add-key page opens in the browser, as on the desktop.
 - **A first sync that fails leaves a Try again button**, which runs Sync now. The clone stays selected, as [Sync](../sync.md#public-interface) says, so setup isn't repeated.
@@ -85,9 +177,11 @@ Decided by the session for [delivery step 5](README.md#delivery-backlog), each a
 - **The old folder is deleted after the first sync Configure sees succeed**, whether from Set up or Try again. When it can't be deleted, Configure logs a Warning and shows nothing, since a leftover folder only takes space.
 - **A setup step is never cancelled by leaving the screen, and only one runs at a time.** Stopping the screen only stops Configure listening, so rotating or backgrounding doesn't abort a clone. A second request while one runs is ignored. A cancelled step shows "Cancelled.".
 - **A first sync Configure can't confirm shows Try again and keeps the old folder.** That is when a pass was already running or the screen stopped during it.
-- **An "Open key page" button next to Share and Copy** opens the host's add-key page in the browser, when Sync knows it for the address.
+- **An Open key page button** opens the host's add-key page in the browser, when Sync knows it for the address. It lives on the [Repository setup page](#repository-setup-is-a-page-of-its-own), beside the address.
+
 ## Public interface
 
+The [sections and the setup page](#the-screen-groups-its-settings-in-three-sections-one-open-at-a-time) change nothing below: `Show` keeps taking no argument, and the setup page is internal to Configure. They use two parts that move to the platforms, as you chose on November 30, 2026: the shared platform's [`AccordionState`](../modules.md#one-section-of-a-settings-screen-is-open-at-a-time), and the Android platform's [swipe icons](platform.md#the-swipe-icons-live-in-the-android-platform).
 Shell uses these parts:
 
 - **Show Configure**: opens the settings screen.
@@ -174,6 +268,8 @@ The Keystore key lives in [Sync's Android adapters](#the-key-is-made-inside-the-
 - **Carrying the tasks in fails**: Sync leaves the new clone unselected, as its [preparation step](../sync.md#a-new-clone-is-prepared-before-selection) says, so the phone keeps its old folder with every task in it. Configure shows the error. Decided by the session, a decision to confirm: the step then deletes the new `clone-<time>` folder, since Sync leaves undoing the step's changes to it, and logs a Warning when it can't. The folder is never selected, so a leftover only takes space.
 - **The catch-up before deleting the old folder fails**: Configure keeps the old folder, logs the failure at Error, and shows it, so nothing waiting to be sent is deleted. Decided by the session, a decision to confirm. The kept folder may hold the only copy of a late task, and Try again runs the catch-up again.
 - **The settings can't be read**: Configure says so. The app runs with the default settings, and leaves the stored settings as they are until the user saves.
+- **A setup step ends after the user left the setup page**: the step isn't cancelled, and Configure's page shows its message, with Try again when the first sync can't be confirmed. Proposed, a decision to confirm.
+- **Set up with no key yet**: Sync's setup refuses, and the setup page shows Sync's reason, as step 5 does today. Configure adds no check of its own. Proposed, a decision to confirm.
 
 ## Ruled out
 
@@ -197,6 +293,27 @@ Most of the settings Configure shows were chosen elsewhere, with their rejected 
 - When the Keystore lets the app use the key:
   - **Only while the phone is unlocked**, Android's [`setUnlockedDeviceRequired`](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder#setUnlockedDeviceRequired(boolean)): background syncs would fail while the phone is locked, most of the time, and Android 8 phones don't get the protection.
   - **The user confirms each use** with a fingerprint or PIN: every sync would ask, and background sync couldn't run at all.
+- Which section opens when Configure opens:
+  - **Behavior, always**, as the desktop opens its first section: the simplest rule, but a new phone and a sync failure both land a tap away from what they need.
+  - **Shell names the section when it opens Configure**: exact, but it adds an argument to Configure's public `Show` and teaches Shell which section holds what.
+- Where a message shows while its section is closed:
+  - **In its section, which opens itself**: messages sit beside their fields, but a section could open under the user's finger, which the rule that only a tap opens a section avoids.
+  - **In its section, with a warning mark on the closed heading**: nothing moves, but the user must notice the mark and tap it.
+- Where the one-open-section rule lives:
+  - **Android's Configure keeps its own class**: nothing outside Configure changes, but the same rule would have two homes, which the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) forbids.
+- Where the swipe control's icons come from:
+  - **Configure keeps its own copies of the Task list's icons**: each icon would have two homes, which the no-duplication rule forbids.
+  - **The icons move, and Configure also uses Rendering, for red and blue**: the control would look exactly like a swipe, but the [module map](../modules.md#module-map) would gain a dependency for two colors.
+  - **No icons, only each side's arrow and name**: no architecture change, but you asked for icons that say what each side does.
+- Which key buttons show:
+  - **All four always, some disabled**: Generate key once the key exists, the other three before. The layout never changes, but disabled buttons don't say why.
+- How Show key shows the key:
+  - **A dialog with the key's text and a Close button**: the section never grows, but it's one more screen to dismiss, and a dialog needs extra code to come back after a rotation.
+- Where Open key page lives:
+  - **On the setup page, and in App Identity once a repository is set up**: it helps add the key again later, but it's two buttons for one action.
+  - **In App Identity only, for the address Sync holds**: it does nothing before setup, when the user needs it most.
+- What the setup page does after a setup succeeds:
+  - **It stays open and says setup succeeded**, until the user goes back: one more step ends every setup.
 
 ## Open questions
 

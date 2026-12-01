@@ -89,9 +89,9 @@ internal sealed class TaskRow : RecyclerView.ViewHolder
             _background.Background = new ColorDrawable(Color.ParseColor(color));
             _icon.SetImageResource(look.Kind switch
             {
-                SwipeKind.Delete => Resource.Drawable.tasklist_ic_delete,
-                SwipeKind.Reopen => Resource.Drawable.tasklist_ic_reopen,
-                _ => Resource.Drawable.tasklist_ic_resolve,
+                SwipeKind.Delete => Resource.Drawable.platform_ic_delete,
+                SwipeKind.Reopen => Resource.Drawable.platform_ic_reopen,
+                _ => Resource.Drawable.platform_ic_resolve,
             });
         }
 

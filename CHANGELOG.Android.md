@@ -4,6 +4,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+- Configure now groups its settings in three sections, Behavior, App Identity, and Sync settings, and opens the one with your next step. Tap a heading to open its section; only one is open at a time.
+- Configure now shows the two swipe sides side by side, with what each does, and one "Swap sides" switch replaces "Swipe left to resolve".
+- Configure no longer shows your public key all the time. Tap Show key to see it, and Hide key to put it away again.
+- The repository's address is now set on its own page, opened from Sync settings with Set up or Change. It reminds you to use the repository's SSH address and gives an example, and it closes once the setup works.
 - Expanding a task in Task View now shows its formatted description, with its colors and pictures, instead of a "Webpage not available" error.
 - You can now paste or drop a picture into a task's description, as on the desktop, or insert one from your keyboard, such as a clipboard picture, sticker, or GIF. The picture is kept with the task, shrunk to 1 MB, and its link appears where your cursor is, replacing any selected text. A GIF keeps only its first frame.
 - You can now select a task's title in Task View: press and hold a word to select it and copy it.

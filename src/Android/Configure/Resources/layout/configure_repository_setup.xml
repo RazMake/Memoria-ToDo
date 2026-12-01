@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+  <com.google.android.material.appbar.MaterialToolbar
+      android:id="@+id/configure_repository_toolbar"
+      android:layout_width="match_parent"
+      android:layout_height="?attr/actionBarSize"
+      app:title="@string/configure_repository_title" />
+  <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <TextView android:id="@+id/configure_repository_hint"
+      android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp" />
+  <EditText android:id="@+id/configure_repository_address"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:paddingHorizontal="16dp" android:hint="@string/configure_address_label"
+      android:inputType="textUri" android:singleLine="true" />
+  <Button android:id="@+id/configure_repository_open_key_page"
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:text="@string/configure_open_key_page" />
+  <Button android:id="@+id/configure_repository_set_up"
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:text="@string/configure_set_up" />
+  <LinearLayout android:id="@+id/configure_repository_host_key"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:orientation="vertical" android:visibility="gone">
+    <TextView android:id="@+id/configure_repository_host_fingerprint"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:textIsSelectable="true" />
+    <Button android:id="@+id/configure_repository_accept_host_key"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/configure_accept_host_key" />
+  </LinearLayout>
+  <TextView android:id="@+id/configure_repository_message"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:padding="16dp" android:textColor="?attr/colorError" android:visibility="gone" />
+  <Button android:id="@+id/configure_repository_try_again"
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:text="@string/configure_try_again" android:visibility="gone" />
+  </LinearLayout>
+  </ScrollView>
+</LinearLayout>

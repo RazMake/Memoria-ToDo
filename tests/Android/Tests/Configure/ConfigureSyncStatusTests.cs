@@ -114,18 +114,4 @@ public sealed class ConfigureSetup_showing_how_sync_is_doing
 
         Assert.Contains("This device has no key yet.", setup.Message);
     }
-
-    [Fact]
-    public void stops_listening_to_sync_when_stopped()
-    {
-        var setup = Setup(configured: true);
-        var changed = 0;
-        setup.Changed += (_, _) => changed++;
-
-        setup.Stop();
-        _s.Sync.Publish(new FakeSyncStatus { State = SyncState.Error, Details = "Late" });
-
-        Assert.Equal(0, changed);
-        Assert.Equal(0, _s.Sync.StatusSubscriberCount);
-    }
 }
