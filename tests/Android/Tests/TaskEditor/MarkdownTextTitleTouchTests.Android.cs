@@ -1,5 +1,6 @@
 using Android.App;
 using Android.OS;
+using Android.Runtime;
 using Android.Views;
 using Android.Widget;
 using Memoria.ToDo.Testing;
@@ -13,7 +14,7 @@ namespace Memoria.ToDo.Android.TaskEditor.Tests;
 /// the touches are dispatched to it directly, so no app or activity starts. A touch's place is worked out from the view's public layout.
 /// Runs only in the Android test app.
 /// </summary>
-[Unit]
+[Integration]
 public sealed class MarkdownText_title_touches
 {
     private const string Ana = "[Ana Pop](contact:ana \"{fullName}\")";
@@ -134,6 +135,45 @@ public sealed class MarkdownText_title_touches
 
             Assert.Equal(["contact:ana"], _contacts);
             Assert.False(view.HasSelection, "No word gets selected.");
+        });
+    }
+
+    [Theory]
+    [InlineData("Talk")]
+    [InlineData("Ana Pop")]
+    public async Task holding_a_mention_ends_an_existing_selection_before_requesting_its_contact(string selectedText)
+    {
+        await OnMainThread(() =>
+        {
+            var selectedAtContact = new List<bool>();
+            var clicks = 0;
+            var view = new TextView(Application.Context);
+            ShowAgain(view, $"Talk to {Ana} now", _opened.Add, address =>
+            {
+                _contacts.Add(address);
+                selectedAtContact.Add(view.HasSelection);
+            });
+            view.Click += (_, _) => clicks++;
+            var (start, end) = Find(view, "Ana Pop");
+            var (from, to) = Span(view, start, end);
+            var x = (from + to) / 2;
+            var y = LineMiddle(view, 0);
+
+            Dispatch(view, MotionEventActions.Down, x, y);
+            var (selectionStart, selectionEnd) = Find(view, selectedText);
+            var text = view.TextFormatted!.JavaCast<global::Android.Text.ISpannable>();
+            global::Android.Text.Selection.SetSelection(text, selectionStart, selectionEnd);
+            Assert.True(view.HasSelection, "Text is selected when the hold becomes a long press.");
+
+            Assert.True(view.PerformLongClick());
+            Dispatch(view, MotionEventActions.Up, x, y);
+
+            Assert.Equal(["contact:ana"], _contacts);
+            Assert.Equal([false], selectedAtContact);
+            Assert.False(view.HasSelection, "Nothing is selected after the finger lifts.");
+            Assert.True(view.IsTextSelectable, "Later long presses can still select ordinary words.");
+            Assert.Equal(0, clicks);
+            Assert.Empty(_opened);
         });
     }
 

@@ -11,6 +11,7 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 - A task's description in Task View is now as tall as its text, with no empty space below it, and no longer stays tall after you press and hold in it.
 - Fixed the app closing when you save a task in Edit, the screen that changes a task, or go back from it. Both now return to Task View with the task still open; Back there then leaves the app.
 - The white checkmark now fits inside the round app icon, with space around it instead of clipped tips.
+- Pressing and holding a contact mention in a task title clears any text selection before showing the contact's card.
 
 ## 1.2.0
 

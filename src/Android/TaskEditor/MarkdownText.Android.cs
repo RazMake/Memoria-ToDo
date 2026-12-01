@@ -124,6 +124,11 @@ public static class MarkdownText
                 return false;
             }
 
+            if (view.HasSelection)
+            {
+                EndSelection();
+            }
+
             _showContact(mention.Address!);
             return true;
         }
@@ -250,9 +255,7 @@ public static class MarkdownText
 
                 CancelView(motion);
 
-                // Turning selection off and on again is what finishes Android's selection menu and handles.
-                view.SetTextIsSelectable(false);
-                view.SetTextIsSelectable(true);
+                EndSelection();
                 return true;
             }
 
@@ -262,6 +265,13 @@ public static class MarkdownText
             }
 
             return false;
+        }
+
+        // Turning selection off and on again finishes Android's selection menu and handles.
+        private void EndSelection()
+        {
+            view.SetTextIsSelectable(false);
+            view.SetTextIsSelectable(true);
         }
 
         // The mention (or link) under the touch point, or null: the point must lie on text, not beside a short line. A target is hit

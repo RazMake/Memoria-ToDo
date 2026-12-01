@@ -10,7 +10,7 @@ using Xunit;
 namespace Memoria.ToDo.Android.TaskList.Tests.TaskView;
 
 [UX("TaskView"), Collection(NativeScreenCollection.Name)]
-public sealed class TaskViewLongPressUxTests
+public sealed class TaskViewLongPressUxTests(ITestOutputHelper output)
 {
     [Fact]
     public async Task long_pressing_selects_a_title_word_or_opens_a_mentions_card_even_after_memory_is_collected_and_a_tapped_description_image_opens_a_viewer_that_back_closes()
@@ -22,6 +22,9 @@ public sealed class TaskViewLongPressUxTests
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         TextView title = null!;
         TaskViewActivity current = null!;
+
+        void WriteSelection(string stage) =>
+            output.WriteLine($"{stage}: selection={title.SelectionStart}..{title.SelectionEnd}, selected={title.HasSelection}, focused={title.HasFocus}.");
 
         await screen.CheckAsync(activity =>
         {
@@ -43,6 +46,7 @@ public sealed class TaskViewLongPressUxTests
         {
             TaskViewViews.TapTitle(title, 2);
             Assert.False(title.HasSelection, "A tap while text is selected only clears the selection.");
+            WriteSelection("After clearing the word selection");
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
 
@@ -58,11 +62,13 @@ public sealed class TaskViewLongPressUxTests
         {
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
+            WriteSelection("Before holding the mention");
         });
         await TaskViewViews.LongPressTitleAsync(current, title, "Ana Pop", CardShown);
 
         await screen.CheckAsync(_ =>
         {
+            WriteSelection("While the contact card is open");
             Assert.Empty(services.Browser.Opened);
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
             var heading = Assert.IsAssignableFrom<TextView>(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading).Single());
@@ -89,6 +95,7 @@ public sealed class TaskViewLongPressUxTests
         {
             Assert.Empty(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading));
             title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
+            WriteSelection("After dismissing the contact card");
             Assert.False(title.HasSelection, "A long press on a mention shows its card without selecting text.");
             TaskViewViews.TapTitle(title, 2);
             Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
