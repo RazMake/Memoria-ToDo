@@ -3,6 +3,7 @@ using Android.OS;
 using Android.Content.Res;
 using Android.Views;
 using Android.Widget;
+using AndroidX.Activity;
 using AndroidX.AppCompat.App;
 using AndroidX.RecyclerView.Widget;
 using AndroidX.SwipeRefreshLayout.Widget;
@@ -201,7 +202,7 @@ internal sealed class TaskViewActivity : AppCompatActivity
         }
 
         (view.View.Parent as ViewGroup)?.RemoveView(view.View);
-        _image = new Dialog(this, global::Android.Resource.Style.ThemeBlackNoTitleBarFullScreen);
+        _image = new ComponentDialog(this, global::Android.Resource.Style.ThemeBlackNoTitleBarFullScreen);
         _image.SetContentView(view.View, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         _image.CancelEvent += (_, _) => _model.CloseImage();
         _image.Show();

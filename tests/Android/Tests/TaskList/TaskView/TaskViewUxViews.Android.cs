@@ -4,6 +4,7 @@ using Android.OS;
 using Android.Runtime;
 using Android.Views;
 using Android.Widget;
+using AndroidX.Activity;
 using AndroidX.RecyclerView.Widget;
 using AndroidX.SwipeRefreshLayout.Widget;
 using Memoria.ToDo.Testing;
@@ -232,10 +233,10 @@ internal static class TaskViewViews
 
     public static void Back(View root)
     {
-        using var down = new KeyEvent(KeyEventActions.Down, Keycode.Back);
-        using var up = new KeyEvent(KeyEventActions.Up, Keycode.Back);
-        root.DispatchKeyEvent(down);
-        root.DispatchKeyEvent(up);
+        // View key events bypass predictive Back; use the dialog's in-process dispatcher.
+        var owner = ViewTreeOnBackPressedDispatcherOwner.Get(root);
+        Assert.NotNull(owner);
+        owner.OnBackPressedDispatcher.OnBackPressed();
     }
 
     public static async Task BackAndWaitForDismissalAsync(View root)
