@@ -59,7 +59,7 @@ public sealed class TaskViewContentUxTests
     }
 
     [Fact]
-    public async Task recreating_task_view_keeps_its_active_search_visible()
+    public async Task recreating_task_view_keeps_its_search_and_back_closes_it_without_leaving_the_screen()
     {
         var services = new TaskViewTestServices();
         services.Add("Find this");
@@ -84,6 +84,37 @@ public sealed class TaskViewContentUxTests
             Assert.Equal("Find", search.Text);
             var title = Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.tasklist_task_title));
             Assert.Equal("Find this", title.Text);
+            TaskViewViews.Back(activity.Window!.DecorView);
+        });
+
+        await screen.CheckAsync(activity =>
+        {
+            var search = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
+            Assert.Equal(ViewStates.Gone, search.Visibility);
+            Assert.Equal("", search.Text);
+            Assert.Equal(3, TaskViewViews.ListOf(activity).GetAdapter()!.ItemCount);
+            Assert.False(activity.IsFinishing);
+            Assert.False(activity.OnBackPressedDispatcher.HasEnabledCallbacks);
+            var toolbar = Assert.IsType<MaterialToolbar>(activity.FindViewById(Resource.Id.tasklist_toolbar));
+            Assert.True(Assert.IsAssignableFrom<IMenu>(toolbar.Menu).PerformIdentifierAction(Resource.Id.tasklist_search_action, 0));
+        });
+
+        await screen.RecreateAsync();
+
+        await screen.CheckAsync(activity =>
+        {
+            var search = Assert.IsAssignableFrom<EditText>(activity.FindViewById(Resource.Id.tasklist_search));
+            Assert.Equal(ViewStates.Visible, search.Visibility);
+            Assert.Equal("", search.Text);
+            TaskViewViews.Back(activity.Window!.DecorView);
+        });
+
+        await screen.CheckAsync(activity =>
+        {
+            Assert.Equal(ViewStates.Gone, activity.FindViewById(Resource.Id.tasklist_search)!.Visibility);
+            Assert.Equal(3, TaskViewViews.ListOf(activity).GetAdapter()!.ItemCount);
+            Assert.False(activity.IsFinishing);
+            Assert.False(activity.OnBackPressedDispatcher.HasEnabledCallbacks);
         });
     }
 

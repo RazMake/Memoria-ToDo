@@ -45,8 +45,15 @@ public class TaskViewBrowsePathTests
         screen.ClickRow("Buy milk");
         Assert.Equal(["Buy milk"], screen.SelectedTitles);
         Assert.Contains("Remember the oat milk", screen.Web.Page);
-        screen.ClickRow("Both", "work");
+        screen.Press(Key.Down);
         Assert.Equal(["Both"], screen.SelectedTitles);
+        Assert.True(screen.RowIsKeyboardTarget("Both"));
+        screen.Press(Key.Down);
+        Assert.Equal(["Plain"], screen.SelectedTitles);
+        Assert.True(screen.RowIsKeyboardTarget("Plain"));
+        screen.Press(Key.Up);
+        Assert.Equal(["Both"], screen.SelectedTitles);
+        Assert.True(screen.RowIsKeyboardTarget("Both"));
         Assert.Equal(1, screen.SelectedRowCount);
 
         screen.ClickRow("Buy milk");

@@ -17,9 +17,5 @@
     <LinearLayout android:id="@+id/tasklist_card_fields"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" />
-    <Button android:id="@+id/tasklist_card_show_all"
-        style="?attr/borderlessButtonStyle"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/tasklist_card_show_all" />
   </LinearLayout>
 </androidx.core.widget.NestedScrollView>

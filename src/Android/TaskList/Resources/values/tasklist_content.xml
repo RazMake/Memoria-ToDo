@@ -13,5 +13,4 @@
   <string name="tasklist_resolved_count">%1$d resolved</string>
   <string name="tasklist_group_count">( %1$d )</string>
   <string name="tasklist_drag_handle">Drag to move the task</string>
-  <string name="tasklist_card_show_all">Show all details</string>
 </resources>

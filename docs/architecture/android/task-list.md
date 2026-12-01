@@ -67,7 +67,7 @@ The user asked that a long press on a contact's name show the contact's card, as
 - **A long press on a mention, in a title or an open description, shows the card** instead of selecting text. In a title, it ends any existing text selection before showing the card. A tap on a mention still does nothing.
 - **The card is for the contact the mention's address names**, as Contacts' [`ContactDetails.OfMention`](../contacts.md#both-apps-show-a-contacts-details-through-one-rule) finds it, through `ContactOf`. A mention whose contact isn't found shows no card, as on the desktop, and the long press does nothing.
 - **It shows what the desktop's [card](../desktop/contact-list.md#a-contact-card-shows-a-mentioned-contacts-details) shows**: the full name as its heading, in Rendering's heading color, the group's heading under it, then the common fields, Alias, Title, Pronouns, Career path, and Reports to, each with its label and value as Contacts' `CardFields(false)` gives them. A field with no value doesn't show. You decided on November 30, 2026 that these rules live in [Contacts](../contacts.md#both-apps-show-a-contacts-details-through-one-rule), labels included, so both apps' cards say the same, and the desktop's Contact list uses them too.
-- **A "Show all details" button shows every field**, as `CardFields(true)` gives them, as holding Ctrl does on the desktop, since a phone has no Ctrl.
+- **The card shows only those common fields, at one level.** It has no button or other way to show every field, as you asked on December 1, 2026. Closing it, and Back, work as before. Both ways in, a long press on a mention in a title and in a description, open this same card.
 - **The card reads the contact once, when it opens.** It doesn't change while it shows.
 - **The description's web view reports a long press on a link**, through its [interface](#public-interface), and doesn't select the link's text. Task View shows the card for a mention, and does nothing for any other link.
 - **Proposed for [step 12](README.md#delivery-backlog): in a description, a mention is a link on the phone**, so its long press reaches Task View like any link's. The user reported that a long press on a mention in a description shows no card. The cause: Rendering's page draws a mention as text with no link, as the [desktop needs](../rendering.md#a-mention-shows-on-a-colored-background), and Android's web view can report a long press only on a link or an image, so it selected text instead. So the phone shows Rendering's page with mention links, which look the same; the desktop's page keeps its plain mentions, as you chose on November 30, 2026. A tap on one still does nothing, since the browser check refuses a contact address. Decided by the session, a decision to confirm: the web view is still made with the app's context, not Task View's, and the hand check says whether text selection and its menu look right.
@@ -187,6 +187,13 @@ Decided by the session for [delivery step 4](README.md#delivery-backlog), each a
 
 Search works as on the [desktop](../desktop/task-list.md#search-narrows-the-list), and opens from a button in the top app bar. Decided by the session, each a decision to confirm: search matches as [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case) decides, and closing the search box with its button clears the search. An active search stays visible when Android recreates the screen.
 
+The user reported on December 1, 2026 that Back with the search box open leaves the app, and asked that it close the search instead:
+
+- **Back closes an open search box**, empty or not, as its button does: the box hides, the search clears, and the list shows every task again, with each group collapsed or expanded as the user left it. Only Back with the box closed leaves the app, so the next Back does.
+- **Whatever shows over the box takes Back first, as now**: Android's keyboard, the box's ["@" list](task-editor.md#a-plain-text-field-can-offer-contacts-by-alias), a contact's [card](#a-long-press-on-a-mention-shows-the-contacts-card), and the [image viewer](#a-tap-on-a-descriptions-image-opens-it-full-screen-to-zoom) each close on their own Back, and the search stays as it was.
+
+Decided by the session, each a decision to confirm: whether the box is open lives in Task View's model beside the search text, so PC unit tests cover these rules, and an empty open box now also stays open when Android recreates the screen. No UX test is added: the path that recreates Task View with a search goes on to press Back, so the count stays at [ten](#ux-tests-follow-task-views-common-paths).
+
 Proposed, with the [tag groups](#open-tasks-show-grouped-by-their-first-tag-with-one-task-open-at-a-time), each a decision to confirm. Built in [step 10](README.md#delivery-backlog); its tests on an Android emulator haven't run yet:
 
 - **The row of tag chips and its filter go away.** Groups take their place, as on the desktop, which dropped its tag filter since its groups collapse. Search still matches every tag a task has, first or not, so a task can still be found by any of its tags.
@@ -244,7 +251,7 @@ Task View may have at most [ten UX tests](../test-selection.md#each-screen-has-a
 | --- | --- |
 | Swiping a task to delete it, then undoing | A short slide uncovers the red delete color and springs back with nothing deleted; a full slide deletes; Undo shows above the floating Add button, not under it; Undo shows the task again in its place, fully in view |
 | Collapsing a group and opening tasks | Headings come in the tags' order with "No tag" last; a tap collapses a group and shows its count; expanding a task near the list's bottom brings its description into view; opening the resolved tasks brings them into view |
-| Long-pressing a title | A long press on a word selects it and moves no task; a long press on a mention shows the contact's card with its heading and common fields |
+| Long-pressing a title | A long press on a word selects it and moves no task; a long press on a mention shows the contact's card with its heading and common fields, and no way to show more |
 
 UX tests use a fake web view, so a long press in Android's real web view, and how a swipe looks on a phone, are checked by hand, as [step 10](README.md#delivery-backlog) says. Existing UX tests that find a task in the list keep working under its group heading, so the count stays at ten. The widget's top open tasks stay in rank order, ungrouped, so nothing about them changes.
 
@@ -569,6 +576,8 @@ The options below were considered and rejected, grouped by decision.
 - Where the contact card's rules live; you chose [Contacts](../contacts.md#both-apps-show-a-contacts-details-through-one-rule), labels included, on November 30, 2026:
   - **Contacts publishes the rules, and each app keeps its labels**: the phone would hold a second copy of about 15 labels, which change together.
   - **The phone's card shows its own, smaller content**: the common fields and each value's text would have two homes, and the cards would drift apart.
+- How much the phone's card shows; you chose the common fields only on December 1, 2026:
+  - **A "Show all details" button that shows every field**, as holding Ctrl does on the desktop: a second level of detail you didn't want on the phone.
 - How text is copied:
   - **A Copy item that copies a whole title or description**: the user asked to select from a word, so part of a text can be copied.
 - How a configured phone reaches Configure:

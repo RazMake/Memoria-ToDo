@@ -32,6 +32,7 @@ internal sealed class TaskViewActivity : AppCompatActivity
     private TextView _bannerText = null!;
     private Button _bannerAction = null!;
     private EditText _search = null!;
+    private OnBackPressedCallback _searchBack = null!;
     private Snackbar? _undo;
     private string? _undoShown;
     private BottomSheetDialog? _card;
@@ -51,14 +52,16 @@ internal sealed class TaskViewActivity : AppCompatActivity
         {
             if (e.Item!.ItemId == Resource.Id.tasklist_search_action)
             {
-                _search.Visibility = _search.Visibility == ViewStates.Visible ? ViewStates.Gone : ViewStates.Visible;
-                if (_search.Visibility == ViewStates.Visible)
+                if (_model.SearchOpen)
                 {
-                    _search.RequestFocus();
+                    _model.CloseSearch();
+                    Render();
                 }
                 else
                 {
-                    _search.Text = "";
+                    _model.OpenSearch();
+                    Render();
+                    _search.RequestFocus();
                 }
             }
             else
@@ -69,6 +72,13 @@ internal sealed class TaskViewActivity : AppCompatActivity
 
         _search = FindViewById<EditText>(Resource.Id.tasklist_search)!;
         _search.AfterTextChanged += (_, _) => _model.SetSearch(_search.Text ?? "");
+        // Added before the alias list attaches its own callback, which must keep taking Back first.
+        _searchBack = new SearchBackCallback(() =>
+        {
+            _model.CloseSearch();
+            Render();
+        });
+        OnBackPressedDispatcher.AddCallback(this, _searchBack);
         ContactAliasList.Attach(this, _search, _actions.Contacts, _actions.Logger);
         _banner = FindViewById<LinearLayout>(Resource.Id.tasklist_banner)!;
         _bannerText = FindViewById<TextView>(Resource.Id.tasklist_banner_text)!;
@@ -161,10 +171,8 @@ internal sealed class TaskViewActivity : AppCompatActivity
 
     private void Render()
     {
-        if (_model.SearchText.Length > 0)
-        {
-            _search.Visibility = ViewStates.Visible;
-        }
+        _search.Visibility = _model.SearchOpen ? ViewStates.Visible : ViewStates.Gone;
+        _searchBack.Enabled = _model.SearchOpen;
 
         if (_search.Text != _model.SearchText)
         {
@@ -230,5 +238,10 @@ internal sealed class TaskViewActivity : AppCompatActivity
             .SetAction(Resource.String.tasklist_undo, _ => _model.Undo())!
             .SetAnchorView(Resource.Id.tasklist_add_button)!;
         _undo.Show();
+    }
+
+    private sealed class SearchBackCallback(Action closed) : OnBackPressedCallback(false)
+    {
+        public override void HandleOnBackPressed() => closed();
     }
 }

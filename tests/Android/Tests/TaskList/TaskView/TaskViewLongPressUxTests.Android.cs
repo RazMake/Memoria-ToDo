@@ -77,16 +77,14 @@ public sealed class TaskViewLongPressUxTests(ITestOutputHelper output)
             var fields = TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_field).Select(TaskViewViews.TextOf).ToList();
             Assert.Contains(fields, field => field.Contains("Alias"));
             Assert.DoesNotContain(fields, field => field.Contains("Location"));
-            var showAll = Assert.IsAssignableFrom<Button>(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_show_all).Single());
-            Assert.True(showAll.PerformClick());
+            Assert.DoesNotContain(fields, field => field.Contains("ID"));
+            Assert.DoesNotContain(TaskViewViews.Descendants(heading.RootView!).OfType<Button>(),
+                button => button.Text == "Show all details" && button.Visibility == ViewStates.Visible);
         });
 
         View cardWindow = null!;
         await screen.CheckAsync(_ =>
         {
-            var fields = TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_field).Select(TaskViewViews.TextOf).ToList();
-            Assert.Contains(fields, field => field.Contains("Location"));
-            Assert.Contains(fields, field => field.Contains("ID"));
             cardWindow = Assert.Single(TaskViewViews.InAnyWindow(Resource.Id.tasklist_card_heading)).RootView!;
         });
         await TaskViewViews.BackAndWaitForDismissalAsync(cardWindow);

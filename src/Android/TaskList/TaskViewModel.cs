@@ -73,6 +73,9 @@ internal sealed class TaskViewModel : IDisposable
     public int ResolvedCount { get; private set; }
     public TaskItem? ExpandedTask { get; private set; }
     public string SearchText { get; private set; } = "";
+
+    /// <summary>Whether the search box is shown. Opening it, or typing in it, sets this; only <see cref="CloseSearch"/> clears it, so an empty open box survives a recreation.</summary>
+    public bool SearchOpen { get; private set; }
     public string Message { get; private set; } = "";
     public string? PlainDescription => _descriptionFailed ? ExpandedTask?.Description : null;
     public IDescriptionWebView? DescriptionView => _webView;
@@ -138,10 +141,31 @@ internal sealed class TaskViewModel : IDisposable
         _logger.Debug("Task View stopped and finished its pending Undo");
     }
 
+    public void OpenSearch()
+    {
+        SearchOpen = true;
+        _logger.Information("Task View opened the search box");
+        Refresh();
+    }
+
+    /// <summary>Hides the search box and clears its filter, leaving the groups as they are.</summary>
+    public void CloseSearch()
+    {
+        SearchOpen = false;
+        _logger.Information("Task View closed the search box");
+        SetSearch("");
+    }
+
     public void SetSearch(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
         SearchText = text;
+        if (text.Length > 0 && !SearchOpen)
+        {
+            SearchOpen = true;
+            _logger.Debug("Task View opened the search box because text was typed");
+        }
+
         _logger.Debug("Task View searched for {Search}", text);
         if (_logger.IsEnabled(LogEventLevel.Debug))
         {

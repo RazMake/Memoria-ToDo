@@ -36,7 +36,7 @@ internal static class GroupPlan
     {
         for (var g = 0; g < plan.Count; g++)
         {
-            if (!string.Equals(plan[g].Tag, from.Tag, StringComparison.Ordinal))
+            if (!string.Equals(plan[g].Tag, from.Tag, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

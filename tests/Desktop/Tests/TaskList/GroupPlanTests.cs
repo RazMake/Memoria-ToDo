@@ -118,6 +118,20 @@ public class GroupPlanTests
 
     // ---- Up and Down ----
 
+    [Theory]
+    [InlineData("home", "HOME")]
+    [InlineData("Home", "HOME")]
+    [InlineData("HOME", "home")]
+    public void Up_and_Down_find_rows_regardless_of_the_groups_letter_case(string tag, string lookupTag)
+    {
+        _tasks.Add("Second");
+        _tasks.Add("First");
+        IReadOnlyList<PlannedGroup> plan = [new(tag, 2, false, [Task("First"), Task("Second")])];
+
+        Assert.Equal(At(tag, "Second"), GroupPlan.Neighbor(plan, At(lookupTag, "First"), 1));
+        Assert.Equal(At(tag, "First"), GroupPlan.Neighbor(plan, At(lookupTag, "Second"), -1));
+    }
+
     [Fact]
     public void Down_goes_to_the_next_row_in_the_group_and_then_to_the_first_row_of_the_next_group()
     {

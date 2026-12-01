@@ -4,6 +4,11 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.3.0
+
+- Contact cards now show only their summary details, with no second level to expand.
+- Fixed Back in Task View when search is open: it now closes search and clears the filter, instead of leaving the app. Back with search closed works as before.
+
 ## 1.2.1
 
 - Tap a picture in a task's description in Task View to see it full screen. Pinch to zoom in, up to five times its size, and drag to look around; Back closes it.

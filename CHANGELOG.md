@@ -6,6 +6,10 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+## 1.6.1
+
+- In Task View, the window that lists your tasks, Up and Down now move the selection between tagged tasks correctly.
+
 ## 1.6.0
 
 - On the desktop, when you clone an empty repository in Configure, the app now adds a small set of example tasks and contacts to it. Change or delete them as you like. If they can't be added, Configure says why and doesn't finish the clone.
