@@ -4,6 +4,8 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.2.0
+
 - Configure now groups its settings in three sections, Behavior, App Identity, and Sync settings, and opens the one with your next step. Tap a heading to open its section; only one is open at a time.
 - Configure now shows the two swipe sides side by side, with what each does, and one "Swap sides" switch replaces "Swipe left to resolve".
 - Configure no longer shows your public key all the time. Tap Show key to see it, and Hide key to put it away again.
