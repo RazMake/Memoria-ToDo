@@ -15,7 +15,7 @@ public sealed class TaskViewLongPressUxTests
     {
         var services = new TaskViewTestServices();
         services.UseContacts(TaskViewTestServices.Ana());
-        services.Add("Plan budget with @anap", "Talk to @anap");
+        services.Add($"Plan budget with {TaskViewTestServices.OldAna}", $"Talk to {TaskViewTestServices.OldAna}");
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
         TextView title = null!;

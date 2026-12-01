@@ -30,7 +30,7 @@ public sealed class TaskViewContentUxTests
         });
         await screen.CheckAsync(activity =>
         {
-            var edit = Assert.IsType<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
+            var edit = Assert.IsAssignableFrom<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
             Assert.True(edit.PerformClick());
             Assert.Equal(task.Id, Assert.Single(services.Edit.Opened).Started.Id);
         });
@@ -82,13 +82,13 @@ public sealed class TaskViewContentUxTests
         {
             Assert.Equal(["https://example.com/"], services.Browser.Opened);
             Assert.Empty(services.Views);
-            var edit = Assert.IsType<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
+            var edit = Assert.IsAssignableFrom<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
             Assert.Equal(ViewStates.Gone, edit.Visibility);
             TapTitle(Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.tasklist_task_title)), 1);
         });
         await screen.CheckAsync(activity =>
         {
-            var edit = Assert.IsType<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
+            var edit = Assert.IsAssignableFrom<Button>(activity.FindViewById(Resource.Id.tasklist_edit));
             Assert.Equal(ViewStates.Visible, edit.Visibility);
             Assert.Single(services.Views);
         });

@@ -83,7 +83,7 @@ public sealed class TaskViewGroupsUxTests
             var last = TaskViewViews.RowTitled(list, TaskViewViews.TaskTitles(list).Last());
             Assert.True(TaskViewViews.TitleIn(last).PerformClick());
         });
-        await MainThread.InvokeOnMainThreadAsync(() => TaskViewViews.WhenDrawn(list, () => DescriptionFullyShown(list, services)));
+        await MainThread.InvokeOnMainThreadAsync(() => TaskViewViews.WhenDrawn(list, () => ExpandedTaskRevealed(list, services)));
 
         // The expanded description pushed the resolved button down, so bring it back on screen before tapping it.
         await MainThread.InvokeOnMainThreadAsync(() => ScrolledToEnd(list));
@@ -127,16 +127,27 @@ public sealed class TaskViewGroupsUxTests
         return TaskViewViews.WhenDrawn(list, () => ResolvedRow(list) is not null);
     }
 
-    private static bool DescriptionFullyShown(RecyclerView list, TaskViewTestServices services)
+    // A task that fits the list is fully in view; one taller than the list has its top at the list's top edge.
+    private static bool ExpandedTaskRevealed(RecyclerView list, TaskViewTestServices services)
     {
-        var view = services.Views.LastOrDefault()?.View;
-        if (view is null || view.Parent is null)
+        View? row = services.Views.LastOrDefault()?.View;
+        while (row?.Parent is not null && row.Parent is not RecyclerView)
+        {
+            row = row.Parent as View;
+        }
+
+        if (row?.Parent is null || list.ScrollState != RecyclerView.ScrollStateIdle)
         {
             return false;
         }
 
-        var visible = new global::Android.Graphics.Rect();
-        return view.GetGlobalVisibleRect(visible) && visible.Height() >= view.Height;
+        var layout = list.GetLayoutManager()!;
+        var top = layout.GetDecoratedTop(row);
+        var bottom = layout.GetDecoratedBottom(row);
+        var viewportBottom = list.Height - list.PaddingBottom;
+        return bottom - top <= viewportBottom - list.PaddingTop
+            ? top >= list.PaddingTop && bottom <= viewportBottom
+            : top == list.PaddingTop;
     }
 
     private static (float X, float Y) ListPoint(RecyclerView list, View view)

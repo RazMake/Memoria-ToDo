@@ -33,7 +33,8 @@ public sealed class ConfigureSwipeUxTests
             Assert.False(swap.Checked);
             Assert.False(configured!.PhoneSettings.ResolveSwipesLeft);
 
-            Tap(activity, Resource.Id.configure_swap_sides);
+            // A MaterialSwitch toggles on click even though nothing handles the click itself, so PerformClick returns false.
+            swap.PerformClick();
 
             Assert.True(swap.Checked);
             Assert.Equal("Resolve", TextOf(activity, Resource.Id.configure_swipe_left_action));
