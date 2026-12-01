@@ -27,50 +27,6 @@ public sealed class TaskViewModelTests
     }
 
     [Fact]
-    public void combines_search_with_one_tag_and_orders_chips_by_the_shared_tag_order()
-    {
-        var services = new TaskViewTestServices();
-        services.Add("Other", "", "work");
-        var found = services.Add("Find me", "", "home", "work");
-        services.Add("Find another", "", "home");
-        services.TagOrder.Seed("work", "home");
-        using var model = services.Model();
-        model.Start(action => action(), false);
-
-        Assert.Equal(["work", "home"], model.Tags);
-        model.SetSearch("FIND");
-        model.ToggleTag("work");
-        Assert.Equal([found.Id], model.OpenTasks.Select(task => task.Id));
-        model.ToggleTag("work");
-        Assert.Equal(2, model.OpenTasks.Count);
-    }
-
-    [Fact]
-    public void filter_chips_stay_enabled_and_use_the_selected_tag_and_its_saved_color()
-    {
-        var services = new TaskViewTestServices();
-        var tags = Enumerable.Range(0, 16).Select(index => $"tag-{index}").ToArray();
-        foreach (var tag in tags)
-        {
-            services.Add(tag, "", tag);
-        }
-
-        services.TagOrder.Seed(tags);
-        services.TagColors.Seed(tags[3], "blue-2");
-        using var model = services.Model();
-        model.Start(action => action(), false);
-        model.ToggleTag(tags[3]);
-
-        var chips = model.FilterChips(services.TagColors);
-
-        Assert.Equal(tags, chips.Select(chip => chip.Tag));
-        Assert.All(chips, chip => Assert.True(chip.IsEnabled));
-        var selected = Assert.Single(chips, chip => chip.IsChecked);
-        Assert.Equal(tags[3], selected.Tag);
-        Assert.Equal("blue-2", selected.Color.Name);
-    }
-
-    [Fact]
     public void creates_one_description_view_only_on_expansion_and_releases_it_when_stopped()
     {
         var services = new TaskViewTestServices();
@@ -116,7 +72,6 @@ public sealed class TaskViewModelTests
         services.Tasks.Resolve(target.Id);
         using var model = services.Model();
         model.Start(action => action(), false);
-        model.ToggleTag("work");
         model.SetSearch("Source");
         model.Expand(source.Id);
 
@@ -129,11 +84,10 @@ public sealed class TaskViewModelTests
         Assert.Equal(target.Id, model.ExpandedTask!.Id);
         Assert.Contains(model.ResolvedTasks, task => task.Id == target.Id);
         Assert.Equal("", model.SearchText);
-        Assert.Null(model.TagFilter);
     }
 
     [Fact]
-    public void links_to_collapsed_resolved_tasks_preserve_filters_that_match_them()
+    public void links_to_collapsed_resolved_tasks_preserve_a_search_that_matches_them()
     {
         var services = new TaskViewTestServices();
         var target = services.Add("Matching target", "", "work");
@@ -141,12 +95,10 @@ public sealed class TaskViewModelTests
         using var model = services.Model();
         model.Start(action => action(), false);
         model.SetSearch("Matching");
-        model.ToggleTag("work");
 
         model.OpenLink(services.Tasks.LinkAddress(target.Id));
 
         Assert.Equal("Matching", model.SearchText);
-        Assert.Equal("work", model.TagFilter);
         Assert.Equal(target.Id, model.ExpandedTask!.Id);
         Assert.Contains(model.ResolvedTasks, task => task.Id == target.Id);
     }
@@ -271,23 +223,21 @@ public sealed class TaskViewModelTests
     }
 
     [Fact]
-    public void dragging_while_filtered_moves_between_the_visible_neighbors_but_never_across_resolution_states()
+    public void undo_shows_a_deleted_task_again_in_its_place()
     {
         var services = new TaskViewTestServices();
-        var last = services.Add("Last", "", "work");
-        services.Add("Hidden", "", "home");
-        var middle = services.Add("Middle", "", "work");
+        var third = services.Add("Third", "", "work");
+        var second = services.Add("Second", "", "work");
         var first = services.Add("First", "", "work");
         using var model = services.Model();
         model.Start(action => action(), false);
-        model.ToggleTag("work");
-        model.Move(last.Id, middle.Id, true);
-        Assert.Equal([first.Id, last.Id, middle.Id], model.OpenTasks.Select(task => task.Id));
-        services.Tasks.Resolve(middle.Id);
-        model.ToggleResolved();
-        var before = services.Tasks.All.Select(task => task.Id).ToArray();
-        Assert.Throws<ArgumentException>(() => model.Move(first.Id, middle.Id, true));
-        Assert.Equal(before, services.Tasks.All.Select(task => task.Id));
+        model.Delete(second.Id);
+        Assert.Equal([first.Id, third.Id], model.Groups.Single().Tasks.Select(task => task.Id));
+
+        model.Undo();
+
+        Assert.Equal([first.Id, second.Id, third.Id], model.Groups.Single().Tasks.Select(task => task.Id));
+        Assert.Equal(second.Title, model.Groups.Single().Tasks[1].Title);
     }
 
     [Fact]

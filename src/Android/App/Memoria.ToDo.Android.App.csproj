@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <Import Project="Shortcuts.targets" />
+  <Import Project="LauncherIcon.targets" />
   <Import Project="..\SyncAdapters\libgit2\libgit2.targets" />
 
 </Project>

@@ -476,7 +476,7 @@ Three options were ruled out:
 
 ### One pending Undo waits 10 seconds at a time
 
-Both apps' Task Views show an Undo bar after a delete or a discarded edit: the [desktop's](desktop/task-list.md#keys-and-the-mouse-reorder-resolve-and-delete) and [Android's](android/task-list.md#swipes-resolve-and-delete-and-a-long-press-moves-a-task). What's pending, and when it finishes, is one rule, so the class that keeps it lives in the shared platform. You chose on November 28, 2026 to move it there from the desktop's Task list, with its behavior unchanged.
+Both apps' Task Views show an Undo bar after a delete or a discarded edit: the [desktop's](desktop/task-list.md#keys-and-the-mouse-reorder-resolve-and-delete) and [Android's](android/task-list.md#swipes-resolve-and-delete-and-a-drag-moves-a-task). What's pending, and when it finishes, is one rule, so the class that keeps it lives in the shared platform. You chose on November 28, 2026 to move it there from the desktop's Task list, with its behavior unchanged.
 
 - **One thing is pending at a time.** Starting a new one finishes the earlier one first, for good.
 - **It finishes on its own after 10 seconds**, or when its caller finishes it, such as when Task View closes. Undo brings it back instead.
@@ -547,7 +547,7 @@ The shared library has five modules:
 
 | Module | What it does | Design file | May use |
 | --- | --- | --- | --- |
-| Tasks | Task files and their format, the in-memory list, every task operation, tags and search, task links, how two versions of a task merge, images and their shrinking, this device's draft of a new task, [shared settings](../../src/Shared/Tasks/ISharedTaskSettings.cs), and [each tag's color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place in the tags' order](tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips) | [Tasks](tasks.md) | None |
+| Tasks | Task files and their format, the in-memory list, every task operation, tags and search, task links, how two versions of a task merge, images and their shrinking, this device's draft of a new task, [shared settings](../../src/Shared/Tasks/ISharedTaskSettings.cs), and [each tag's color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place in the tags' order](tasks.md#each-tags-place-orders-both-apps-tag-groups) | [Tasks](tasks.md) | None |
 | Contacts | Contact files, their data types and mention templates, relations, search, saving, the group order, how two versions merge, mentions' stored form and live text, the "@" lists' choices, and search words that name a contact | [Contacts](contacts.md) | Rendering |
 | Sync | Commit, fetch, merge, and push in the background through its own git code on LibGit2Sharp and SSH.NET, the device's repository settings, SSH key, and known host keys, and the [helpers both apps use](sync.md#both-apps-use-four-helpers-sync-publishes) for the saved clone, the status words, and a screen's sync requests | [Sync through git](sync.md) | Tasks, Contacts |
 | Editing | Formatting, snippet, and list commands on plain text and a selection, and the snippet picker's and mention list's rules | [Editing](editing.md) | None |
@@ -607,7 +607,7 @@ The Android app has four modules with the same names as the desktop app's first 
 | --- | --- | --- | --- |
 | Shell | Where the app icon, the app shortcut, and the home-screen widget lead; sync when the app opens and in the background; updates; and the theme | [Shell](android/shell.md) | Task editor, Task list, Configure, Sync |
 | Task editor | The full-screen Add screen with its toolbar and tag chips, the "@" list and mention chips, which also edits a task from Task View, and the "@" list for a plain text field that Task View's search box uses | [Task editor](android/task-editor.md) | Tasks, Contacts, Editing, Rendering |
-| Task list | Task View: open tasks in rank order, expanded in place, with swipes, reordering, the tag filter with its chips in the tags' order, search, resolved tasks, mentions with their contacts' current details, the floating Add button, and the top tasks the widget shows | [Task list](android/task-list.md) | Tasks, Contacts, Rendering, Task editor, Sync |
+| Task list | Task View: open tasks grouped by their first tag in the tags' order, in groups that collapse, each on a card, expanded in place, with swipes that show their action, reordering within a group, search, resolved tasks, selectable text, mentions with their contacts' current details and a card on a long press, the floating Add button, and the top tasks the widget shows | [Task list](android/task-list.md) | Tasks, Contacts, Rendering, Task editor, Sync |
 | Configure | The phone's key and repository, the shared deletion delay, the swipe direction, and Sync's status | [Configure](android/configure.md) | Tasks, Sync |
 
 The Android app's [adapters for Sync](#the-android-apps-adapters-for-sync-have-their-own-project) have a project of their own, but aren't a module, so they have no row.

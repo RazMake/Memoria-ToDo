@@ -4,6 +4,17 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+- Expanding a task in Task View now shows its formatted description, with its colors and pictures, instead of a "Webpage not available" error.
+- You can now paste or drop a picture into a task's description, as on the desktop, or insert one from your keyboard, such as a clipboard picture, sticker, or GIF. The picture is kept with the task, shrunk to 1 MB, and its link appears where your cursor is, replacing any selected text. A GIF keeps only its first frame.
+- You can now select a task's title in Task View: press and hold a word to select it and copy it.
+- Swiping a task in Task View now shows what it will do: a red trash can for delete, a blue check for resolve, and a blue arrow for reopening a resolved task. You have to slide the task most of the way across, and a quick flick no longer counts.
+- Undo after deleting a task now shows in a bar above the add button, so the button no longer covers it. Tapping Undo brings the task back into view, even if a search or a hidden group would hide it.
+- Task View now groups tasks under a heading for their first tag, in the same order as the desktop app, and tasks without a tag go under "No tag". Tap a heading to hide or show its tasks. The tag chips that filtered the list are gone; search still narrows it.
+- Press and hold a mention in Task View to see the contact's card, with a button for every detail.
+- Each task in Task View is now its own card, with a handle at its end for dragging it to a new place. Pressing and holding a task no longer drags it.
+- Opening a task, the resolved list, or a group in Task View now scrolls so everything that appeared is in view.
+- The app now shows the same icon as the desktop app, in your launcher, the app's settings, and the recent apps screen.
+
 ## 1.1.1
 
 - Fixed the app closing immediately when opened, before setup or your tasks could appear.

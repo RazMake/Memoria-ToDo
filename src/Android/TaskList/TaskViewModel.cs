@@ -30,6 +30,10 @@ internal sealed class TaskViewModel : IDisposable
     private bool _dark;
     private bool _descriptionFailed;
     private bool _showResolved;
+    private bool _listTouched;
+
+    // The groups the user collapsed. They live as long as the model, which outlives Edit and Android's recreating the screen, and nothing stores them.
+    private readonly HashSet<string?> _collapsed = [];
 
     public TaskViewModel(ITasks tasks, IContacts contacts, ITagOrder tagOrder, Func<IDescriptionWebView> webViews,
         IDefaultBrowser browser, IEditScreen edit, TimeProvider time, ILogger logger)
@@ -53,13 +57,15 @@ internal sealed class TaskViewModel : IDisposable
         _edit.Discarded += EditDiscarded;
     }
 
+    /// <summary>The open tasks that match the search, in rank order and ungrouped.</summary>
     public IReadOnlyList<TaskItem> OpenTasks { get; private set; } = [];
+
+    /// <summary>The open tasks in groups, as Tasks' rule makes them. A collapsed group still lists its tasks, so its heading can count them.</summary>
+    public IReadOnlyList<TaskGroup> Groups { get; private set; } = [];
     public IReadOnlyList<TaskItem> ResolvedTasks { get; private set; } = [];
-    public IReadOnlyList<string> Tags { get; private set; } = [];
     public int ResolvedCount { get; private set; }
     public TaskItem? ExpandedTask { get; private set; }
     public string SearchText { get; private set; } = "";
-    public string? TagFilter { get; private set; }
     public string Message { get; private set; } = "";
     public string? PlainDescription => _descriptionFailed ? ExpandedTask?.Description : null;
     public IDescriptionWebView? DescriptionView => _webView;
@@ -68,7 +74,12 @@ internal sealed class TaskViewModel : IDisposable
     public bool UndoPending => _pending.IsPending;
     public string UndoLabel => _pending.Label;
     public event EventHandler? Changed;
-    public event EventHandler<string>? ScrollRequested;
+
+    /// <summary>Raised when newly shown content should come into view. Never for a collapse.</summary>
+    public event EventHandler<ScrollRequest>? ScrollRequested;
+
+    /// <summary>Raised with the card to show when a long press names a contact's mention.</summary>
+    public event EventHandler<ContactDetails>? CardRequested;
 
     public void Start(Action<Action> post, bool dark)
     {
@@ -85,7 +96,7 @@ internal sealed class TaskViewModel : IDisposable
             _descriptionFailed = false;
         }
 
-        _logger.Debug("Task View started with search {Search} and tag {Tag}", SearchText, TagFilter);
+        _logger.Debug("Task View started with search {Search} and {Collapsed} collapsed groups", SearchText, _collapsed.Count);
         if (_revealOnStart is { } id)
         {
             _revealOnStart = null;
@@ -169,18 +180,24 @@ internal sealed class TaskViewModel : IDisposable
         }
     }
 
-    public void ToggleTag(string tag)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(tag);
-        TagFilter = TagFilter == tag ? null : tag;
-        _logger.Debug("Task View chose tag filter {Tag}", TagFilter);
-        Refresh();
-    }
+    /// <summary>Whether the group of the tag, or of the untagged tasks when null, is collapsed.</summary>
+    public bool IsCollapsed(string? tag) => _collapsed.Contains(tag);
 
-    public IReadOnlyList<TagChip> FilterChips(ITagColors colors)
+    /// <summary>Collapses the group, or expands it again and asks to scroll to it. The expanded task stays expanded while its group is collapsed.</summary>
+    public void ToggleGroup(string? tag)
     {
-        ArgumentNullException.ThrowIfNull(colors);
-        return [.. Tags.Select(tag => new TagChip(tag, tag == TagFilter, true, TagColors.ForTag(tag, colors.ColorOf(tag))))];
+        var expanding = _collapsed.Remove(tag);
+        if (!expanding)
+        {
+            _collapsed.Add(tag);
+        }
+
+        _logger.Debug("Task View {Change} the group {Tag}", expanding ? "expanded" : "collapsed", tag ?? TagGroups.NoTagText);
+        Refresh();
+        if (expanding)
+        {
+            ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.Group, tag));
+        }
     }
 
     public void ToggleResolved()
@@ -188,6 +205,10 @@ internal sealed class TaskViewModel : IDisposable
         _showResolved = !_showResolved;
         _logger.Debug("Task View shows resolved tasks: {ShowResolved}", _showResolved);
         Refresh();
+        if (_showResolved)
+        {
+            ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.ResolvedList, null));
+        }
     }
 
     public void Expand(string taskId)
@@ -202,6 +223,44 @@ internal sealed class TaskViewModel : IDisposable
         _shownDescription = null;
         _logger.Debug("Task View expanded task {TaskId}", _expandedId);
         Refresh();
+        if (_expandedId is not null)
+        {
+            _listTouched = false;
+            ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.Task, taskId));
+        }
+    }
+
+    /// <summary>Records that the user touched the list, so a late description height no longer scrolls it.</summary>
+    public void ListTouched() => _listTouched = true;
+
+    /// <summary>
+    /// Asks again to scroll to the expanded task, as its description's height arrives after the page draws, unless the user touched the
+    /// list since the task expanded. Does nothing with no task expanded, or while the task's group is collapsed.
+    /// </summary>
+    public void DescriptionHeightChanged()
+    {
+        if (ExpandedTask is not { } task || _listTouched || (task.Resolved is null && IsCollapsed(task.GroupTag)))
+        {
+            _logger.Debug("Task View ignored a description height change");
+            return;
+        }
+
+        _logger.Debug("Task View asks again to scroll to task {TaskId}", task.Id);
+        ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.Task, task.Id));
+    }
+
+    /// <summary>Shows the card of the contact the mention's address names, when there is one.</summary>
+    public void ShowContactCard(string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (ContactDetails.OfMention(_contacts, address) is not { } card)
+        {
+            _logger.Debug("Task View found no contact card for {Address}", address);
+            return;
+        }
+
+        _logger.Debug("Task View shows the card of {Address}", address);
+        CardRequested?.Invoke(this, card);
     }
 
     public void OpenLink(string address)
@@ -288,7 +347,13 @@ internal sealed class TaskViewModel : IDisposable
             {
                 _pendingDelete = null;
                 _logger.Information("Task View undid deletion of task {TaskId}", taskId);
+                if (_tasks.All.FirstOrDefault(task => task.Id == taskId) is { } restored)
+                {
+                    ShowInList(restored);
+                }
+
                 Refresh();
+                ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.Task, taskId));
             });
         _logger.Information("Task View deferred deletion of task {TaskId} for Undo", taskId);
     }
@@ -311,12 +376,19 @@ internal sealed class TaskViewModel : IDisposable
             throw new ArgumentException("Tasks cannot move between the open and resolved lists.");
         }
 
+        if (source.Resolved is null && source.GroupTag != target.GroupTag)
+        {
+            _logger.Warning("Task View refused a drag between groups");
+            throw new ArgumentException("Tasks cannot move between groups.");
+        }
+
         if (taskId == targetId)
         {
             return;
         }
 
-        var visible = (source.Resolved is null ? OpenTasks : ResolvedTasks).Where(task => task.Id != taskId).ToList();
+        var shown = source.Resolved is null ? Groups.FirstOrDefault(group => group.Tag == source.GroupTag)?.Tasks ?? [] : ResolvedTasks;
+        var visible = shown.Where(task => task.Id != taskId).ToList();
         var index = visible.FindIndex(task => task.Id == targetId);
         if (index < 0)
         {
@@ -362,8 +434,8 @@ internal sealed class TaskViewModel : IDisposable
         }
     });
 
-    // Expands the task and scrolls to it, clearing the filters that hide it and showing the resolved tasks when it's resolved.
-    // Returns false, with the missing-task message, when the task doesn't exist.
+    // Expands the task and scrolls to it, clearing the search that hides it, expanding its group when collapsed, and showing the
+    // resolved tasks when it's resolved. Returns false, with the missing-task message, when the task doesn't exist.
     private bool RevealNow(string id)
     {
         var target = _tasks.All.FirstOrDefault(task => task.Id == id);
@@ -378,20 +450,33 @@ internal sealed class TaskViewModel : IDisposable
             _pending.Undo();
         }
 
+        ShowInList(target);
+        _expandedId = id;
+        _shownDescription = null;
+        _listTouched = false;
+        Refresh();
+        ScrollRequested?.Invoke(this, new ScrollRequest(ScrollKind.Task, id));
+        return true;
+    }
+
+    // Makes the list show the task's row: clears the search that hides it, expands its collapsed group, and shows the
+    // resolved tasks when it's resolved. The caller refreshes.
+    private void ShowInList(TaskItem target)
+    {
+        var id = target.Id;
         if (!MatchingTasks().Any(task => task.Id == id))
         {
             SearchText = "";
-            TagFilter = null;
-            _logger.Debug("Task View cleared filters to reveal task {TaskId}", id);
+            _logger.Debug("Task View cleared the search to reveal task {TaskId}", id);
+        }
+
+        if (target.Resolved is null && _collapsed.Remove(target.GroupTag))
+        {
+            _logger.Debug("Task View expanded the group of task {TaskId}", id);
         }
 
         _showResolved |= target.Resolved is not null;
         _logger.Debug("Task View reveals task {TaskId}; resolved section visible: {ShowResolved}", id, _showResolved);
-        _expandedId = id;
-        _shownDescription = null;
-        Refresh();
-        ScrollRequested?.Invoke(this, id);
-        return true;
     }
 
     private bool Run(Action operation)
@@ -412,7 +497,7 @@ internal sealed class TaskViewModel : IDisposable
     private IReadOnlyList<TaskItem> MatchingTasks()
     {
         var search = ContactSearch.Of(_contacts, SearchText);
-        var found = TagFilter is null ? _tasks.Search(search.Words) : _tasks.Search(search.Words, [TagFilter]);
+        var found = _tasks.Search(search.Words);
         return search.NamesContacts ? [.. found.Where(task => search.MentionsAll(task.Title, task.Description))] : found;
     }
 
@@ -420,11 +505,10 @@ internal sealed class TaskViewModel : IDisposable
     {
         var matches = MatchingTasks();
         OpenTasks = [.. matches.Where(task => task.Resolved is null && task.Id != _pendingDelete)];
+        Groups = TagGroups.Of(OpenTasks, _tagOrder);
         var resolved = matches.Where(task => task.Resolved is not null && task.Id != _pendingDelete).ToArray();
         ResolvedCount = resolved.Length;
         ResolvedTasks = _showResolved ? resolved : [];
-        Tags = _tagOrder.Sort([.. _tasks.All.Where(task => task.Resolved is null && task.Id != _pendingDelete)
-            .SelectMany(task => task.Tags).Distinct(StringComparer.Ordinal)]);
         ExpandedTask = OpenTasks.Concat(ResolvedTasks).FirstOrDefault(task => task.Id == _expandedId);
         if (ExpandedTask is null)
         {
@@ -450,6 +534,7 @@ internal sealed class TaskViewModel : IDisposable
             {
                 _webView = _webViews() ?? throw new InvalidOperationException("The description view factory returned null.");
                 _webView.LinkClicked += DescriptionLink;
+                _webView.LinkLongPressed += DescriptionLongPress;
                 _webView.Failed += DescriptionFailed;
             }
 
@@ -463,6 +548,8 @@ internal sealed class TaskViewModel : IDisposable
     }
 
     private void DescriptionLink(object? sender, string address) => OpenLink(address);
+
+    private void DescriptionLongPress(object? sender, string address) => ShowContactCard(address);
 
     private void DescriptionFailed(object? sender, string reason) => FailDescription(reason, null);
 
@@ -481,6 +568,7 @@ internal sealed class TaskViewModel : IDisposable
         {
             _webView = null;
             view.LinkClicked -= DescriptionLink;
+            view.LinkLongPressed -= DescriptionLongPress;
             view.Failed -= DescriptionFailed;
             view.Dispose();
         }

@@ -19,10 +19,12 @@ public sealed class ContactField
     private readonly Func<Contact, string?> _templateTextOf;
 
     internal ContactField(
-        string name, ContactFieldKind kind, bool isTeamField, Func<Contact, string?> textOf, Func<Contact, string?, Contact> with,
-        Func<Contact, string?>? templateTextOf = null)
+        string name, string label, ContactFieldKind kind, bool isTeamField, Func<Contact, string?> textOf, Func<Contact, string?, Contact> with,
+        Func<Contact, string?>? templateTextOf = null, bool isCommon = false)
     {
         Name = name;
+        Label = label;
+        IsCommon = isCommon;
         Kind = kind;
         IsTeamField = isTeamField;
         _textOf = textOf;
@@ -36,7 +38,13 @@ public sealed class ContactField
     /// <summary>The field's name in the file, such as "reportsTo".</summary>
     public string Name { get; }
 
+    /// <summary>What screens call the field, in plain words, such as "Reports to".</summary>
+    public string Label { get; }
+
     public ContactFieldKind Kind { get; }
+
+    /// <summary>Whether a contact card shows the field without being asked for every detail.</summary>
+    public bool IsCommon { get; }
 
     /// <summary>Whether the field table marks it Team, so the Contact list shows it only in team groups.</summary>
     public bool IsTeamField { get; }
@@ -66,24 +74,24 @@ public static class ContactFields
 
     public static IReadOnlyList<ContactField> All { get; } =
     [
-        Text("id", false, c => c.Id, (c, v) => c with { Id = v ?? "" }),
-        Text("alias", false, c => c.Alias, (c, v) => c with { Alias = v }),
-        Text("fullName", false, c => c.FullName, (c, v) => c with { FullName = v ?? "" }),
-        Text("firstName", false, c => c.FirstName, (c, v) => c with { FirstName = v }),
-        Text("nickname", false, c => c.StoredNickname, (c, v) => c with { Nickname = v }, c => c.Nickname),
-        Text("title", false, c => c.Title, (c, v) => c with { Title = v }),
-        Text("location", true, c => c.Location, (c, v) => c with { Location = v }),
-        Text("levelId", true, c => c.LevelId, (c, v) => c with { LevelId = v }),
-        Text("workingType", true, c => c.WorkingType, (c, v) => c with { WorkingType = v }),
-        Text("pronounsKey", false, c => c.PronounsKey, (c, v) => c with { PronounsKey = v }),
-        Text("careerPathKey", false, c => c.CareerPathKey, (c, v) => c with { CareerPathKey = v }),
-        Text("reportsTo", false, c => c.ReportsTo, (c, v) => c with { ReportsTo = v }),
-        new("dayStartTime", ContactFieldKind.Time, true,
+        Text("id", "ID", false, c => c.Id, (c, v) => c with { Id = v ?? "" }),
+        Text("alias", "Alias", false, c => c.Alias, (c, v) => c with { Alias = v }, isCommon: true),
+        Text("fullName", "Full name", false, c => c.FullName, (c, v) => c with { FullName = v ?? "" }),
+        Text("firstName", "First name", false, c => c.FirstName, (c, v) => c with { FirstName = v }),
+        Text("nickname", "Nickname", false, c => c.StoredNickname, (c, v) => c with { Nickname = v }, c => c.Nickname),
+        Text("title", "Title", false, c => c.Title, (c, v) => c with { Title = v }, isCommon: true),
+        Text("location", "Location", true, c => c.Location, (c, v) => c with { Location = v }),
+        Text("levelId", "Level", true, c => c.LevelId, (c, v) => c with { LevelId = v }),
+        Text("workingType", "Working type", true, c => c.WorkingType, (c, v) => c with { WorkingType = v }),
+        Text("pronounsKey", "Pronouns", false, c => c.PronounsKey, (c, v) => c with { PronounsKey = v }, isCommon: true),
+        Text("careerPathKey", "Career path", false, c => c.CareerPathKey, (c, v) => c with { CareerPathKey = v }, isCommon: true),
+        Text("reportsTo", "Reports to", false, c => c.ReportsTo, (c, v) => c with { ReportsTo = v }, isCommon: true),
+        new("dayStartTime", "Day start time", ContactFieldKind.Time, true,
             c => c.DayStartTime is { } time ? ContactTime.TextOf(time) : null,
             (c, v) => c with { DayStartTime = v is null ? null : ParseTime(v) }),
-        Date("levelStartDate", c => c.LevelStartDate, (c, v) => c with { LevelStartDate = v }),
-        Date("teamMemberSince", c => c.TeamMemberSince, (c, v) => c with { TeamMemberSince = v }),
-        Date("exitDate", c => c.ExitDate, (c, v) => c with { ExitDate = v }),
+        Date("levelStartDate", "Level start date", c => c.LevelStartDate, (c, v) => c with { LevelStartDate = v }),
+        Date("teamMemberSince", "Team member since", c => c.TeamMemberSince, (c, v) => c with { TeamMemberSince = v }),
+        Date("exitDate", "Exit date", c => c.ExitDate, (c, v) => c with { ExitDate = v }),
     ];
 
     private static readonly Dictionary<string, ContactField> ByName = All.ToDictionary(field => field.Name);
@@ -92,13 +100,13 @@ public static class ContactFields
 
     /// <summary>A text field, or a key field when <see cref="KeyFields"/> lists it.</summary>
     private static ContactField Text(
-        string name, bool isTeamField, Func<Contact, string?> textOf, Func<Contact, string?, Contact> with,
-        Func<Contact, string?>? templateTextOf = null) =>
-        new(name, KeyFields.All.Any(key => key.Field == name) ? ContactFieldKind.Key : ContactFieldKind.Text, isTeamField, textOf, with, templateTextOf);
+        string name, string label, bool isTeamField, Func<Contact, string?> textOf, Func<Contact, string?, Contact> with,
+        Func<Contact, string?>? templateTextOf = null, bool isCommon = false) =>
+        new(name, label, KeyFields.All.Any(key => key.Field == name) ? ContactFieldKind.Key : ContactFieldKind.Text, isTeamField, textOf, with, templateTextOf, isCommon);
 
     /// <summary>A date field; every date field is a team field.</summary>
-    private static ContactField Date(string name, Func<Contact, DateOnly?> read, Func<Contact, DateOnly?, Contact> write) =>
-        new(name, ContactFieldKind.Date, true,
+    private static ContactField Date(string name, string label, Func<Contact, DateOnly?> read, Func<Contact, DateOnly?, Contact> write) =>
+        new(name, label, ContactFieldKind.Date, true,
             c => read(c)?.ToString(DateFormat, CultureInfo.InvariantCulture),
             (c, v) => write(c, v is null ? null : ParseDate(v)));
 

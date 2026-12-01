@@ -30,6 +30,18 @@ The composition root builds Sync with the phone's adapters. Decided by the sessi
 - **Sync gets no periodic interval and the phone's name as the default device name**, as [Shell](shell.md#sync-runs-while-the-app-is-open-and-every-few-hours-in-the-background) and [Configure](configure.md#step-5-sets-up-sync-in-one-guided-section) decide.
 - **Sync gets the Keystore key store from `Memoria.ToDo.Android.SyncAdapters`**, the Android project of Sync's adapters you chose on November 28, 2026, which also carries the committed libgit2 files, as [Configure](configure.md#the-key-is-made-inside-the-android-keystore-and-never-leaves-it) says. The composition root references it, and the APK it builds packs libgit2.
 
+### The launcher icon is made from the desktop's icon when the app builds
+
+The phone shows the desktop app's icon, so the user knows them as one app. The desktop's [one icon](../desktop/README.md#the-platform-runs-the-app-and-the-composition-root-builds-it), `src/Desktop/App/app.ico`, stays its only home: the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) forbids a committed copy, so the build makes the phone's from it. Before step 10, the app had no icon, so Android showed its default.
+
+Proposed for [delivery step 10](README.md#delivery-backlog), each a decision to confirm. Built in step 10; the hand check of how the icon looks on a phone hasn't been done yet:
+
+- **A build step in the composition root writes the launcher icon from `app.ico` before each Android build**, into the build's output folder, as `Shortcuts.targets` writes the shortcuts' resources there today. Nothing it writes is committed.
+- **It takes the icon file's 256-pixel image**, stored there as a PNG, and writes it unchanged as the icon's picture. Android scales it down for each screen.
+- **It's an [adaptive icon](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)**, the kind every launcher since Android 8 expects, and the app runs on Android 8 and later. The picture fills the whole icon, and the launcher's shape, a circle or rounded square, trims its edges, so the picture's corners may be cut. A legacy icon would show shrunk inside a white shape.
+- **The manifest names the icon** for the app, so the launcher, the app's settings, and the recent apps screen show it.
+- **A unit test on the PC checks the link**: the composition root's manifest names the icon, and `app.ico` holds a 256-pixel PNG image, as the existing manifest tests read the manifest. How the icon looks, trimmed by the launcher's shape, is checked by hand on a phone in step 10.
+
 ### Each project builds for the PC and Android, except the composition root
 
 The [technology stack](../technology-stack.md#each-android-module-builds-for-both-the-pc-and-android) decides that each Android module builds for both, and where each project lives. Proposed, each a decision to confirm:
@@ -106,6 +118,7 @@ From [delivery step 3](README.md#delivery-backlog), the platform also publishes 
 - **Building the app fails in `OnCreate`**: the failure is logged once, as an error no module handles, and Android ends the app before any screen shows.
 - **The log can't be written**: the app carries on, as [Logging](../logging.md#a-log-that-cant-be-written-never-stops-the-app) decides.
 - **The clone's folder can't be created or read at start**: the failure is logged, as an error no module handles, and Android ends the app. Decided by the session, a decision to confirm: the folder is in the app's own storage, so this means the phone is out of space or broken, and no screen could save a task anyway.
+- **`app.ico` is missing, or has no 256-pixel PNG image**: the Android build fails, with a message naming the file and what it lacks, so no app ships without its icon. Proposed, a decision to confirm.
 
 ## Ruled out
 
@@ -121,3 +134,7 @@ The options below were considered and rejected, grouped by decision.
   - **No sink until a phone Logs screen is designed**: nothing on the phone would be explainable from the log, against [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens).
 - How screens keep clear of the system bars:
   - **One helper in the Android platform that each screen calls**, padding for the bars and for cutouts in every orientation: the platform's public interface would hold an Android-only type, unlike every other part of it, so its PC and Android builds would need separate API lists.
+- How the phone gets the desktop's icon:
+  - **A committed copy of the icon as Android images**: two copies that must change together, against the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication).
+  - **A legacy icon only**: launchers since Android 8 shrink it inside a white shape, so it wouldn't look like the desktop's.
+  - **Moving `app.ico` to a folder both apps share**: the desktop's build and the release workflow name its path, and moving it gains the user nothing.

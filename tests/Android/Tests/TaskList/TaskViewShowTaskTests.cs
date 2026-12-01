@@ -73,12 +73,12 @@ public sealed class TaskViewScreen_showing_a_named_task
     {
         var task = _services.Add("Find me");
         StartTaskView();
-        var scrolled = new List<string>();
-        _model.ScrollRequested += (_, id) => scrolled.Add(id);
+        var scrolled = new List<ScrollRequest>();
+        _model.ScrollRequested += (_, request) => scrolled.Add(request);
 
         _screen.Show(task.Id);
 
-        Assert.Equal([task.Id], scrolled);
+        Assert.Equal([new ScrollRequest(ScrollKind.Task, task.Id)], scrolled);
     }
 
     [Fact]
@@ -111,30 +111,33 @@ public sealed class TaskViewScreen_showing_a_named_task
     }
 
     [Fact]
-    public void clears_a_tag_filter_that_hides_the_task()
+    public void expands_a_collapsed_group_that_holds_the_task()
     {
         var task = _services.Add("Find me", "", "home");
-        _services.Add("Other", "", "work");
+        var other = _services.Add("Other", "", "work");
         StartTaskView();
-        _model.ToggleTag("work");
+        _model.ToggleGroup("home");
+        _model.ToggleGroup("work");
 
         _screen.Show(task.Id);
 
-        Assert.Null(_model.TagFilter);
+        Assert.False(_model.IsCollapsed("home"));
+        Assert.True(_model.IsCollapsed("work"));
         Assert.Equal(task.Id, _model.ExpandedTask!.Id);
+        Assert.Contains(other, _model.Groups.Single(group => group.Tag == "work").Tasks);
     }
 
     [Fact]
-    public void keeps_a_tag_filter_that_does_not_hide_the_task()
+    public void leaves_a_group_that_is_not_collapsed_as_it_is()
     {
         var task = _services.Add("Find me", "", "work");
         _services.Add("Other", "", "home");
         StartTaskView();
-        _model.ToggleTag("work");
 
         _screen.Show(task.Id);
 
-        Assert.Equal("work", _model.TagFilter);
+        Assert.False(_model.IsCollapsed("work"));
+        Assert.False(_model.IsCollapsed("home"));
         Assert.Equal(task.Id, _model.ExpandedTask!.Id);
     }
 

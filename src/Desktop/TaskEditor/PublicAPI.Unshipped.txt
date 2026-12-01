@@ -13,7 +13,6 @@ Memoria.ToDo.Desktop.TaskEditor.IImageFileChooser
 Memoria.ToDo.Desktop.TaskEditor.IImageFileChooser.Choose() -> string?
 Memoria.ToDo.Desktop.TaskEditor.TagEditor
 Memoria.ToDo.Desktop.TaskEditor.TagEditor.TagEditor(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Tasks.ITagColors! tagColors, Memoria.ToDo.Desktop.Platform.ITheme! theme, Memoria.ToDo.Desktop.Platform.IPointerPosition! pointer, Serilog.ILogger! logger) -> void
-const Memoria.ToDo.Desktop.TaskEditor.TagEditor.NoTagText = "No tag" -> string!
 Memoria.ToDo.Desktop.TaskEditor.TagEditor.TaskTags.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Memoria.ToDo.Desktop.TaskEditor.TagEditor.TaskTags.set -> void
 Memoria.ToDo.Desktop.TaskEditor.TagEditor.TagsChanged -> System.EventHandler<System.Collections.Generic.IReadOnlyList<string!>!>?

@@ -178,3 +178,54 @@ Memoria.ToDo.Shared.Contacts.ContactSearch.NamesContacts.get -> bool
 Memoria.ToDo.Shared.Contacts.ContactSearch.Words.get -> string!
 static Memoria.ToDo.Shared.Contacts.ContactSearch.Of(Memoria.ToDo.Shared.Contacts.IContacts! contacts, string! search) -> Memoria.ToDo.Shared.Contacts.ContactSearch!
 static Memoria.ToDo.Shared.Contacts.ContactSearch.WordFor(Memoria.ToDo.Shared.Contacts.Contact! contact) -> string!
+Memoria.ToDo.Shared.Contacts.ContactField.IsCommon.get -> bool
+Memoria.ToDo.Shared.Contacts.ContactField.Label.get -> string!
+Memoria.ToDo.Shared.Contacts.ContactDetailValue
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.<Clone>$() -> Memoria.ToDo.Shared.Contacts.ContactDetailValue!
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Contact.get -> Memoria.ToDo.Shared.Contacts.Contact?
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Contact.init -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.ContactDetailValue(string! Text, Memoria.ToDo.Shared.Contacts.Contact? Contact) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Deconstruct(out string! Text, out Memoria.ToDo.Shared.Contacts.Contact? Contact) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Equals(Memoria.ToDo.Shared.Contacts.ContactDetailValue? other) -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Text.get -> string!
+Memoria.ToDo.Shared.Contacts.ContactDetailValue.Text.init -> void
+override Memoria.ToDo.Shared.Contacts.ContactDetailValue.Equals(object? obj) -> bool
+override Memoria.ToDo.Shared.Contacts.ContactDetailValue.GetHashCode() -> int
+override Memoria.ToDo.Shared.Contacts.ContactDetailValue.ToString() -> string!
+static Memoria.ToDo.Shared.Contacts.ContactDetailValue.operator !=(Memoria.ToDo.Shared.Contacts.ContactDetailValue? left, Memoria.ToDo.Shared.Contacts.ContactDetailValue? right) -> bool
+static Memoria.ToDo.Shared.Contacts.ContactDetailValue.operator ==(Memoria.ToDo.Shared.Contacts.ContactDetailValue? left, Memoria.ToDo.Shared.Contacts.ContactDetailValue? right) -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetailField
+Memoria.ToDo.Shared.Contacts.ContactDetailField.<Clone>$() -> Memoria.ToDo.Shared.Contacts.ContactDetailField!
+Memoria.ToDo.Shared.Contacts.ContactDetailField.ContactDetailField(string! Label, bool IsCommon, System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailValue!>! Values) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Deconstruct(out string! Label, out bool IsCommon, out System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailValue!>! Values) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Equals(Memoria.ToDo.Shared.Contacts.ContactDetailField? other) -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetailField.IsCommon.get -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetailField.IsCommon.init -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Label.get -> string!
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Label.init -> void
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Values.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailValue!>!
+Memoria.ToDo.Shared.Contacts.ContactDetailField.Values.init -> void
+override Memoria.ToDo.Shared.Contacts.ContactDetailField.Equals(object? obj) -> bool
+override Memoria.ToDo.Shared.Contacts.ContactDetailField.GetHashCode() -> int
+override Memoria.ToDo.Shared.Contacts.ContactDetailField.ToString() -> string!
+static Memoria.ToDo.Shared.Contacts.ContactDetailField.operator !=(Memoria.ToDo.Shared.Contacts.ContactDetailField? left, Memoria.ToDo.Shared.Contacts.ContactDetailField? right) -> bool
+static Memoria.ToDo.Shared.Contacts.ContactDetailField.operator ==(Memoria.ToDo.Shared.Contacts.ContactDetailField? left, Memoria.ToDo.Shared.Contacts.ContactDetailField? right) -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetails
+Memoria.ToDo.Shared.Contacts.ContactDetails.<Clone>$() -> Memoria.ToDo.Shared.Contacts.ContactDetails!
+Memoria.ToDo.Shared.Contacts.ContactDetails.CardFields(bool allDetails) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailField!>!
+Memoria.ToDo.Shared.Contacts.ContactDetails.ContactDetails(string! Heading, string! GroupHeading, System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailField!>! Fields) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetails.Deconstruct(out string! Heading, out string! GroupHeading, out System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailField!>! Fields) -> void
+Memoria.ToDo.Shared.Contacts.ContactDetails.Equals(Memoria.ToDo.Shared.Contacts.ContactDetails? other) -> bool
+Memoria.ToDo.Shared.Contacts.ContactDetails.Fields.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactDetailField!>!
+Memoria.ToDo.Shared.Contacts.ContactDetails.Fields.init -> void
+Memoria.ToDo.Shared.Contacts.ContactDetails.GroupHeading.get -> string!
+Memoria.ToDo.Shared.Contacts.ContactDetails.GroupHeading.init -> void
+Memoria.ToDo.Shared.Contacts.ContactDetails.Heading.get -> string!
+Memoria.ToDo.Shared.Contacts.ContactDetails.Heading.init -> void
+override Memoria.ToDo.Shared.Contacts.ContactDetails.Equals(object? obj) -> bool
+override Memoria.ToDo.Shared.Contacts.ContactDetails.GetHashCode() -> int
+override Memoria.ToDo.Shared.Contacts.ContactDetails.ToString() -> string!
+static Memoria.ToDo.Shared.Contacts.ContactDetails.Of(Memoria.ToDo.Shared.Contacts.IContacts! contacts, Memoria.ToDo.Shared.Contacts.ContactGroup! group, Memoria.ToDo.Shared.Contacts.Contact! contact) -> Memoria.ToDo.Shared.Contacts.ContactDetails!
+static Memoria.ToDo.Shared.Contacts.ContactDetails.OfMention(Memoria.ToDo.Shared.Contacts.IContacts! contacts, string! address) -> Memoria.ToDo.Shared.Contacts.ContactDetails?
+static Memoria.ToDo.Shared.Contacts.ContactDetails.operator !=(Memoria.ToDo.Shared.Contacts.ContactDetails? left, Memoria.ToDo.Shared.Contacts.ContactDetails? right) -> bool
+static Memoria.ToDo.Shared.Contacts.ContactDetails.operator ==(Memoria.ToDo.Shared.Contacts.ContactDetails? left, Memoria.ToDo.Shared.Contacts.ContactDetails? right) -> bool

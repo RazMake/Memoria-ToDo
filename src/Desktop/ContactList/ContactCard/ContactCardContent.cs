@@ -9,20 +9,15 @@ namespace Memoria.ToDo.Desktop.ContactList;
 /// </summary>
 internal sealed class ContactCardContent
 {
-    // The fields the card shows without Ctrl, by file name; they show in the details' order.
-    private static readonly HashSet<string> CommonLabels =
-        [.. new[] { "alias", "title", "pronounsKey", "careerPathKey", "reportsTo" }.Select(FieldLabels.Of)];
-
-    private readonly IReadOnlyList<DetailField> _every;
-    private readonly IReadOnlyList<DetailField> _common;
+    private readonly IReadOnlyList<ContactDetailField> _every;
+    private readonly IReadOnlyList<ContactDetailField> _common;
 
     private ContactCardContent(ContactDetails details, bool allDetails)
     {
         Heading = details.Heading;
         GroupHeading = details.GroupHeading;
-        var fullName = FieldLabels.Of("fullName");
-        _every = [.. details.Fields.Where(field => field.Label != fullName)];
-        _common = [.. _every.Where(field => CommonLabels.Contains(field.Label))];
+        _every = details.CardFields(allDetails: true);
+        _common = details.CardFields(allDetails: false);
         AllDetails = allDetails;
     }
 
@@ -33,23 +28,13 @@ internal sealed class ContactCardContent
     public string GroupHeading { get; }
 
     /// <summary>The fields to show now, in the details' order.</summary>
-    public IReadOnlyList<DetailField> Fields => AllDetails ? _every : _common;
+    public IReadOnlyList<ContactDetailField> Fields => AllDetails ? _every : _common;
 
     /// <summary>Whether every field shows, as while Ctrl is held. The fields come from the contact as it was when the card opened.</summary>
     public bool AllDetails { get; set; }
 
-    /// <summary>The content for the contact the address names, or null when <see cref="IContacts.ContactOf"/> finds nobody.</summary>
+    /// <summary>The content for the contact the address names, or null when Contacts has no details for it.</summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public static ContactCardContent? Of(IContacts contacts, string address, bool allDetails)
-    {
-        ArgumentNullException.ThrowIfNull(contacts);
-        ArgumentNullException.ThrowIfNull(address);
-        if (contacts.ContactOf(address) is not { } contact
-            || contacts.Groups.FirstOrDefault(group => group.Members.Contains(contact)) is not { } owner)
-        {
-            return null;
-        }
-
-        return new ContactCardContent(ContactDetailsBuilder.Of(contacts, owner, contact), allDetails);
-    }
+    public static ContactCardContent? Of(IContacts contacts, string address, bool allDetails) =>
+        ContactDetails.OfMention(contacts, address) is { } details ? new ContactCardContent(details, allDetails) : null;
 }

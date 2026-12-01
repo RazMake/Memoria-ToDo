@@ -130,6 +130,10 @@ internal sealed class ContactsModel
         return true;
     }
 
+    /// <summary>Selects the contact a details value names, as <see cref="Select(string, string)"/> does in the group that holds it. False when no group holds it any more.</summary>
+    public bool Select(Contact contact) =>
+        _loaded.FirstOrDefault(group => group.Members.Contains(contact)) is { } owner && Select(owner.Name, contact.Id);
+
     /// <summary>Opens the form on the selected contact. False when nothing is selected or the user cancels.</summary>
     public bool BeginEdit()
     {
@@ -314,7 +318,7 @@ internal sealed class ContactsModel
 
         _details = _selected is null
             ? null
-            : ContactDetailsBuilder.Of(_contacts, _loaded.First(group => group.Name == _selected.GroupName), _selected.Contact);
+            : ContactDetails.Of(_contacts, _loaded.First(group => group.Name == _selected.GroupName), _selected.Contact);
         return visible;
     }
 

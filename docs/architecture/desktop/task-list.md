@@ -26,8 +26,10 @@ The user decided that titles and descriptions show formatted, as a reader sees t
 
 The user decided:
 
-- **Groups come in the tags' order from [Tasks](../tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips), which the user sets by [dragging a group](#drag-and-drop-moves-tasks-and-groups-and-a-line-shows-where-they-land), with a "No tag" group last** for tasks without a tag, so every open task shows. A tag never moved shows at the top, as a new task does, so before any move, groups come in the tags' alphabetical order. Adding, resolving, or retagging tasks never changes the order of the groups that show; a new group tag's group appears at the top. A tag that's never first in any open task has no group. Every device, and the Android app's tag chips, show the same order.
+- **Groups come in the tags' order from [Tasks](../tasks.md#each-tags-place-orders-both-apps-tag-groups), which the user sets by [dragging a group](#drag-and-drop-moves-tasks-and-groups-and-a-line-shows-where-they-land), with a "No tag" group last** for tasks without a tag, so every open task shows. A tag never moved shows at the top, as a new task does, so before any move, groups come in the tags' alphabetical order. Adding, resolving, or retagging tasks never changes the order of the groups that show; a new group tag's group appears at the top. A tag that's never first in any open task has no group. Every device, and the Android app's tag groups, show the same order.
 - **Within a group, tasks keep their rank order.** Rank stays one order for all tasks, as [Tasks](../tasks.md#rank-is-a-text-key-that-sorts-between-its-neighbors) keeps it, and the task file format doesn't change.
+
+Proposed for the Android app's step 10, a decision to confirm, and built: the Task list sorts tasks into these groups through Tasks' [shared grouping](../tasks.md#both-task-views-group-tasks-through-one-rule), which the Android app's Task View uses too, in place of its own internal copy. Nothing users see changes.
 
 The user confirmed:
 
@@ -211,7 +213,7 @@ A group's drag works this way:
 - **"No tag" stays last and can't be dragged.** A press on its heading only collapses or expands it. A group dropped anywhere over "No tag" lands just before it, after the last tag group; no group lands after it.
 - **The resolved tasks never move with the groups**: "N resolved" and its list stay at the bottom, and a group dropped there moves nothing.
 - **A group moved while search hides some groups lands between the two shown groups it was dropped between**, wherever the hidden groups fall, as a task moved among a group's shown tasks does.
-- **The move saves at once, in [Tasks' tag order](../tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips)**, with no Undo bar, as a task's move has none; dragging back undoes it. Other devices, and the Android app's tag chips, get the new order with the next sync.
+- **The move saves at once, in [Tasks' tag order](../tasks.md#each-tags-place-orders-both-apps-tag-groups)**, with no Undo bar, as a task's move has none; dragging back undoes it. Other devices, and the Android app's tag groups, get the new order with the next sync.
 - **Moving a group keeps everything else as it was**: the selection, which groups are collapsed, and an open title edit with its text.
 - **The order changes only Task View's groups on the desktop.** The tag menu keeps its [most-used order](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case).
 

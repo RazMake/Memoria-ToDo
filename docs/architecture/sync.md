@@ -84,7 +84,7 @@ Proposed: each sync runs these steps. This is a decision to confirm.
 1. **Delete** the tasks [due for automatic deletion](tasks.md#resolved-tasks-are-deleted-after-a-delay-every-device-shares).
 2. **Commit** this device's changes as one commit. Its message lists them, such as `Add: Buy milk`, and its author is the device name.
 3. **Fetch** the remote's default branch, the only branch sync uses.
-4. **Merge**, when both sides have new commits. The app computes the merged files with [Tasks' merge rules](tasks.md#two-versions-of-a-task-merge-field-by-field), never git's line-based merge, and commits a merge with two parents. Settings and `tags.json`, which holds each tag's [color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place](tasks.md#each-tags-place-orders-task-views-groups-and-androids-tag-chips), merge by Tasks' rules too, one setting or tag at a time.
+4. **Merge**, when both sides have new commits. The app computes the merged files with [Tasks' merge rules](tasks.md#two-versions-of-a-task-merge-field-by-field), never git's line-based merge, and commits a merge with two parents. Settings and `tags.json`, which holds each tag's [color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place](tasks.md#each-tags-place-orders-both-apps-tag-groups), merge by Tasks' rules too, one setting or tag at a time.
 5. **Push**. When another device pushed first, the push is rejected, and sync fetches and merges again.
 
 Also proposed, each a decision to confirm:

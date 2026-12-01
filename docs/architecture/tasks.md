@@ -387,7 +387,7 @@ Proposed, each a decision to confirm:
 
 - **A kept draft keeps every tag, in order**, so Add saves the list the user built.
 - **Each tag keeps its own [color](#each-tags-color-is-kept-in-one-synced-file)**, wherever it sits in a task's list.
-- **The [tag order](#each-tags-place-orders-task-views-groups-and-androids-tag-chips) orders the groups, not the tags inside a task.** A task's list keeps the user's order, whatever the tags' places are.
+- **The [tag order](#each-tags-place-orders-both-apps-tag-groups) orders the groups, not the tags inside a task.** A task's list keeps the user's order, whatever the tags' places are.
 
 The desktop's tag control saves through `SaveEdit`. Outside an edit, it saves at once; during a description or title edit, the tags [join that edit's one save](desktop/task-list.md#tags-changed-during-an-edit-save-with-the-edit), so the text and the tags save or fail together. The user decided that **`SaveEdit` moves the images waiting for the task's open edit into the clone on any save that changes something**.
 
@@ -395,7 +395,7 @@ An app not yet updated reads a task with several tags as it always has: its Task
 
 ### Each tag's color is kept in one synced file
 
-The user decided that each tag's color is kept in `tags.json`, a file in the clone that syncs like `settings.json`, so a tag looks the same on every device. The same file keeps each tag's [place](#each-tags-place-orders-task-views-groups-and-androids-tag-chips), so everything the user sets for a tag lives in one entry. Tasks keeps a color's name as text without interpreting it, as it keeps shortcut text, since Tasks uses no other module. [Rendering](rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the colors, and picks the color of a tag with none.
+The user decided that each tag's color is kept in `tags.json`, a file in the clone that syncs like `settings.json`, so a tag looks the same on every device. The same file keeps each tag's [place](#each-tags-place-orders-both-apps-tag-groups), so everything the user sets for a tag lives in one entry. Tasks keeps a color's name as text without interpreting it, as it keeps shortcut text, since Tasks uses no other module. [Rendering](rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the colors, and picks the color of a tag with none.
 
 The file is one object with these fields, in this order:
 
@@ -445,9 +445,9 @@ The user decided that a color is looked up by the normalized tag. Decided by the
 - **A tag whose spelling changes by normalizing keeps its kept color**, since its entry is normalized too. A tag with no kept color that held a space gets a different default color, since `my work` becomes `my-work`. Case alone changes nothing, since [Rendering](rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) picks the default from the tag in uppercase.
 - While `tags.json` can't be read, every tag shows its default color and has no place, and picking a color or moving a tag fails without writing, as [failure modes](#failure-modes) say. Showing colors and order never stops the task list from loading.
 
-### Each tag's place orders Task View's groups and Android's tag chips
+### Each tag's place orders both apps' tag groups
 
-The user decided that each tag has its own place: a [rank key](#rank-is-a-text-key-that-sorts-between-its-neighbors) with the time it was set, kept in the tag's [`tags.json` entry](#each-tags-color-is-kept-in-one-synced-file). The desktop's Task View shows its [tag groups](desktop/task-list.md#tasks-show-grouped-by-tag-beside-the-selected-tasks-description) in this order, and the Android app's Task View its [tag chips](android/task-list.md#tags-and-search-narrow-the-list). Tasks owns the sort rule, so both apps show the same order with no copy of it.
+The user decided that each tag has its own place: a [rank key](#rank-is-a-text-key-that-sorts-between-its-neighbors) with the time it was set, kept in the tag's [`tags.json` entry](#each-tags-color-is-kept-in-one-synced-file). The desktop's Task View shows its [tag groups](desktop/task-list.md#tasks-show-grouped-by-tag-beside-the-selected-tasks-description) in this order, and so does the Android app's Task View, which showed it as tag chips before its [groups](android/task-list.md#open-tasks-show-grouped-by-their-first-tag-with-one-task-open-at-a-time) were proposed. Tasks owns the sort rule, so both apps show the same order with no copy of it.
 
 Tasks sorts tags this way, as the user decided:
 
@@ -456,7 +456,13 @@ Tasks sorts tags this way, as the user decided:
 
 Tags sort as [normalized](#tags-are-lowercase-with-hyphens-and-search-ignores-case) text, ordinally. Decided by the session, a decision to confirm: sorting normalizes the tags it's given and drops a repeat, rather than rejecting the same tag twice, as every other call that takes tags does.
 
-A task with no tag has no tag to sort. Where an app shows such tasks, such as the desktop's "No tag" group, is that app's choice.
+A task with no tag has no tag to sort. Both apps' Task Views show such tasks in a "No tag" group, last, through the [shared grouping](#both-task-views-group-tasks-through-one-rule) below.
+
+Proposed for the Android app's [delivery step 10](android/README.md#delivery-backlog), each a decision to confirm. This is built:
+
+- **Tasks sorts a list of tasks into tag groups for both apps**, since the Android app's Task View now groups as the desktop's does, and the [no-duplication rule](../AGENTS.md#core-rule-no-duplication) moves the rule to its one home at its second use. A task goes only in its [group tag's](#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it) group. The groups come in the tag order's order, then "No tag" for tasks with no tags; a group with no task is left out; each group keeps its tasks in the order given.
+- **The words "No tag" move to Tasks too**, as the "No tag" group's name, since both apps show them. The desktop Task editor's `TagEditor.NoTagText`, which its add pill and the desktop's group heading show, takes its value from Tasks'.
+- **The desktop Task list switches to the shared grouping with no change users notice**, and its own internal copy goes away. Its tests keep passing unchanged.
 
 A move gives the moved tag a new place between its two neighbors' places, with the current time. Only that tag's entry changes, so two devices that move different tags never conflict, and when both move the same tag, the later move wins. A move to where the tag already shows writes nothing.
 
@@ -793,7 +799,7 @@ Proposed: `SetColor` checks its arguments before anything else, so a tag that's 
 
 ### Tag order is a capability of its own
 
-Row 13 of the [desktop delivery backlog](desktop/README.md#delivery-backlog) adds [each tag's place](#each-tags-place-orders-task-views-groups-and-androids-tag-chips) as a second capability over `tags.json`, beside tag colors, so each caller gets only the part it uses: the desktop's Task list gets both, and its Task editor only colors. The composition root passes `TagOrder` to each app's Task list. The declarations below add to the existing contracts:
+Row 13 of the [desktop delivery backlog](desktop/README.md#delivery-backlog) adds [each tag's place](#each-tags-place-orders-both-apps-tag-groups) as a second capability over `tags.json`, beside tag colors, so each caller gets only the part it uses: the desktop's Task list gets both, and its Task editor only colors. The composition root passes `TagOrder` to each app's Task list. The declarations below add to the existing contracts:
 
 ```csharp
 namespace Memoria.ToDo.Shared.Tasks;
@@ -844,6 +850,33 @@ The file rules keep their `TagColorsFileName` and `MergeTagColors` names; their 
 `RepositoryFileKind.TagColors` still classifies `tags.json`, so Sync's [table of merges by file kind](../../src/Shared/Sync/Git/FileMerges.cs) doesn't change. A reload raises both `TagColors.Changed` and `TagOrder.Changed`; a color pick raises only the first, and a move only the second.
 
 Proposed: the file rules keep their `TagColors` names, though `tags.json` now holds places too. Renaming them would change Sync's code and two published names for no change in behavior. This is a decision to confirm.
+
+### Both Task Views group tasks through one rule
+
+Proposed for the Android app's [delivery step 10](android/README.md#delivery-backlog), a decision to confirm, and built: Tasks publishes the [grouping](#each-tags-place-orders-both-apps-tag-groups) as a pure function over the tag order, so each app's Task list calls it with the tasks it shows and the `TagOrder` it already gets:
+
+```csharp
+namespace Memoria.ToDo.Shared.Tasks;
+
+/// <summary>One tag group: the tasks whose first tag is Tag, or the tasks with no tag when Tag is null.</summary>
+public sealed record TaskGroup(string? Tag, IReadOnlyList<TaskItem> Tasks);
+
+/// <summary>Sorts tasks into the tag groups both apps' Task Views show.</summary>
+public static class TagGroups
+{
+    /// <summary>The name both apps show for the group of tasks with no tag.</summary>
+    public const string NoTagText = "No tag";
+
+    /// <summary>
+    /// A group for each group tag in tagOrder's order, then the group with a null Tag for the tasks with no tag. A task is
+    /// only in its group tag's group, and keeps its place in tasks within it. Groups with no task are left out. Throws
+    /// ArgumentNullException when tasks or tagOrder is null.
+    /// </summary>
+    public static IReadOnlyList<TaskGroup> Of(IReadOnlyList<TaskItem> tasks, ITagOrder tagOrder);
+}
+```
+
+It reads nothing but its arguments, so it can't fail on a file; while `tags.json` can't be read, `tagOrder` sorts the groups alphabetically, as [failure modes](#failure-modes) say. Tasks' unit tests check the grouping, and each app's Task list tests check only how it shows the groups.
 
 ### Direct task changes are a capability of their own
 
@@ -1093,7 +1126,7 @@ The options below were considered and rejected, grouped by decision.
   - **Sorting and moving on `ITagColors`**: a caller that needs only colors, such as the desktop's Task editor, would get the order too.
 - Where a task's group tag is kept:
   - **A field of its own, such as `groupTag`, beside the list**: two fields would have to change together, a merge could pair one device's group tag with another's list, and an app not yet updated would keep writing the list without it.
-  - **The tag with the earliest [place](#each-tags-place-orders-task-views-groups-and-androids-tag-chips) in the tag order**: the user asked that the first tag in the task's own list group it, and a group move would then regroup tasks the user never touched.
+  - **The tag with the earliest [place](#each-tags-place-orders-both-apps-tag-groups) in the tag order**: the user asked that the first tag in the task's own list group it, and a group move would then regroup tasks the user never touched.
 - Where the tag-list rules live:
   - **Only in the desktop's tag control**: the Local API, the MCP server, and the Android app would each need their own check, so two same tags could still reach a file.
 - How the API and the MCP server set several tags:

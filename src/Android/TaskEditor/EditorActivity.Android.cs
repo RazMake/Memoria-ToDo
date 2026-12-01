@@ -201,6 +201,20 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         Render();
     }
 
+    // Pasted, dropped, or keyboard-sent content: true when the editor dealt with it, so Android must not paste it.
+    private bool Receive(EditorField field, string source, IReadOnlyList<ReceivedItem> items)
+    {
+        _services.Logger.Debug("Editor received {Count} items in the {Field} from {Source}", items.Count, field, source);
+        Sync();
+        var handled = _editor.Receive(field, items);
+        if (handled)
+        {
+            Render();
+        }
+
+        return handled;
+    }
+
     private T Find<T>(int id) where T : View => (T)FindViewById(id)!;
 
     private void ConnectMenu()
@@ -246,6 +260,8 @@ internal abstract class EditorActivity : AppCompatActivity, IActivityResultCallb
         var fields = new[] { (EditorField.Title, _title), (EditorField.Description, _description) };
         foreach (var (field, view) in fields)
         {
+            var types = field == EditorField.Description ? ReceivedContentListener.ImageTypes : ReceivedContentListener.TextTypes;
+            ViewCompat.SetOnReceiveContentListener(view, types, new ReceivedContentListener(ContentResolver!, (source, items) => Receive(field, source, items)));
             view.AfterTextChanged += (_, _) => Typed(field, view);
             view.FocusChange += (_, e) =>
             {

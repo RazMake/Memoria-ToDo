@@ -6,6 +6,14 @@ namespace Memoria.ToDo.Android.TaskList.Tests;
 
 internal sealed partial class FakeDescriptionView
 {
-    private readonly TextView view = new(Application.Context);
+    private readonly TextView view = CreateTall();
     public View View => view;
+
+    // A real description is as tall as its text, so the fake is tall enough for the scroll tests to matter.
+    private static TextView CreateTall()
+    {
+        var text = new TextView(Application.Context);
+        text.SetHeight(600);
+        return text;
+    }
 }

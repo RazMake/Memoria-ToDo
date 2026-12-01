@@ -39,9 +39,9 @@ internal sealed class GroupHeading : Border
         Margin = new Thickness(0, Gap, 0, 4);
         Cursor = Cursors.Hand;
         AutomationProperties.SetAutomationId(this, "GroupHeading");
-        AutomationProperties.SetName(this, tag ?? TagEditor.NoTagText);
+        AutomationProperties.SetName(this, tag ?? TagGroups.NoTagText);
         UIElement label = tag is null
-            ? new TextBlock { Text = TagEditor.NoTagText, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand }
+            ? new TextBlock { Text = TagGroups.NoTagText, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand }
             : new TagBadges(tagColors, theme) { Tags = [tag], HorizontalAlignment = HorizontalAlignment.Left };
         var line = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         line.Children.Add(label);

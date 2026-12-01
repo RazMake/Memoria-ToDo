@@ -5,6 +5,7 @@ public partial interface IDescriptionWebView : IDisposable
     Uri CloneAddress { get; }
     void Show(string page);
     event EventHandler<string>? LinkClicked;
+    event EventHandler<string>? LinkLongPressed;
     event EventHandler<string>? Failed;
 }
 

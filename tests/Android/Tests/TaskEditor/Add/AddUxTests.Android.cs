@@ -1,9 +1,12 @@
+using Android.Content;
 using Android.Text.Style;
 using Android.Views;
 using Android.Widget;
+using AndroidX.Core.View;
 using Google.Android.Material.AppBar;
 using Google.Android.Material.Chip;
 using Memoria.ToDo.Android.DeviceHost;
+using Memoria.ToDo.Shared.Tasks;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -216,6 +219,40 @@ public sealed class AddUxTests
             description.DispatchKeyEvent(new KeyEvent(KeyEventActions.Up, Keycode.Del));
 
             Assert.Equal("see ", description.Text);
+        });
+    }
+
+    [Fact]
+    public async Task pastes_an_image_into_the_description_shows_its_link_at_the_cursor_and_saves_the_task_with_the_image_in_its_folder()
+    {
+        CreateAdd();
+        var cache = global::Android.App.Application.Context.CacheDir!;
+        var file = new Java.IO.File(cache, "pasted.png");
+        await File.WriteAllBytesAsync(file.AbsolutePath, FakeImageEncoder.Image(ImageFormat.Png, 100, 80));
+        await using var screen = await NativeScreen<AddActivity>.ShowAsync();
+        await screen.CheckAsync(activity =>
+        {
+            var description = Field(activity, Resource.Id.taskeditor_description);
+            description.RequestFocus();
+            Type(description, "ab");
+            description.SetSelection(1);
+            var clip = new ClipData(
+                new ClipDescription("image", ["image/png"]),
+                new ClipData.Item(global::Android.Net.Uri.FromFile(file)));
+
+            var rest = ViewCompat.PerformReceiveContent(description, new ContentInfoCompat.Builder(clip, ContentInfoCompat.SourceClipboard).Build());
+
+            Assert.Null(rest);
+            var match = System.Text.RegularExpressions.Regex.Match(description.Text!, @"^a!\[\]\((?<path>images/[^/)]+/[^/)]+)\)b$");
+            Assert.True(match.Success, description.Text);
+            Type(Field(activity, Resource.Id.taskeditor_title), "With picture");
+
+            Tap(activity, Resource.Id.taskeditor_save);
+
+            var task = Assert.Single(_services.Tasks.All);
+            Assert.Equal(match.Value, task.Description);
+            var saved = Path.Combine(_services.Clone, match.Groups["path"].Value.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(_services.Files.FileExists(saved));
         });
     }
 

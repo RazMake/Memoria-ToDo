@@ -49,7 +49,7 @@ public sealed class TaskViewModel_searching_for_contacts
     }
 
     [Fact]
-    public void combines_the_contact_words_with_the_other_words_and_the_tag_filter()
+    public void combines_the_contact_words_with_the_other_words()
     {
         var found = _services.Add($"Budget {TaskViewTestServices.OldAna}", "", "work");
         _services.Add($"Lunch {TaskViewTestServices.OldAna}", "", "work");
@@ -57,8 +57,7 @@ public sealed class TaskViewModel_searching_for_contacts
         _services.Add("Budget with nobody", "", "work");
         using var model = StartedModel();
 
-        model.SetSearch("budget @anap");
-        model.ToggleTag("work");
+        model.SetSearch("budget @anap work");
 
         Assert.Equal([found.Id], Ids(model));
     }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A contact's card, shown in a bottom sheet. The fields are added in code. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:padding="24dp">
+    <TextView android:id="@+id/tasklist_card_heading"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="22sp" android:textStyle="bold" />
+    <TextView android:id="@+id/tasklist_card_group_heading"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingBottom="12dp" android:textSize="16sp" />
+    <LinearLayout android:id="@+id/tasklist_card_fields"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <Button android:id="@+id/tasklist_card_show_all"
+        style="?attr/borderlessButtonStyle"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/tasklist_card_show_all" />
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -106,9 +106,11 @@ internal sealed partial class FakeDescriptionView : IDescriptionWebView
     public List<string> Pages { get; } = [];
     public bool Disposed { get; private set; }
     public event EventHandler<string>? LinkClicked;
+    public event EventHandler<string>? LinkLongPressed;
     public event EventHandler<string>? Failed;
     public void Show(string page) => Pages.Add(page);
     public void Click(string address) => LinkClicked?.Invoke(this, address);
+    public void LongPress(string address) => LinkLongPressed?.Invoke(this, address);
     public void Fail(string reason) => Failed?.Invoke(this, reason);
     public void Dispose() => Disposed = true;
 }

@@ -31,7 +31,7 @@ internal sealed class ContactFormView : StackPanel
             var problem = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             problem.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
             _problems[name] = problem;
-            Children.Add(new TextBlock { Text = FieldLabels.Of(name), Margin = new Thickness(0, 8, 0, 2) });
+            Children.Add(new TextBlock { Text = field.Label, Margin = new Thickness(0, 8, 0, 2) });
             if (field.Kind == ContactFieldKind.Key)
             {
                 // The data type can stop loading or load again while the form is open, so a key field's editor is made again by Follow.
@@ -130,7 +130,7 @@ internal sealed class ContactFormView : StackPanel
     {
         var editor = NewEditor(Form, field);
         AutomationProperties.SetAutomationId(editor, field.Name);
-        AutomationProperties.SetName(editor, FieldLabels.Of(field.Name));
+        AutomationProperties.SetName(editor, field.Label);
         _first ??= Form.IsReadOnly(field.Name) ? null : editor;
         return editor;
     }

@@ -1,0 +1,68 @@
+<Project>
+
+  <!--
+    The launcher icon. The desktop's app.ico stays the icon's only home, so before each build this file makes the phone's adaptive icon
+    from it: the icon file's 256-pixel image, stored there as a PNG, is written unchanged as the picture of both layers, and Android
+    scales it. Everything it writes goes to the build's intermediate folder, and nothing is committed. The manifest names the icon.
+  -->
+  <PropertyGroup>
+    <LauncherIconSource Condition="'$(LauncherIconSource)' == ''">$(MSBuildThisFileDirectory)..\..\Desktop\App\app.ico</LauncherIconSource>
+    <LauncherIconFolder>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)icon\res\</LauncherIconFolder>
+    <LauncherIconPicture>$(LauncherIconFolder)drawable\ic_launcher_picture.png</LauncherIconPicture>
+    <LauncherIconFile>$(LauncherIconFolder)mipmap-anydpi-v26\ic_launcher.xml</LauncherIconFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AndroidResource Include="$(LauncherIconPicture)" />
+    <AndroidResource Include="$(LauncherIconFile)" />
+  </ItemGroup>
+
+  <UsingTask TaskName="ExtractIconPng" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <IconFile ParameterType="System.String" Required="true" />
+      <PngFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (!File.Exists(IconFile))
+        {
+            Log.LogError("The launcher icon's source '" + IconFile + "' is missing.");
+            return false;
+        }
+        byte[] bytes = File.ReadAllBytes(IconFile);
+        // An icon file: a 6-byte header (type 1, image count at 4), then 16-byte entries (width at 0, height at 1, size at 8,
+        // offset at 12). A width and height of 0 means 256.
+        bool isIcon = bytes.Length >= 6 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 1 && bytes[3] == 0;
+        int count = isIcon ? bytes[4] | (bytes[5] << 8) : 0;
+        for (int i = 0; i < count && 6 + (i + 1) * 16 <= bytes.Length; i++)
+        {
+            int entry = 6 + i * 16;
+            if (bytes[entry] != 0 || bytes[entry + 1] != 0) continue;
+            int size = BitConverter.ToInt32(bytes, entry + 8);
+            int offset = BitConverter.ToInt32(bytes, entry + 12);
+            bool isPng = size >= 8 && offset >= 0 && offset <= bytes.Length - size
+                && bytes[offset] == 0x89 && bytes[offset + 1] == 0x50 && bytes[offset + 2] == 0x4E && bytes[offset + 3] == 0x47;
+            if (!isPng) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(PngFile));
+            using (FileStream output = File.Create(PngFile)) output.Write(bytes, offset, size);
+            Log.LogMessage(MessageImportance.Normal, "Wrote the launcher icon's picture from the 256-pixel PNG image of '" + IconFile + "'.");
+            return true;
+        }
+        Log.LogError("The launcher icon's source '" + IconFile + "' has no 256-pixel image stored as PNG.");      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="GenerateLauncherIcon" BeforeTargets="BeforeBuild" Inputs="$(LauncherIconSource)" Outputs="$(LauncherIconPicture)">
+    <ExtractIconPng IconFile="$(LauncherIconSource)" PngFile="$(LauncherIconPicture)" />
+    <ItemGroup>
+      <LauncherIconLine Include="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;" />
+      <LauncherIconLine Include="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;" />
+      <LauncherIconLine Include="  &lt;background android:drawable=&quot;@drawable/ic_launcher_picture&quot; /&gt;" />
+      <LauncherIconLine Include="  &lt;foreground android:drawable=&quot;@drawable/ic_launcher_picture&quot; /&gt;" />
+      <LauncherIconLine Include="&lt;/adaptive-icon&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(LauncherIconFile)" Lines="@(LauncherIconLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

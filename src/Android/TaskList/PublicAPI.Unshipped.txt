@@ -5,6 +5,7 @@ Memoria.ToDo.Android.TaskList.IDescriptionWebView
 Memoria.ToDo.Android.TaskList.IDescriptionWebView.CloneAddress.get -> System.Uri!
 Memoria.ToDo.Android.TaskList.IDescriptionWebView.Show(string! page) -> void
 Memoria.ToDo.Android.TaskList.IDescriptionWebView.LinkClicked -> System.EventHandler<string!>?
+Memoria.ToDo.Android.TaskList.IDescriptionWebView.LinkLongPressed -> System.EventHandler<string!>?
 Memoria.ToDo.Android.TaskList.IDescriptionWebView.Failed -> System.EventHandler<string!>?
 Memoria.ToDo.Android.TaskList.IDefaultBrowser
 Memoria.ToDo.Android.TaskList.IDefaultBrowser.Open(string! address) -> void
@@ -40,6 +41,9 @@ Memoria.ToDo.Android.TaskList.TopTask.Deconstruct(out string! Id, out string! Ti
 Memoria.ToDo.Android.TaskList.ITopTasks
 Memoria.ToDo.Android.TaskList.ITopTasks.First(int count) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Android.TaskList.TopTask!>!
 Memoria.ToDo.Android.TaskList.ITopTasks.Changed -> System.EventHandler?
+Memoria.ToDo.Android.TaskList.DescriptionRequests
+Memoria.ToDo.Android.TaskList.DescriptionRequests.DescriptionRequests(Memoria.ToDo.Shared.Tasks.PageImages! images, System.Uri! cloneAddress) -> void
+Memoria.ToDo.Android.TaskList.DescriptionRequests.Answer(string! method, string! address, bool forMainFrame) -> Memoria.ToDo.Shared.Tasks.PageImage?
 Memoria.ToDo.Android.TaskList.TopTasks
 static Memoria.ToDo.Android.TaskList.TopTasks.Create(Memoria.ToDo.Shared.Tasks.ITasks! tasks, Memoria.ToDo.Shared.Contacts.IContacts! contacts, Serilog.ILogger! logger) -> Memoria.ToDo.Android.TaskList.ITopTasks!
 Memoria.ToDo.Android.TaskList.TaskViewScreen

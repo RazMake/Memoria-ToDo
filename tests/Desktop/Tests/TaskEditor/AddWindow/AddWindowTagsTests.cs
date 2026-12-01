@@ -33,7 +33,7 @@ public class AddWindowTagsTests
 
         Assert.Empty(screen.Editor.Value.Tags);
         Assert.Null(screen.ShownTag);
-        Assert.Equal(TagEditor.NoTagText, TagControls.PillText(screen.Window));
+        Assert.Equal(TagGroups.NoTagText, TagControls.PillText(screen.Window));
 
         OpenWindows.Click(TagControls.AddPill(screen.Window));
         TextFields.Type(TagControls.SearchBox(screen.Window), "hob");

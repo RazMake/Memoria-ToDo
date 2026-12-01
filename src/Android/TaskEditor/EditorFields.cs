@@ -311,16 +311,48 @@ internal abstract class EditorFields
             return;
         }
 
-        string? link = null;
         Require(ToolbarButton.Image);
+        InsertIntoDescription(readPicture);
+    }
+
+    /// <summary>
+    /// Content Android gave <paramref name="field"/> by paste, drop, or keyboard. An image in the description is kept and inserted as
+    /// <see cref="InsertImage"/> does, in place of the selection; only the first image's reader runs, at once, and the other items
+    /// are ignored. The title ignores images. Returns true when the editor dealt with the content, even if the image failed, so Android
+    /// must not paste it; false when it holds no image or the title got only text, so Android's usual paste runs.
+    /// </summary>
+    public bool Receive(EditorField field, IReadOnlyList<ReceivedItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var first = items.FirstOrDefault(item => item.ReadImage is not null);
+        if (first is null)
+        {
+            _logger.Debug("Editor left {Count} received items in the {Field} to Android: none is an image", items.Count, field);
+            return false;
+        }
+
+        if (field == EditorField.Title)
+        {
+            _logger.Debug("Editor ignored an image received in the title");
+            return true;
+        }
+
+        _logger.Debug("Editor takes the first image of {Count} received items in the description and ignores {Ignored}", items.Count, items.Count - 1);
+        InsertIntoDescription(first.ReadImage);
+        return true;
+    }
+
+    private void InsertIntoDescription(Func<byte[]>? readPicture)
+    {
+        string? link = null;
         var done = StoreFailures.Run(
-            () => link = _tasks.SaveImage(_draft.TaskId, readPicture(), ""),
+            () => link = _tasks.SaveImage(_draft.TaskId, readPicture!(), ""),
             TaskFailureText.ImageMessageOf,
             message => Message = message,
             _logger);
         if (done)
         {
-            Command(ToolbarButton.Image, field => Snippets.Image.Insert(field, new SnippetInput { ImageMarkdown = link }));
+            Edit(EditorField.Description, Snippets.Image.Insert(_description, new SnippetInput { ImageMarkdown = link }));
         }
     }
 

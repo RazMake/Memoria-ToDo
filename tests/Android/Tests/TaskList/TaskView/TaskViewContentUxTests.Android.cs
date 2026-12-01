@@ -126,9 +126,8 @@ public sealed class TaskViewContentUxTests
 
         await screen.CheckAsync(activity =>
         {
-            var refresh = Refresh(activity);
-            var list = Assert.IsType<RecyclerView>(Enumerable.Range(0, refresh.ChildCount).Select(refresh.GetChildAt).First(child => child is RecyclerView));
-            Assert.Equal(1, list.GetAdapter()!.ItemCount);
+            var list = TaskViewViews.ListOf(activity);
+            Assert.Equal(2, list.GetAdapter()!.ItemCount); // the "No tag" heading and the one task that mentions Ana
             var title = Assert.IsAssignableFrom<TextView>(activity.FindViewById(Resource.Id.tasklist_task_title));
             Assert.Contains("Ana Pop", title.Text);
         });
@@ -163,26 +162,10 @@ public sealed class TaskViewContentUxTests
         });
     }
 
-    private static SwipeRefreshLayout Refresh(Activity activity) =>
-        Assert.IsType<SwipeRefreshLayout>(activity.FindViewById(Resource.Id.tasklist_refresh));
-
-    // The "@" list is a popup window of its own, so it's found among the window's roots, as no handle to it is published.
-    private static ListView AliasPopupList()
-    {
-        using var manager = Java.Lang.Class.ForName("android.view.WindowManagerGlobal")!;
-        var global = manager.GetMethod("getInstance")!.Invoke(null)!;
-        var names = JNIEnv.GetArray<string>(manager.GetMethod("getViewRootNames")!.Invoke(global)!.Handle) ?? [];
-        var rootOf = manager.GetMethod("getRootView", Java.Lang.Class.FromType(typeof(Java.Lang.String)))!;
-        foreach (var name in names)
-        {
-            if (rootOf.Invoke(global, new Java.Lang.String(name)) is { } root && ListIn(root.JavaCast<View>()) is { } list)
-            {
-                return list;
-            }
-        }
-
-        throw new InvalidOperationException("The \"@\" list isn't showing.");
-    }
+    // The "@" list is a popup window of its own, so it's found among the window roots, as no handle to it is published.
+    private static ListView AliasPopupList() =>
+        TaskViewViews.WindowRoots().Select(root => ListIn(root)).OfType<ListView>().FirstOrDefault()
+            ?? throw new InvalidOperationException("The \"@\" list isn't showing.");
 
     private static ListView? ListIn(View view)
     {
@@ -205,15 +188,5 @@ public sealed class TaskViewContentUxTests
         return null;
     }
 
-    private static void TapTitle(TextView title, int offset)
-    {
-        var layout = Assert.IsAssignableFrom<global::Android.Text.Layout>(title.Layout);
-        var x = layout.GetPrimaryHorizontal(offset) + title.TotalPaddingLeft - title.ScrollX;
-        var y = (layout.GetLineTop(0) + layout.GetLineBottom(0)) / 2f + title.TotalPaddingTop - title.ScrollY;
-        var time = SystemClock.UptimeMillis();
-        using var down = MotionEvent.Obtain(time, time, MotionEventActions.Down, x, y, 0);
-        using var up = MotionEvent.Obtain(time, time, MotionEventActions.Up, x, y, 0);
-        title.DispatchTouchEvent(down);
-        title.DispatchTouchEvent(up);
-    }
+    private static void TapTitle(TextView title, int offset) => TaskViewViews.TapTitle(title, offset);
 }

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using Memoria.ToDo.Shared.Contacts;
 
 namespace Memoria.ToDo.Desktop.ContactList;
 
@@ -80,7 +81,7 @@ internal sealed class ContactDetailsView : ScrollViewer
         panel.Children.Add(buttons);
         panel.Children.Add(DetailBlocks.Fields(details.Fields, target =>
         {
-            _model.Select(target.GroupName, target.Id);
+            _model.Select(target);
             _changed();
         }));
         return panel;

@@ -30,70 +30,6 @@ public class TagGroupsTests
     private TaskGroup Group(string? tag) => Groups().Single(group => group.Tag == tag);
 
     [Fact]
-    public void Makes_a_group_for_each_tag_in_alphabetical_order()
-    {
-        _tasks.Add("One", "", "charlie");
-        _tasks.Add("Two", "", "beta");
-        _tasks.Add("Three", "", "alpha");
-
-        Assert.Equal(["alpha", "beta", "charlie"], Tags(Groups()));
-    }
-
-    [Fact]
-    public void Makes_a_group_for_each_first_tag_that_differs_only_in_a_letter_with_two_lowercase_forms()
-    {
-        _tasks.Add("One", "", "σ");
-        _tasks.Add("Two", "", "ς");
-
-        Assert.Equal(["ς", "σ"], Tags(Groups()).Order(StringComparer.Ordinal));
-        Assert.Equal(["One"], Titles(Group("σ")));
-        Assert.Equal(["Two"], Titles(Group("ς")));
-    }
-
-    [Fact]
-    public void Puts_the_tasks_without_a_tag_in_a_last_group_named_by_a_null_tag()
-    {
-        _tasks.Add("Plain");
-        _tasks.Add("Tagged", "", "zebra");
-
-        var groups = Groups();
-
-        Assert.Equal(["zebra", null], Tags(groups));
-        Assert.Equal(["Plain"], Titles(groups[^1]));
-    }
-
-    [Fact]
-    public void Shows_a_task_with_several_tags_only_in_its_first_tags_group()
-    {
-        _tasks.Add("Buy milk", "", "home", "errand");
-
-        var groups = Groups();
-
-        Assert.Equal(["home"], Tags(groups));
-        Assert.Equal(["Buy milk"], Titles(Group("home")));
-    }
-
-    [Fact]
-    public void Makes_no_group_for_a_tag_that_is_never_the_first_tag_of_a_task()
-    {
-        _tasks.Add("Buy milk", "", "home", "errand");
-        _tasks.Add("Call Ana", "", "work", "errand", "home");
-
-        Assert.Equal(["home", "work"], Tags(Groups()));
-    }
-
-    [Fact]
-    public void Gives_a_tag_a_group_once_a_task_has_it_first()
-    {
-        _tasks.Add("Buy milk", "", "home", "errand");
-        _tasks.Add("Errands", "", "errand");
-
-        Assert.Equal(["errand", "home"], Tags(Groups()));
-        Assert.Equal(["Errands"], Titles(Group("errand")));
-        Assert.Equal(["Buy milk"], Titles(Group("home")));
-    }
-
-    [Fact]
     public void Moves_a_task_to_the_group_of_its_new_first_tag_when_the_first_tag_changes()
     {
         var task = _tasks.Add("Buy milk", "", "home", "errand");
@@ -239,38 +175,6 @@ public class TagGroupsTests
         _filter.SearchText = "buy";
 
         Assert.Equal(["Buy milk", "Buy tea"], Titles(Group("home")));
-    }
-
-    [Fact]
-    public void Puts_the_groups_in_the_tag_orders_order()
-    {
-        _order.Seed("work", "home");
-        _tasks.Add("One", "", "home");
-        _tasks.Add("Two", "", "work");
-
-        Assert.Equal(["work", "home"], Tags(Groups()));
-    }
-
-    [Fact]
-    public void Puts_a_tag_with_no_place_on_top_of_the_placed_ones()
-    {
-        _order.Seed("work", "home");
-        _tasks.Add("One", "", "home");
-        _tasks.Add("Two", "", "work");
-        _tasks.Add("Three", "", "alpha");
-
-        Assert.Equal(["alpha", "work", "home"], Tags(Groups()));
-    }
-
-    [Fact]
-    public void Keeps_the_No_tag_group_last_whatever_the_tag_order_says()
-    {
-        _order.Seed("work", "home");
-        _tasks.Add("Plain");
-        _tasks.Add("One", "", "home");
-        _tasks.Add("Two", "", "work");
-
-        Assert.Equal(["work", "home", null], Tags(Groups()));
     }
 
     [Fact]

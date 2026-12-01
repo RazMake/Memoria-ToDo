@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Memoria.ToDo.Shared.Tasks;
 
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
@@ -94,7 +95,7 @@ internal sealed class TagPills : WrapPanel
         }
 
         Paint();
-        _add.Content = tags.Count == 0 ? TagEditor.NoTagText : "+";
+        _add.Content = tags.Count == 0 ? TagGroups.NoTagText : "+";
         _add.IsEnabled = addEnabled;
         _add.Opacity = addEnabled ? 1 : DimmedOpacity;
         if (cursorHere && !focused!.IsKeyboardFocused)

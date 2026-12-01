@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One task: its card over the color a swipe uncovers. The gap between cards is the padding around both. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="4dp">
+  <FrameLayout android:id="@+id/tasklist_swipe_background"
+      android:layout_width="match_parent" android:layout_height="match_parent"
+      android:visibility="invisible">
+    <ImageView android:id="@+id/tasklist_swipe_icon"
+        android:layout_width="24dp" android:layout_height="24dp"
+        android:layout_gravity="center_vertical|start" android:layout_marginHorizontal="24dp"
+        android:importantForAccessibility="no" />
+  </FrameLayout>
+  <com.google.android.material.card.MaterialCardView android:id="@+id/tasklist_task_card"
+      style="?attr/materialCardViewOutlinedStyle"
+      android:layout_width="match_parent" android:layout_height="wrap_content"
+      app:cardCornerRadius="4dp" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="16dp">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/tasklist_task_title" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:paddingVertical="12dp" android:textSize="18sp" />
+        <ImageView android:id="@+id/tasklist_drag_handle"
+            android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp"
+            android:src="@drawable/tasklist_ic_drag_handle"
+            android:contentDescription="@string/tasklist_drag_handle" />
+      </LinearLayout>
+      <FrameLayout android:id="@+id/tasklist_description"
+          android:layout_width="match_parent" android:layout_height="wrap_content" />
+      <TextView android:id="@+id/tasklist_plain_description"
+          android:layout_width="match_parent" android:layout_height="wrap_content"
+          android:visibility="gone" />
+      <Button android:id="@+id/tasklist_edit" android:layout_width="wrap_content"
+          android:layout_height="wrap_content" android:layout_gravity="start"
+          android:text="@string/tasklist_edit" android:visibility="gone" />
+    </LinearLayout>
+  </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

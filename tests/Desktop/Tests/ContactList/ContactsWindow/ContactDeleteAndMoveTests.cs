@@ -117,7 +117,7 @@ public class ContactDeleteTests
         model.Select("team", "bob");
 
         var reportsTo = model.Details!.Fields.Single(field => field.Label == "Reports to").Values.Single();
-        Assert.Equal(("anap", null), (reportsTo.Text, reportsTo.Target));
+        Assert.Equal(("anap", null), (reportsTo.Text, reportsTo.Contact));
     }
 
     [Fact]

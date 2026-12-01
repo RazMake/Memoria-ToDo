@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Memoria.ToDo.Shared.Contacts;
 
 namespace Memoria.ToDo.Desktop.ContactList;
 
@@ -25,7 +26,7 @@ internal static class DetailBlocks
     /// One row per field: its label in the help style, then its values, each on a subtle background a little larger than the text.
     /// With follow, a value that names a contact looks like a link, and a click on it calls follow; without it, nothing takes a click.
     /// </summary>
-    public static Grid Fields(IEnumerable<DetailField> fields, Action<ContactRef>? follow)
+    public static Grid Fields(IEnumerable<ContactDetailField> fields, Action<Contact>? follow)
     {
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -54,7 +55,7 @@ internal static class DetailBlocks
         return grid;
     }
 
-    private static Border ValueOf(DetailValue value, Action<ContactRef>? follow)
+    private static Border ValueOf(ContactDetailValue value, Action<Contact>? follow)
     {
         var block = new TextBlock { Text = value.Text, TextWrapping = TextWrapping.Wrap };
         var box = new Border
@@ -66,7 +67,7 @@ internal static class DetailBlocks
             Margin = new Thickness(0, 0, 0, 2),
         };
         box.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
-        if (follow is not null && value.Target is { } target)
+        if (follow is not null && value.Contact is { } target)
         {
             block.TextDecorations = TextDecorations.Underline;
             block.Cursor = Cursors.Hand;

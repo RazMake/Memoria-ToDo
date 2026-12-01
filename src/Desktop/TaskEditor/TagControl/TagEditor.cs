@@ -20,9 +20,6 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 /// </summary>
 public sealed class TagEditor : UserControl
 {
-    /// <summary>The words the add pill shows when the task has no tag, and the Task list's "No tag" group heading.</summary>
-    public const string NoTagText = "No tag";
-
     private readonly TagsModel _model;
     private readonly TagMenuModel _menuModel;
     private readonly TagPills _pills;

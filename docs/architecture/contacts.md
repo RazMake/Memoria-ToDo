@@ -71,7 +71,7 @@ The user decided there are two kinds of contacts: team contacts, and everyone el
 - **A group is a team group by its file name**: `team.json` and `ex-team.json`, the groups `team` and `ex-team`. Every other group, `me` included, isn't.
 - **Team fields are allowed everywhere**, the user's choice. Contacts loads, keeps, saves, searches, and merges them in any group alike. Only the [Contact list's details](desktop/contact-list.md#the-details-show-every-field-and-edit-in-place) show them for team groups alone.
 - **Contacts tells screens a group's kind**, through `ContactGroup.IsTeam`, so the team groups' names have one home.
-- **Contacts tells screens the fields too**, through its public `ContactFields`, the user's choice: each field's name, its kind, whether it's a team field, and its value as the file writes it. So the field table has one home, and a screen keeps only its own labels.
+- **Contacts tells screens the fields too**, through its public `ContactFields`, the user's choice: each field's name, its kind, whether it's a team field, its value as the file writes it, its label, and whether it's common. So the field table has one home, labels included; the user decided on November 30, 2026 that labels move here, so [both apps' contact cards](#both-apps-show-a-contacts-details-through-one-rule) say the same.
 
 The user decided the team check ignores case, so `Team.json` and `EX-TEAM.json` are team groups too, though group names otherwise [compare exactly](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts).
 
@@ -235,12 +235,28 @@ The user decided, on the [Android Task editor's](android/task-editor.md#both-app
 - **A mention's live text**, or its stored text when Contacts [has none](#a-mentions-text-is-rebuilt-from-the-contact-each-time-it-shows), and a title or description with every mention's live text, for chips, Task View's titles, and the widget.
 - **The "@" list's choices**: up to seven contacts from [search](#search-matches-every-typed-word-in-any-field), the template cycle that starts on the [template used last](#mention-templates-come-from-a-synced-file), the header's text, the mention to insert, and moving the used template first, with the [desktop's words](desktop/task-editor.md#failure-modes) for a failed move.
 
-Decided by the session for step 8, a decision to confirm: **the matching of a search word such as `@anap` moves here too**, as `ContactSearch`. The [desktop's Task list](desktop/task-list.md#search-narrows-the-list) did it itself, and said a second user would move it to a shared home; the Android Task list's [search box](android/task-list.md#tags-and-search-narrow-the-list) is that second user. Contacts can't use Tasks, so it splits the search and checks a task's mentions, and each Task list passes the other words to Tasks' search. It also makes the word a chosen contact puts in a search box, so writing and reading `@alias` have one home. The rules stay the desktop's:
+Decided by the session for step 8, a decision to confirm: **the matching of a search word such as `@anap` moves here too**, as `ContactSearch`. The [desktop's Task list](desktop/task-list.md#search-narrows-the-list) did it itself, and said a second user would move it to a shared home; the Android Task list's [search box](android/task-list.md#search-narrows-the-list) is that second user. Contacts can't use Tasks, so it splits the search and checks a task's mentions, and each Task list passes the other words to Tasks' search. It also makes the word a chosen contact puts in a search box, so writing and reading `@alias` have one home. The rules stay the desktop's:
 
 - **A word that starts with "@" names a contact when the rest of it finds one** through `Find`, by alias, then ID, ignoring case.
 - **Every other word is a plain word**: one whose rest finds no contact, "@" alone, and a name two contacts share.
 - **A task matches the named contacts when its title or description holds a mention of each**, by the ID in the mention's address, ignoring case, whatever its stored text and template.
 - **The word for a contact is "@" and its alias**, or its ID when it has none.
+
+### Both apps show a contact's details through one rule
+
+The user decided on November 30, 2026, on the [Android Task list's](android/task-list.md#a-long-press-on-a-mention-shows-the-contacts-card) question, that Contacts publishes a contact's details as screens show them, labels included, since the Android Task View's contact card must say what the desktop's says. The rules were the desktop [Contact list's](desktop/contact-list.md#the-details-show-every-field-and-edit-in-place); the phone is their second user, so they moved here. The desktop switched to them with its behavior unchanged. This reverses the earlier rule that each screen keeps its own labels. Proposed for [Android delivery step 10](android/README.md#delivery-backlog), as [declared below](#public-interface), and built. The rules are the desktop's, unchanged:
+
+- **Each field has one label**, in plain words: ID, Alias, Full name, First name, Nickname, Title, Location, Level, Working type, Pronouns, Career path, Reports to, Day start time, Level start date, Team member since, and Exit date. "Direct reports" names the contacts that report to this one; it isn't a stored field.
+- **The details are the heading, the full name, with the group's heading under it, then every field that has a value**, in the field table's order, with Direct reports right after Reports to, even for a contact with no manager. Team fields show only for a contact in a [team group](#team-groups-show-more-fields). A field with no value is left out.
+- **Each value reads as the details show it**: a key field as its entry's name, or the stored key when its data type doesn't list it; a date in the short date format of the user's culture; "Reports to" as the manager's full name, or the name as written when it finds nobody; Direct reports as each contact's full name, by full name; and every other field as the file writes it.
+- **"Reports to" and each direct report name their contact**, so a screen can select it, as the Contacts window's details do.
+- **The common fields are Alias, Title, Pronouns, Career path, and Reports to**, the same for every group. A card shows them in the details' order; with every detail asked for, it shows every field but Full name, which its heading already shows.
+- **The card's contact is the one a mention's address names**, as [`ContactOf`](#a-mentions-text-is-rebuilt-from-the-contact-each-time-it-shows) finds it, in the group that holds it. With nobody, or no group that holds it, there are no details, and the screen shows no card.
+
+Decided by the session, each a decision to confirm:
+
+- **The rules are pure functions over what they're given**, so they read files never, can't fail on one, and log nothing. The screens log what they show, such as the phone's card at Debug.
+- **A value names its contact by the instance its group in `Groups` holds**, not by a new reference type, since a screen finds the group there, as with `ContactOf`.
 
 ### Sync merges contact files contact by contact and field by field
 
@@ -268,7 +284,7 @@ Proposed, each a decision to confirm:
 
 ### Contacts stays out of the screens
 
-Contacts decides data, never look or layout. The [Contact list](desktop/contact-list.md) decides the Contacts window; the [desktop](desktop/task-editor.md#typing-an-at-sign-mentions-a-contact) and [Android](android/task-editor.md#typing-an-at-sign-mentions-a-contact) Task editors decide the "@" list and the mention chips; [Rendering](rendering.md#a-mention-shows-on-a-colored-background) decides the mention's look; and [Editing](editing.md#typing-an-at-sign-opens-the-mention-list) decides where "@" opens the list. The Android app has no Contacts screen for now.
+Contacts decides data, never look or layout. It also decides what a contact's [details say](#both-apps-show-a-contacts-details-through-one-rule), their labels and values' text, so both apps' cards say the same; each screen decides how they look. The [Contact list](desktop/contact-list.md) decides the Contacts window; the [desktop](desktop/task-editor.md#typing-an-at-sign-mentions-a-contact) and [Android](android/task-editor.md#typing-an-at-sign-mentions-a-contact) Task editors decide the "@" list and the mention chips; [Rendering](rendering.md#a-mention-shows-on-a-colored-background) decides the mention's look; and [Editing](editing.md#typing-an-at-sign-opens-the-mention-list) decides where "@" opens the list. The Android app has no Contacts screen for now.
 
 ## Public interface
 
@@ -335,6 +351,13 @@ public sealed class ContactField
     /// Whether the field table marks it Team, so the Contact list shows it only in team groups.
     public bool IsTeamField { get; }
 
+    /// Proposed for Android step 10: what screens call the field, such as "Reports to".
+    public string Label { get; }
+
+    /// Proposed for Android step 10: whether a contact card shows the field by default. True for alias, title,
+    /// pronounsKey, careerPathKey, and reportsTo.
+    public bool IsCommon { get; }
+
     /// The value as the file writes it, or null when the field is missing.
     public string? TextOf(Contact contact);
 
@@ -349,6 +372,32 @@ public static class ContactFields
 {
     /// Every known field, in the field table's order.
     public static IReadOnlyList<ContactField> All { get; }
+}
+
+/// Proposed for Android step 10. One value of a detail field, as screens show it. Contact is the contact it names, the
+/// instance its group in IContacts.Groups holds, for "Reports to" and each direct report; null otherwise.
+public sealed record ContactDetailValue(string Text, Contact? Contact);
+
+/// Proposed for Android step 10. One field of a contact's details: its label, whether a card shows it by default, and its
+/// values, one except for "Direct reports".
+public sealed record ContactDetailField(string Label, bool IsCommon, IReadOnlyList<ContactDetailValue> Values);
+
+/// Proposed for Android step 10. A contact's details as screens show them: the full name as the heading, the group's
+/// heading, and every field with a value, in the field table's order, with "Direct reports" after "Reports to". Team
+/// fields only in a team group. Pure: reads only its arguments, and logs nothing.
+public sealed record ContactDetails(string Heading, string GroupHeading, IReadOnlyList<ContactDetailField> Fields)
+{
+    /// The details of contact, a member of group, reading data types, the manager, and direct reports from contacts.
+    /// Throws ArgumentNullException when an argument is null.
+    public static ContactDetails Of(IContacts contacts, ContactGroup group, Contact contact);
+
+    /// The details of the contact a mention's address names, as ContactOf finds it, in the group of Groups that holds it;
+    /// null when ContactOf finds nobody or no group holds it. Throws ArgumentNullException when an argument is null.
+    public static ContactDetails? OfMention(IContacts contacts, string address);
+
+    /// The fields a contact card shows: the common ones, or, when allDetails is true, every field but "Full name",
+    /// which the card's heading shows. Both in Fields' order.
+    public IReadOnlyList<ContactDetailField> CardFields(bool allDetails);
 }
 
 /// One group file. The user's own group is named "me". IsTeam is true for the team and ex-team groups.
@@ -632,6 +681,11 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
   - **Swapping the used template with the first** (proposed, a decision to confirm): the old first would jump to the used one's place.
 - Which Markdown a template may hold:
   - **Every inline style except those that need brackets**: simpler, but colors such as `:red[…]` would show as text, so not all of the app's Markdown would work.
+- Where a contact's labels and its details' rules live, decided by the user on November 30, 2026:
+  - **Each screen keeps its own labels**, the earlier rule: the Android Task View's card would need a copy of the desktop Contact list's labels and value rules.
+  - **Contacts publishes the value rules, and each app keeps its labels**: the phone would hold a second copy of about 15 labels, which change together.
+  - **The phone's card shows its own, smaller content**: the common fields and each value's text would have two homes, and the cards would drift apart.
+  - **A new reference type, such as a group name and an ID, for the contact a value names** (decided by the session, a decision to confirm): the screens find the group through `Groups`, as they do for `ContactOf`.
 
 ## Open questions
 

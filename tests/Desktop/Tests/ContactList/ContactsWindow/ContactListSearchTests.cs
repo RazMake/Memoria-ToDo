@@ -143,9 +143,9 @@ public class ContactListSearchTests
         var model = _services.Model();
         model.Select("team", "ana");
         model.SearchText = "pop";
-        var report = model.Details!.Fields.Single(field => field.Label == "Direct reports").Values.Single().Target!;
+        var report = model.Details!.Fields.Single(field => field.Label == "Direct reports").Values.Single().Contact!;
 
-        model.Select(report.GroupName, report.Id);
+        model.Select(report);
 
         Assert.Equal("", model.SearchText);
         Assert.Equal("bob", model.Selected!.Contact.Id);

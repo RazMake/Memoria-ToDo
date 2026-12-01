@@ -50,7 +50,7 @@ Proposed, each a decision to confirm:
 
 - Editing's other commands, such as strikethrough and headings, have no button: the user types their Markdown or picks a snippet.
 - A button that doesn't work in the focused field is turned off. In the Title, that's List, Image, and "/", since Editing runs them only in the Description.
-- Images come only from Android's Photo Picker, which needs no storage permission and falls back to the system's file picker on phones without it ([Photo Picker](https://developer.android.com/training/data-storage/shared/photopicker)). A pasted image isn't inserted.
+- The Image button and the "/" list's Image open Android's Photo Picker, which needs no storage permission and falls back to the system's file picker on phones without it ([Photo Picker](https://developer.android.com/training/data-storage/shared/photopicker)). An image can also be [pasted or dropped into the Description](#pasting-or-dropping-an-image-into-the-description-keeps-it-as-on-the-desktop), proposed for step 10.
 
 Pictures are shrunk with Android's own image tools, as [Tasks](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task) decides. The composition root supplies them, as the [platform](platform.md#the-composition-root-builds-the-app-before-android-opens-a-screen) says. Decided by the session, each a decision to confirm:
 
@@ -58,6 +58,28 @@ Pictures are shrunk with Android's own image tools, as [Tasks](../tasks.md#image
 - **The image's alt text is empty.** The desktop's [Image](../desktop/task-editor.md#every-formatting-command-and-snippet-has-a-key) passes a file's name, but a picked picture's name is a number the phone made up, such as `1000012345.jpg`.
 - **The "/" picker offers every snippet but the task reference**, until [Edit and Task View](README.md#delivery-backlog) bring a way to pick a task on the phone. The user decided step 3 adds no task picker, since adding a task in seconds rarely needs one. More generally, the picker leaves out any snippet whose input the phone can't give yet.
 - **The link snippet reads Android's clipboard when it runs**, which shows Android's own notice that the app read it, on Android 12 and later ([clipboard access](https://developer.android.com/about/versions/12/behavior-changes-all#clipboard-access-notifications)).
+
+### Pasting or dropping an image into the Description keeps it, as on the desktop
+
+The user asked that a pasted image work as on the desktop, where [pasting or dropping an image](../desktop/task-editor.md#keys-save-close-and-move-between-fields) runs the image snippet: the Description gets the image's link, and the image is kept in the task's images folder. Before step 10, the phone inserted no pasted image. Proposed for [delivery step 10](README.md#delivery-backlog), each a decision to confirm. Built in step 10; its tests on an Android emulator haven't run yet, nor the hand check of an image from a real keyboard:
+
+- **An image that reaches the Description runs the image route the Image button runs**: Tasks keeps the image, shrunk to [1 MB](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task), and the image snippet inserts its Markdown at the cursor, in place of the selection. In Add, the image waits beside the draft, and in Edit, it [waits in Tasks' edit images folder until Save](#edit-opens-the-same-screen-for-a-task-in-task-view), as a picked picture does.
+- **Three ways reach it**: the keyboard's own image insertion, such as Gboard's clipboard, stickers, and GIFs; Paste from the text's menu, when Android's clipboard holds an image; and a drop from another app on a split screen. Android delivers all three through one hook, AndroidX's [OnReceiveContentListener](https://developer.android.com/develop/ui/views/receive-rich-content), which the editor's fields already support, since they're AndroidX text fields. AndroidX Core comes with the packages the app has, so nothing new is added.
+- **The Description tells keyboards it takes images**, so a keyboard sends the image itself, not a link to it. The Title doesn't, so keyboards don't offer images there.
+- **The Title ignores images**, as on the desktop: an image pasted or dropped there inserts nothing, and text pastes as usual.
+- **Content with no image keeps Android's usual paste**, so text pastes as text, as the desktop's Ctrl+V does.
+- **The rules that choose what to insert sit in a plain class**, which PC unit tests run with described content, as the other editor rules do. Reading the bytes stays in the Android-only code that reads a picked picture.
+
+Decided by the session, each a decision to confirm:
+
+- **When content holds an image, only its first image is inserted, and the rest is ignored**, text included. The desktop's Ctrl+V takes the clipboard's image alone, and its drop uses only the first file.
+- **The image is read at once, when it arrives**, before the editor returns to Android. A keyboard grants access to its image only for a moment.
+- **A pasted image's alt text is empty**, as a [picked picture's](#a-toolbar-above-the-keyboard-runs-the-common-commands) is, so the phone has one rule. The desktop writes `image` when the image has no name.
+- **An animated GIF from the keyboard keeps only its first frame**, since Tasks [saves every format but PNG and JPEG as PNG](../tasks.md#images-are-at-most-1-mb-and-live-beside-their-task), as the desktop does.
+- **The Image button still opens the Photo Picker and doesn't read the clipboard**, unlike the desktop's Ctrl+Shift+I, since Paste already inserts the clipboard's image, and reading the clipboard shows Android's notice.
+- **The Task editor logs at Debug where an image came from**, the keyboard, Paste, or a drop, and how many other items it ignored. Tasks already logs the kept image, and a failure is logged where it ends, as for a picked picture.
+
+One new [UX test](../test-selection.md#each-screen-has-at-most-10-ux-tests) on Add follows the common path: pasting an image into the Description, seeing its link at the cursor, and saving the task with the image in its folder. Add then has nine UX tests, and Edit keeps its one, since Edit inserts through the same rules, which unit tests cover. A real keyboard's image insertion is checked by hand on a phone, as [step 10](README.md#delivery-backlog) says.
 
 ### Typing a slash opens the snippet list, and lists continue on Enter
 
@@ -84,7 +106,7 @@ Proposed, each a decision to confirm:
 
 The user's earlier decision followed one tag per task, with one chip at most checked. A task now has [several tags in order](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it), and the first one groups it. Proposed, a decision to confirm: several chips can be checked, and the task's tags take the order the chips were checked in, so the first chip checked groups the task. Choosing a tag in the "+" field adds it at the end. A task opened in Edit keeps its tags' order, and clearing a chip removes only that tag. Tags typed in the "+" field follow [Tasks' tag rule](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case), through `TagName.Normalize`, and once a task has 15 tags, unchecked chips and the "+" chip are turned off, as Tasks' [limit](../tasks.md#a-tasks-tags-are-an-ordered-list-and-the-first-one-groups-it) and the desktop's add pill do.
 
-The user decided the chips are colored, and do nothing more. Each chip takes the color its tag [shows](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes), from Rendering's `TagColors.ForTag`: its kept color, or its default, as the user decided on 2026-11-28 for both apps. Rendering's text color goes on it, so a tag looks the same on both apps and in step 4's tag filter. Unlike the desktop's [pills](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them), the phone has no color picking, no larger first chip, and no drag: the task's tags keep the order the chips were checked in. So until a later design adds it, the phone can't show which tag groups the task, or change a tag's color. [Tasks](../tasks.md#each-tags-color-is-kept-in-one-synced-file) keeps each tag's color in the clone, and [Rendering](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the 30 colors and picks a tag's default.
+The user decided the chips are colored, and do nothing more. Each chip takes the color its tag [shows](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes), from Rendering's `TagColors.ForTag`: its kept color, or its default, as the user decided on 2026-11-28 for both apps. Rendering's text color goes on it, so a tag looks the same on both apps and in Task View's group headings. Unlike the desktop's [pills](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them), the phone has no color picking, no larger first chip, and no drag: the task's tags keep the order the chips were checked in. So until a later design adds it, the phone can't show which tag groups the task, or change a tag's color. [Tasks](../tasks.md#each-tags-color-is-kept-in-one-synced-file) keeps each tag's color in the clone, and [Rendering](../rendering.md#thirty-tag-colors-stay-distinct-in-both-themes) names the 30 colors and picks a tag's default.
 
 Decided by the session, a decision to confirm: **the five chips are the five most-used tags, whether checked or not**, so a chip never moves while the user taps it. A tag chosen in the "+" field that isn't among the five shows as an extra checked chip after them, and clearing it removes it. The desktop's [menu](../desktop/task-editor.md#a-tasks-tags-are-pills-in-order-and-a-drag-reorders-them) counts eight and leaves out the task's own tags, since it lists only tags to add; the phone's chips show both.
 
@@ -101,7 +123,7 @@ The draft and its images live in the phone's [device folder](configure.md#each-s
 
 ### Edit opens the same screen for a task in Task View
 
-An expanded task's Edit button in [Task View](task-list.md#swipes-resolve-and-delete-and-a-long-press-moves-a-task) opens this screen with the task. Saving works as in Add.
+An expanded task's Edit button in [Task View](task-list.md#swipes-resolve-and-delete-and-a-drag-moves-a-task) opens this screen with the task. Saving works as in Add.
 
 Back discards the change, and Task View shows an Undo bar, as Esc does on the [desktop](../desktop/task-list.md#edit-description-turns-the-right-side-into-the-editor). You chose the discarded-edit event for this on November 28, 2026.
 
@@ -155,14 +177,14 @@ Where "@" opens the list, and how a choice replaces what was typed, stay Editing
 
 ### A plain text field can offer contacts by alias
 
-The user decided that typing "@" in Task View's [search box](task-list.md#tags-and-search-narrow-the-list) offers contacts by alias, as the [desktop's search box](../desktop/task-editor.md#a-plain-text-box-can-offer-contacts-by-alias) does. Decided by the session for [delivery step 8](README.md#delivery-backlog), each a decision to confirm:
+The user decided that typing "@" in Task View's [search box](task-list.md#search-narrows-the-list) offers contacts by alias, as the [desktop's search box](../desktop/task-editor.md#a-plain-text-box-can-offer-contacts-by-alias) does. Decided by the session for [delivery step 8](README.md#delivery-backlog), each a decision to confirm:
 
 - **The Task editor publishes the list for any plain text field**, as `ContactAliasList` [below](#public-interface), as the desktop's Task editor does. So the dropdown, its rows, and its opening and closing rules have one home on the phone, shared with the editor's "@" list.
 - **It opens and closes as the editor's "@" list does**, by Editing's rule, including after an erase, with the same rows, but no template button, since what it inserts isn't a mention.
 - **A tap on a contact replaces the "@" and the text typed after it with Contacts' [search word](../contacts.md#both-apps-share-their-mention-rules-through-contacts) for it**, "@" and its alias, or its ID when it has none, through Editing's mention picker, with the cursor right after it and no space added. It moves no template.
 - **While it's open, Back closes it first**, so the field's screen sees Back only while the list is closed. A phone has no Tab, Down, or Up to take.
 - **It logs at Debug** when it opens, including after an erase, when it closes because nothing matches, and the ID of a contact chosen. It writes no Information entry, since a pick only changes the box's text, and nothing in it can fail: Contacts' search reads the loaded contacts.
-- **Its rules sit in the plain classes the editor's "@" list uses**, which the PC tests run with a fake field. The one [UX test](task-list.md#tags-and-search-narrow-the-list) is Task View's.
+- **Its rules sit in the plain classes the editor's "@" list uses**, which the PC tests run with a fake field. The one [UX test](task-list.md#search-narrows-the-list) is Task View's.
 
 ## Public interface
 
@@ -170,7 +192,7 @@ Shell and the Task list use these parts:
 
 - **Show Add**: opens Add, with the draft if there is one. Shell calls it from the app shortcut and the widget, and the Task list from its floating button.
 - **Edit a task**: opens this screen with one task, and reports whether the user saved or left. The Task list calls it from Edit.
-- **The tag chips**: the tags its caller gives, as chips in that order, reporting the chosen tags in the order they were checked. Add gives the five most-used tags; the Task list gives its [tags in the tags' order](task-list.md#tags-and-search-narrow-the-list), to filter, and there one chip at most is checked.
+- **The tag chips**: the tags its caller gives, as chips in that order, reporting the chosen tags in the order they were checked. Add gives the five most-used tags. The Task list gave its tags in the tags' order, to filter, with one chip at most checked; proposed for [delivery step 10](README.md#delivery-backlog), a decision to confirm, it gives each [group heading's](task-list.md#open-tasks-show-grouped-by-their-first-tag-with-one-task-open-at-a-time) tag as one chip, not checked.
 - **The "@" list for a plain text field**: contacts by alias, for Task View's search box.
 
 The composition root gives the Task editor [Contacts](../contacts.md#public-interface), for the "@" list and the chips, as the desktop's does.
@@ -238,7 +260,7 @@ public static class EditScreen
 }
 ```
 
-The user decided that each caller supplies the shared row with chips it has already worked out. Add and Edit keep their selection and tag-limit rules in the editor; Task View supplies its filter state. The value type has no Android types and builds for both targets, with its API lines in the module's common public API file:
+The user decided that each caller supplies the shared row with chips it has already worked out. Add and Edit keep their selection and tag-limit rules in the editor; Task View supplies its group headings' chips. The value type has no Android types and builds for both targets, with its API lines in the module's common public API file:
 
 ```csharp
 namespace Memoria.ToDo.Android.TaskEditor;
@@ -288,6 +310,21 @@ public static class MarkdownText
     /// ordinary click action. Other taps still reach that action; the view opens nothing itself.
     /// Throws ArgumentNullException when an argument is null.
     public static void ShowTitle(TextView view, string markdown, System.Action<string> openLink);
+}
+```
+
+Proposed for [delivery step 10](README.md#delivery-backlog), each a decision to confirm, and built: Task View's titles become [selectable by a long press](task-list.md#a-long-press-selects-text-to-copy), and a long press on a mention [shows its card](task-list.md#a-long-press-on-a-mention-shows-the-contacts-card). Both are in how a title's view handles touches, which `ShowTitle` owns, so it takes one more action and replaces the declaration above, with Task View adapted. Add and Edit don't call it, so their fields don't change:
+
+```csharp
+public static class MarkdownText
+{
+    /// Shows a title's Markdown in view as styled text, as above, and makes it selectable: a long press on a word
+    /// selects it, with Android's Copy action, and a long press on a mention calls showContact with its address and
+    /// selects nothing. A tap on a link calls openLink with its address. While text is selected, a tap only clears the
+    /// selection; otherwise other taps still reach the view's ordinary click action. The view opens nothing itself.
+    /// Throws ArgumentNullException when an argument is null.
+    public static void ShowTitle(
+        TextView view, string markdown, System.Action<string> openLink, System.Action<string> showContact);
 }
 ```
 
@@ -352,6 +389,7 @@ public static class ContactAliasList
 - **The task is saved, but a notice or the local save report fails after it** (`NoticeFailedException`): the task counts as saved, so Add starts a new, empty draft, as a save does. The user decided on 2026-11-28 that the shared "Saved, but the app couldn't finish updating" message then shows in a dialog over Add, and Add closes when the user dismisses it, as the desktop's message box shows it after Add closes. The failure is logged once, at Error.
 - **The user leaves the Photo Picker without a picture**: nothing is inserted, with no message.
 - **The picked picture can't be read, or isn't a picture Android can decode**: nothing is inserted, and Add shows why, as for an image that can't be saved, in the [words both apps share](../tasks.md#both-apps-add-show-the-same-words-for-a-failed-save-and-an-unreadable-draft), from Tasks' `TaskFailureText.ImageMessageOf`, as the user decided on 2026-11-28.
+- **A pasted or dropped image can't be read, isn't an image Android can decode, can't be shrunk to 1 MB, or can't be kept**: the same as for a picked picture. Nothing is inserted, the message line shows why, the text, cursor, and focus stay as they were, and the next image added clears the message, as on the [desktop](../desktop/task-editor.md#keys-save-close-and-move-between-fields). Proposed, a decision to confirm.
 
 ## Ruled out
 
@@ -369,6 +407,9 @@ The options below were considered and rejected.
 - Where the rule for an unreadable draft lives:
   - **A shared Add flow in Tasks**, which both apps' Add screens drive through a small port: one home for the whole flow, but a larger interface shaped by two different screens, since the desktop hides a window and can stay open after a save, while the phone closes a screen.
 - **A task picker dialog in step 3**, with a search field and the tasks it finds: every snippet would work from the start, for one more dialog that adding a task rarely needs.
+- How a pasted image reaches the editor:
+  - **Only the text menu's Paste, by overriding the field's paste**: keyboards' images and drops wouldn't work, and Gboard's clipboard is how most phone users paste.
+  - **Moving a pasted image into the Description when it lands in the Title**: the desktop ignores it there, and the cursor would jump to another field.
 - When the phone gets the typed "/" list and list continuation:
   - **Both deferred to a backlog row**: step 3's Add would differ from the desktop's in two common habits.
   - **List continuation now, the typed "/" list later**: the toolbar's "/" would keep a dialog of its own, so the phone would have two pickers.

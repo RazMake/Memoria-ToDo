@@ -218,3 +218,20 @@ static Memoria.ToDo.Shared.Tasks.OpenedDraft.operator ==(Memoria.ToDo.Shared.Tas
 override Memoria.ToDo.Shared.Tasks.OpenedDraft.GetHashCode() -> int
 ~override Memoria.ToDo.Shared.Tasks.OpenedDraft.Equals(object obj) -> bool
 Memoria.ToDo.Shared.Tasks.OpenedDraft.Equals(Memoria.ToDo.Shared.Tasks.OpenedDraft other) -> bool
+const Memoria.ToDo.Shared.Tasks.TagGroups.NoTagText = "No tag" -> string!
+Memoria.ToDo.Shared.Tasks.TagGroups
+static Memoria.ToDo.Shared.Tasks.TagGroups.Of(System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Tasks.TaskItem!>! open, Memoria.ToDo.Shared.Tasks.ITagOrder! tagOrder) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Tasks.TaskGroup!>!
+Memoria.ToDo.Shared.Tasks.TaskGroup
+Memoria.ToDo.Shared.Tasks.TaskGroup.<Clone>$() -> Memoria.ToDo.Shared.Tasks.TaskGroup!
+Memoria.ToDo.Shared.Tasks.TaskGroup.Deconstruct(out string? Tag, out System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Tasks.TaskItem!>! Tasks) -> void
+Memoria.ToDo.Shared.Tasks.TaskGroup.Equals(Memoria.ToDo.Shared.Tasks.TaskGroup? other) -> bool
+Memoria.ToDo.Shared.Tasks.TaskGroup.Tag.get -> string?
+Memoria.ToDo.Shared.Tasks.TaskGroup.Tag.init -> void
+Memoria.ToDo.Shared.Tasks.TaskGroup.TaskGroup(string? Tag, System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Tasks.TaskItem!>! Tasks) -> void
+Memoria.ToDo.Shared.Tasks.TaskGroup.Tasks.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Tasks.TaskItem!>!
+Memoria.ToDo.Shared.Tasks.TaskGroup.Tasks.init -> void
+override Memoria.ToDo.Shared.Tasks.TaskGroup.Equals(object? obj) -> bool
+override Memoria.ToDo.Shared.Tasks.TaskGroup.GetHashCode() -> int
+override Memoria.ToDo.Shared.Tasks.TaskGroup.ToString() -> string!
+static Memoria.ToDo.Shared.Tasks.TaskGroup.operator !=(Memoria.ToDo.Shared.Tasks.TaskGroup? left, Memoria.ToDo.Shared.Tasks.TaskGroup? right) -> bool
+static Memoria.ToDo.Shared.Tasks.TaskGroup.operator ==(Memoria.ToDo.Shared.Tasks.TaskGroup? left, Memoria.ToDo.Shared.Tasks.TaskGroup? right) -> bool

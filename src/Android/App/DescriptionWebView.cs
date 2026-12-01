@@ -9,8 +9,10 @@ namespace Memoria.ToDo.Android.App;
 
 internal sealed class DescriptionWebView : IDescriptionWebView
 {
+    private const string LoadFailure = "The description couldn't load";
+
     private readonly SizedWebView _view;
-    private readonly PageImages _images;
+    private readonly DescriptionRequests _requests;
     private bool _disposed;
     private bool _failed;
 
@@ -18,7 +20,7 @@ internal sealed class DescriptionWebView : IDescriptionWebView
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(images);
-        _images = images;
+        _requests = new DescriptionRequests(images, CloneAddress);
         _view = new SizedWebView(context);
         _view.SetBackgroundColor(Color.Transparent);
         var settings = _view.Settings;
@@ -28,11 +30,24 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         settings.BlockNetworkLoads = true;
         settings.DomStorageEnabled = false;
         _view.SetWebViewClient(new Client(this));
+        _view.LongClick += OnLongClick;
+    }
+
+    // A long press on a link reports its address and stops Android from selecting the link's text; elsewhere Android selects as usual.
+    private void OnLongClick(object? sender, View.LongClickEventArgs e)
+    {
+        var hit = _view.GetHitTestResult();
+        if (hit is { Type: HitTestResult.SrcAnchorType or HitTestResult.SrcImageAnchorType, Extra: { } address })
+        {
+            LinkLongPressed?.Invoke(this, address);
+            e.Handled = true;
+        }
     }
 
     public View View => _view;
     public Uri CloneAddress { get; } = new("https://memoria-clone.invalid/");
     public event EventHandler<string>? LinkClicked;
+    public event EventHandler<string>? LinkLongPressed;
     public event EventHandler<string>? Failed;
 
     public void Show(string page)
@@ -58,13 +73,13 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         Failed?.Invoke(this, reason);
     }
 
-    private WebResourceResponse Read(IWebResourceRequest request)
+    private WebResourceResponse? Read(IWebResourceRequest request)
     {
-        var answer = Uri.TryCreate(request.Url?.ToString(), UriKind.Absolute, out var url)
-            && url.GetLeftPart(UriPartial.Authority) == CloneAddress.GetLeftPart(UriPartial.Authority)
-            && url.Query.Length == 0
-            ? _images.Find(request.Method ?? "", url.AbsolutePath)
-            : new PageImage(404, null, null);
+        if (_requests.Answer(request.Method ?? "", request.Url?.ToString() ?? "", request.IsForMainFrame) is not { } answer)
+        {
+            return null;
+        }
+
         return new WebResourceResponse(answer.ContentType ?? "text/plain", "UTF-8", answer.Status,
             answer.Status == 200 ? "OK" : answer.Status == 404 ? "Not Found" : "Internal Server Error",
             new Dictionary<string, string>(), new MemoryStream(answer.Content ?? []));
@@ -103,7 +118,15 @@ internal sealed class DescriptionWebView : IDescriptionWebView
         {
             if (request?.IsForMainFrame == true)
             {
-                owner.Fail(error?.Description?.ToString() ?? "The description couldn't load.");
+                owner.Fail(error?.Description?.ToString() ?? $"{LoadFailure}.");
+            }
+        }
+
+        public override void OnReceivedHttpError(WebView? view, IWebResourceRequest? request, WebResourceResponse? errorResponse)
+        {
+            if (request?.IsForMainFrame == true)
+            {
+                owner.Fail($"{LoadFailure} (HTTP {errorResponse?.StatusCode}).");
             }
         }
     }
