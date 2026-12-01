@@ -87,6 +87,68 @@ public sealed class TaskViewModelTests
     }
 
     [Fact]
+    public void a_chooser_failure_reports_the_error_without_changing_the_tasks_or_using_the_default_browser()
+    {
+        var services = new TaskViewTestServices();
+        var task = services.Add("Keep", "**Description**");
+        var failure = new InvalidOperationException("The app picker couldn't open");
+        services.Browser.ChooserFailure = failure;
+        using var model = services.Model();
+        model.Start(action => action(), false);
+        model.Expand(task.Id);
+
+        model.OpenLink("https://teams.microsoft.com/l/message/example");
+
+        Assert.Equal(failure.Message, model.Message);
+        Assert.Equal(task.Id, model.ExpandedTask!.Id);
+        Assert.Equal(task.Id, Assert.Single(model.OpenTasks).Id);
+        Assert.Equal(task.Id, Assert.Single(services.Tasks.All).Id);
+        Assert.Empty(services.Browser.Opened);
+        Assert.Contains(services.Log.Events, entry => entry.Level == LogEventLevel.Error && entry.Exception == failure);
+    }
+
+    [Theory]
+    [InlineData("https://teams.microsoft.com/l/message/19%3Aexample%40thread.v2/123?context=%7B%22contextType%22%3A%22chat%22%7D#message")]
+    [InlineData("https://TEAMS.MICROSOFT.COM:443/l/meetup-join/example")]
+    [InlineData("https://teams.microsoft.com")]
+    public void a_teams_link_asks_which_app_opens_it_and_keeps_the_full_address(string address)
+    {
+        var services = new TaskViewTestServices();
+        using var model = services.Model();
+        model.Start(action => action(), false);
+        var informationBefore = services.Log.Events.Count(entry => entry.Level == LogEventLevel.Information);
+
+        model.OpenLink(address);
+
+        Assert.Equal([address], services.Browser.OpenedWithChooser);
+        Assert.Empty(services.Browser.Opened);
+        Assert.Equal(informationBefore + 1, services.Log.Events.Count(entry => entry.Level == LogEventLevel.Information));
+    }
+
+    [Theory]
+    [InlineData("https://example.com/")]
+    [InlineData("http://teams.microsoft.com/l/message/example")]
+    [InlineData("https://teams.microsoft.com:8443/l/message/example")]
+    [InlineData("https://eu.teams.microsoft.com/l/message/example")]
+    [InlineData("https://teams.microsoft.com.example.com/l/message/example")]
+    [InlineData("https://evilteams.microsoft.com/l/message/example")]
+    [InlineData("https://teams.microsoft.com@example.com/l/message/example")]
+    [InlineData("https://teams.cloud.microsoft/l/message/example")]
+    [InlineData("https://teams.live.com/l/message/example")]
+    [InlineData("https://example.com/?next=https://teams.microsoft.com/l/message/example")]
+    public void other_web_links_keep_the_default_browser_without_a_chooser(string address)
+    {
+        var services = new TaskViewTestServices();
+        using var model = services.Model();
+        model.Start(action => action(), false);
+
+        model.OpenLink(address);
+
+        Assert.Equal([address], services.Browser.Opened);
+        Assert.Empty(services.Browser.OpenedWithChooser);
+    }
+
+    [Fact]
     public void links_to_collapsed_resolved_tasks_preserve_a_search_that_matches_them()
     {
         var services = new TaskViewTestServices();

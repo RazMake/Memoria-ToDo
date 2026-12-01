@@ -95,6 +95,16 @@ Decided by the session for [delivery step 4](README.md#delivery-backlog), each a
 - **The web view never navigates.** It reports each link the user taps, and the Task list applies Rendering's [browser check](../rendering.md#only-web-links-open-in-the-browser). A link in a title works the same way, and tapping it doesn't also expand the task.
 - **A task link expands that task and scrolls to it.** When the task is resolved, "N resolved" opens first; when search hides it, the search clears, and when its group is collapsed, the group expands. The user decided that a link to a task awaiting deletion first uses that task's Undo, then opens it. When the task no longer exists, the list stays as it is and the message line says "This task no longer exists.", the desktop's words for a task deleted meanwhile.
 
+### Teams links ask which app opens them
+
+The user chose Android's app picker for Teams links instead of the default browser, so a personal browser doesn't take the link before the user can choose work-profile Teams. The Task list asks the browser interface to show the picker, passing the full address unchanged. Other web links keep opening as before.
+
+Decided by the session, a decision to confirm: a Teams link uses HTTPS on the default port and has the host `teams.microsoft.com`, matched without regard to case. Any path on that host qualifies; other hosts, including subdomains and other Teams domains, do not.
+
+The composition root implements the picker with Android's [createChooser](https://developer.android.com/reference/android/content/Intent#createChooser(android.content.Intent,%20java.lang.CharSequence)), with Android's own title and the new-task flag on the outer intent. Android offers work-profile apps only when the organization's [cross-profile policy](https://developer.android.com/work/managed-profiles#prevent_failed_intents) permits it. The app cannot force a work-profile target or override that policy, and requests no cross-profile permission.
+
+The Task list logs the choice at Debug and the handoff at Information, as for other web links. A successful handoff means Android accepted the request, not that the user chose an app or that Teams opened the conversation. The phone check must confirm the picker appears and, where policy allows, offers work-profile Teams; unit tests prove the routing and address preservation, not the phone's policy or installed handlers.
+
 ### One rule in the Task list answers the web view's requests
 
 Android's WebView sends every load through shouldInterceptRequest, the page itself included, from a thread other than the UI thread, as its [documentation](https://developer.android.com/reference/android/webkit/WebViewClient#shouldInterceptRequest(android.webkit.WebView,%20android.webkit.WebResourceRequest)) says. So one rule decides each answer, and the web view only passes the request in and the answer back:
@@ -288,12 +298,17 @@ public interface ITaskViewScreen
     bool ResolveSwipesLeft { get; set; }
 }
 
-/// The system's default browser.
+/// Opens web links through the system's default handler or app picker.
 public interface IDefaultBrowser
 {
     /// Opens the address. Task View passes only addresses that pass Rendering's browser check.
     /// Throws InvalidOperationException when no app can open it.
     void Open(string address);
+
+    /// Shows Android's app picker for the address, subject to the device's cross-profile policy.
+    /// Task View passes only addresses that pass Rendering's browser check.
+    /// Throws InvalidOperationException when the picker can't open.
+    void OpenWithChooser(string address);
 }
 
 public static class TaskViewScreen
@@ -540,7 +555,7 @@ The Android-only `View`'s comment becomes "The view that shows the page: as tall
 
 - **The web view can't start, or a move, resolve, reopen, or delete can't be saved, or an edit's images can't be removed**: Task View handles it as the [desktop does](../desktop/task-list.md#failure-modes), including several failures at once (`AggregateException`) and a saved change whose notice failed (`NoticeFailedException`), with the words both apps share from the [shared platform](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) and [Tasks](../tasks.md#public-interface). Decided by the session, each a decision to confirm: the message shows in a line under the top app bar, as Add's does. When the web view fails, the line says "Descriptions can't show formatted: " and the reason, and the expanded task shows its description as plain Markdown text. The next time Task View starts, it tries a new web view again.
 - **The description page itself fails to load**, through a network error or an HTTP error status for the main frame: the web view raises `Failed`, and Task View handles it as a failed web view, above. Decided by the session, a decision to confirm: for an HTTP error the reason is "The description couldn't load (HTTP " and the status, then ").", such as "The description couldn't load (HTTP 404).", so the message line and Task View's Error entry name the status. A network error keeps Android's own description as its reason. An image that doesn't load fails nothing: only the page's own load counts.
-- **No app can open a web link**: the message line shows the browser's reason, and the list stays as it is.
+- **No app can open a web link, or the app picker can't start**: the message line shows the browser's reason, Task View logs the failure at Error, and the list stays as it is.
 - **A sync started from Task View fails**: the status line shows the error.
 - **`tags.json` can't be read, or has a newer version**: the groups come in alphabetical order, as [Tasks](../tasks.md#failure-modes) says, and the list still loads.
 - **A long-pressed mention's contact isn't found**, such as when it was deleted or two contacts share its ID: no card shows, as on the desktop, and Task View logs it at Debug. The mention already shows its stored text.
@@ -551,6 +566,11 @@ The Android-only `View`'s comment becomes "The view that shows the page: as tall
 
 The options below were considered and rejected, grouped by decision.
 
+- Opening Teams links:
+  - **Always use the default handler**: a personal browser can take the link instead of work-profile Teams.
+  - **Put the Teams rule only in the composition root**: the Task list's unit tests couldn't check the routing through its browser interface.
+  - **Put the Teams rule in shared Rendering**: the desktop doesn't need Android's app picker.
+  - **Launch Teams directly in the work profile**: an ordinary app cannot override the organization's profile boundary.
 - Resolving and deleting:
   - **A checkbox and buttons, with no swipes**: offered, and not chosen.
   - **A confirmation dialog before each delete**: a tap more for every delete, while Undo already guards against a mistake.

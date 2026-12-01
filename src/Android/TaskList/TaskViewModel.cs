@@ -324,7 +324,17 @@ internal sealed class TaskViewModel : IDisposable
 
         try
         {
-            _browser.Open(address);
+            var chooseApp = IsTeamsLink(address);
+            _logger.Debug("Task View opens a web link through {Handler}", chooseApp ? "the app picker" : "the default handler");
+            if (chooseApp)
+            {
+                _browser.OpenWithChooser(address);
+            }
+            else
+            {
+                _browser.Open(address);
+            }
+
             _logger.Information("Task View opened a web link");
         }
         catch (Exception failure) when (failure is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
@@ -334,6 +344,12 @@ internal sealed class TaskViewModel : IDisposable
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    private static bool IsTeamsLink(string address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && uri.IsDefaultPort
+        && string.Equals(uri.Host, "teams.microsoft.com", StringComparison.OrdinalIgnoreCase);
 
     public void Swipe(string taskId, bool left)
     {

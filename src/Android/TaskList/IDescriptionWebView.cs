@@ -18,4 +18,5 @@ public partial interface IDescriptionWebView : IDisposable
 public interface IDefaultBrowser
 {
     void Open(string address);
+    void OpenWithChooser(string address);
 }

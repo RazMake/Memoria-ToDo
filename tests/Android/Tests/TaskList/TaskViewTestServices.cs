@@ -113,15 +113,20 @@ internal sealed class RecordingEditScreen : IEditScreen
 internal sealed class RecordingBrowser : IDefaultBrowser
 {
     public List<string> Opened { get; } = [];
+    public List<string> OpenedWithChooser { get; } = [];
     public Exception? Failure { get; set; }
-    public void Open(string address)
+    public Exception? ChooserFailure { get; set; }
+    public void Open(string address) => Record(Opened, address, Failure);
+    public void OpenWithChooser(string address) => Record(OpenedWithChooser, address, ChooserFailure);
+
+    private static void Record(List<string> opened, string address, Exception? failure)
     {
-        if (Failure is not null)
+        if (failure is not null)
         {
-            throw Failure;
+            throw failure;
         }
 
-        Opened.Add(address);
+        opened.Add(address);
     }
 }
 

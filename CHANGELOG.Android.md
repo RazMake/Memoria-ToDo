@@ -4,6 +4,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.4.0
+
+- Teams links now ask which app should open them instead of going straight to your browser. You can choose work-profile Teams when your organization's policy allows it.
+
 ## 1.3.0
 
 - Contact cards now show only their summary details, with no second level to expand.
