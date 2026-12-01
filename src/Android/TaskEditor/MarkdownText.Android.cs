@@ -66,6 +66,7 @@ public static class MarkdownText
         private bool _tracking;
         private bool _clearsSelection;
         private bool _longPressed;
+        private bool _isTap;
         private float _downX;
         private float _downY;
 
@@ -82,7 +83,8 @@ public static class MarkdownText
             return true;
         }
 
-        // Down is never consumed, so the view records the touch and schedules its long press. Only the Up of a tap on a link is ours.
+        // Down is never consumed, so the view records the touch and schedules its long press. The Up of a tap is ours: on
+        // a selectable view Android spends a first tap on taking focus and posts its click for later, so we click at once instead.
         public bool OnTouch(View? touched, MotionEvent? motion)
         {
             ArgumentNullException.ThrowIfNull(motion);
@@ -91,6 +93,7 @@ public static class MarkdownText
                 _downX = motion.GetX();
                 _downY = motion.GetY();
                 _longPressed = false;
+                _isTap = true;
                 _clearsSelection = view.HasSelection;
                 _pressed = _clearsSelection ? null : SpanAt<ClickableSpan>(_downX, _downY);
                 _tracking = _pressed is not null;
@@ -102,9 +105,14 @@ public static class MarkdownText
                 return ClearSelection(motion);
             }
 
+            if (motion.ActionMasked == MotionEventActions.Move && _isTap)
+            {
+                _isTap = StaysWithinTapSlop(motion.GetX(), motion.GetY());
+            }
+
             if (!_tracking)
             {
-                return false;
+                return ClickOnTapUp(motion);
             }
 
             if (motion.ActionMasked == MotionEventActions.Up)
@@ -139,6 +147,40 @@ public static class MarkdownText
             }
 
             return false;
+        }
+
+        // Same test as Android's View.pointInView(x, y, slop): a finger that strays further than the touch slop is no longer tapping.
+        private bool StaysWithinTapSlop(float x, float y)
+        {
+            var slop = ViewConfiguration.Get(view.Context!)!.ScaledTouchSlop;
+            return x >= -slop && y >= -slop && x < view.Width + slop && y < view.Height + slop;
+        }
+
+        // Clicks the view on the Up of a plain tap. Any other Up goes to the view, which won't click: a finger that strayed cleared its
+        // pressed state, and a performed long press suppresses its click.
+        private bool ClickOnTapUp(MotionEvent motion)
+        {
+            if (motion.ActionMasked == MotionEventActions.Cancel)
+            {
+                _isTap = false;
+            }
+
+            if (motion.ActionMasked != MotionEventActions.Up)
+            {
+                return false;
+            }
+
+            // Reset first: the click may rebind the row and call ShowTitle again, which replaces this listener.
+            var isTap = _isTap && !_longPressed;
+            _isTap = false;
+            if (!isTap)
+            {
+                return false;
+            }
+
+            CancelView(motion);
+            view.PerformClick();
+            return true;
         }
 
         // Consuming an Up leaves the view without its own Up, so cancel its touch: that clears its pending long press and pressed state.

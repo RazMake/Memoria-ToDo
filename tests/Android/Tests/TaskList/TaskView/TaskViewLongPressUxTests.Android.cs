@@ -2,6 +2,7 @@ using Android.Views;
 using Android.Widget;
 using Google.Android.Material.Card;
 using Memoria.ToDo.Android.DeviceHost;
+using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -14,7 +15,7 @@ public sealed class TaskViewLongPressUxTests
     public async Task long_pressing_selects_a_title_word_and_a_mention_opens_a_card_that_can_show_all_details()
     {
         var services = new TaskViewTestServices();
-        services.UseContacts(TaskViewTestServices.Ana());
+        services.UseContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("location", "Cluj")));
         services.Add($"Plan budget with {TaskViewTestServices.OldAna}", $"Talk to {TaskViewTestServices.OldAna}");
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
@@ -35,7 +36,6 @@ public sealed class TaskViewLongPressUxTests
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
         });
 
-        var mention = 0;
         await screen.CheckAsync(activity =>
         {
             TaskViewViews.TapTitle(title, 2);
@@ -43,6 +43,13 @@ public sealed class TaskViewLongPressUxTests
             Assert.Null(TaskViewServices.Current.Get().Model.ExpandedTask);
             TaskViewViews.TapTitle(title, 2);
             Assert.NotNull(TaskViewServices.Current.Get().Model.ExpandedTask);
+        });
+
+        // The expansion re-renders the list, which rebinds the row; a press held while that render is pending would be cancelled.
+        var mention = 0;
+        await screen.CheckAsync(activity =>
+        {
+            title = TaskViewViews.TitleIn(TaskViewViews.RowTitled(TaskViewViews.ListOf(activity), "Plan budget with Ana Pop"));
             mention = title.Text!.IndexOf("Ana", StringComparison.Ordinal);
         });
         await TaskViewViews.LongPressTitleAsync(title, mention + 1, CardShown);
