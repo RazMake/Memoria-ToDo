@@ -4,6 +4,8 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+- The "@" suggestions now list the people whose name, alias or ID starts with what you typed first, then those that contain it, then those that only match in other details such as who they report to. Before, someone whose name started with what you typed could be missing from the list.
+
 ## 1.4.0
 
 - Teams links now ask which app should open them instead of going straight to your browser. You can choose work-profile Teams when your organization's policy allows it.

@@ -38,19 +38,32 @@ The user confirmed:
 - **A link in a title opens as a link**, and doesn't select the task.
 - **The checkbox's middle sits at the middle of the title's first line**, at any text size.
 - **Nothing is selected when Task View opens**, and the right side says "Select a task to see its description." It says that again when the selected task is deleted, hidden by search, or gone after a sync. A selected task with no description shows "No description." above its tags.
-- **Task View opens wide enough for both sides**, and can't be made so narrow that either side becomes unreadable: it opens at 1100 by 720 pixels with the left side taking 68% of the width and the right side 32%, as the user decided, and is at least 680 pixels wide, with the left side at least 300 and the right side at least 340. A bar between the sides moves the split, by mouse only: the user decided it's never a keyboard stop, so it never shows a focus rectangle. The split isn't remembered; each open starts at 68% and 32%.
+- **Task View opens wide enough for both sides**, and can't be made so narrow that either side becomes unreadable: it opens at 1100 by 720 pixels with the left side taking 68% of the width and the right side 32%, as the user decided, and is at least 680 pixels wide, with the left side at least 300 and the right side at least 340. A bar between the sides moves the split, by mouse only: the user decided it's never a keyboard stop, so it never shows a focus rectangle. The first open starts at 68% and 32%; later opens start where the user [last left the split](#task-view-remembers-where-the-split-was).
 - **Task View remembers its size and place on this device**, across closing it and restarting the app, as the user asked. It reopens where it last closed, through the platform's [saved place](README.md#a-saved-place-reopens-a-window-where-it-was), which owns the file, the checks, and what happens when the place is no longer on a screen. The user decided:
   - It's kept for this Windows user on this PC, in `task-view-placement.json` in the device folder, `%LocalAppData%\Memoria-ToDo`, and never synced, since each PC has its own screens. Another PC, or another Windows user on this PC, keeps its own.
   - It's saved each time Task View closes, for any reason, including Exit and an update's restart.
   - A maximized Task View reopens maximized, and keeps the size it had before it was maximized for when it's restored. One closed while minimized reopens as it was before it was minimized.
   - The first open on a device, or after the saved place can't be read or is no longer on a screen, opens at 1100 by 720 on the pointer's screen, as before.
-  - The split between the sides isn't kept, as above.
+  - The split between the sides is kept too, in a file of its own, [below](#task-view-remembers-where-the-split-was).
   - A copy run from a build folder uses the same device folder as the installed copy, so the two share Task View's place, as they share Auto update.
 - **Each side scrolls on its own.** The description shows at its full height inside the right side, so the right side scrolls, not the web view.
 - The web view starts in the background when Task View opens, and is released when it closes, so the tray app holds no browser while Task View is closed. Microsoft recommends creating WebView2 only for real web content, and no more instances than needed ([WebView2 performance](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/performance)).
 - A link to a deleted task shows "This task no longer exists." in the message line. A link to a resolved task shows the resolved tasks and selects it. A link to a hidden task clears the search if the search hides it, and [reveals its row](#a-click-on-a-groups-tag-collapses-or-expands-it) if its group is collapsed, then selects it. The left side scrolls to the task's row.
 - When the browser can't open a web link, Task View shows the error in its message line, the same line where a failed move, resolve, or delete says why.
 - The [Close window shortcut](configure.md#esc-and-the-close-window-shortcut-close-the-window), Shift+Esc at first, closes Task View from any control, even while a task is being edited, exactly as its close button does.
+
+### Task View remembers where the split was
+
+The user asked that Task View keep the split between its sides across sessions, on this device, as it keeps its size and place: a later open starts with the bar where it was when Task View last closed. This reverses the earlier decision that each open starts at 68% and 32%. The user asked only that it's kept; the rest was decided by the session, each a decision to confirm:
+
+- **What's kept is the right side's share of the two sides' width**, a number between 0 and 1, such as 0.32, read from the platform's split panes as [`RightShare`](README.md#split-panes-search-band-and-drag-parts-serve-every-window-that-needs-them). A share, not pixels, so a split kept in a wide window still fits a narrower one. Only dragging the bar changes it; resizing the window, or a side held at its minimum width, doesn't.
+- **A later open passes the kept share back to the split panes**, as the right side's share, with the rest as the left side's. The [minimum widths](#tasks-show-grouped-by-tag-beside-the-selected-tasks-description) still hold: when the window is too narrow for the kept share, a side stays at its minimum, and the kept share returns once the window is wide enough again.
+- **It's kept in `task-view-split.json` in the same device folder as the place**, for this Windows user on this PC, and never synced. It holds `{"version":1,"rightShare":0.32}`, following the [JSON file rules](../modules.md#stores-share-one-json-style-and-one-set-of-file-rules). It's a file of its own, owned by the Task list, so the platform's saved place stays the same for every window and `task-view-placement.json` keeps its format.
+- **It's saved each time Task View closes, for any reason**, including Exit and an update's restart, as the place is. Closing without moving the bar saves the same share again.
+- **A missing file starts at 68% and 32%** and logs nothing, as a first open does.
+- **A file that can't be read, has a newer version, has no `rightShare`, or holds a share that isn't a number above 0 and below 1 also starts at 68% and 32%.** It logs a Warning with the file's path and the reason, and the next close replaces it. This follows the [saved place's](README.md#a-saved-place-reopens-a-window-where-it-was) rules.
+- **A share that can't be saved logs a Warning** with the file's path and the exception. Task View still closes, and the next open uses the old file. Nothing shows to the user, here or above.
+- **Only Task View keeps its split.** The Contacts window uses the same split panes but [remembers nothing](contact-list.md#the-groups-show-on-the-left-and-the-selected-contacts-details-on-the-right) between openings, as before.
 
 ### Mentions show each contact's current details
 
@@ -191,6 +204,7 @@ The user also confirmed:
 - **Ctrl+F always searches in Task View**, the user decided, even when the user made it the [Save shortcut](configure.md#the-save-shortcut-saves-an-edit-in-any-window): it moves to the search box and leaves an open edit open. In a row's right-click menu, it closes the menu first. When an edit ends with the focus inside the editor, the focus goes back to the selected task's row.
 - **The row keys work from the right side too**, the user decided. A click on the right side, such as on the description, gives it the focus, and then each row key in the table acts on the selected task as on its row, Alt+Up and Alt+Down included.
 - **The row keys act only while the right side itself has the focus and shows the selected task.** Keys in the tag control and in an open description edit, its Preview included, keep their own meaning.
+- **The right side has the focus wherever inside it the focus lands**, except in the tag control and an open edit: on its pane, or on the formatted description that a click on it gives the focus to. So a click on the description followed by F2 opens Edit Description, as a click on the title followed by F2 does; the user reported that it didn't. Decided by the session, a decision to confirm: in the Markdown source that shows when the [web view fails](#failure-modes), the row keys act too. The source can't be edited, so it keeps its keys for selecting and copying text, such as the arrows and Ctrl+C, none of which is a row key.
 - **The row keys still act when a collapsed group hides the selected task's row**, whose description still shows, as the user decided: Shift+F2 expands the group to edit the title in its row, Alt+Up and Alt+Down do nothing, and the other keys act as usual.
 - **The list itself is never a keyboard stop**, the user decided, so it never shows a focus rectangle around the whole list. Tab goes straight to a row. A focused row shows only its selection, with no dashed focus rectangle of its own.
 - Delete asks for no confirmation. The task disappears at once, and an Undo bar shows for about 10 seconds.
@@ -429,7 +443,7 @@ public static class ViewTasksWindow
 {
     /// Creates Task View. The window, and its description web view, are made only on IViewTasksWindow.Show;
     /// the web view is released when the window closes. deviceFolder must be a full path: Task View keeps its
-    /// size and place in it, on this device only.
+    /// size, place, and split in it, on this device only.
     public static IViewTasksWindow Create(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts,
         IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time, IClipboard clipboard,
         IImageFileChooser imageFiles, IFileSystem files, Func<IDescriptionWebView> createWebView, IDefaultBrowser browser,
@@ -473,7 +487,7 @@ What each of `Create`'s arguments is for:
 - `saveKeys`: the platform's [Save keys](README.md#the-save-shortcut-saves-in-any-window-that-edits), on which Edit Description and Edit Title save.
 - `pointer`: the mouse, for drags. The composition root makes one and passes it to each window module, as the [platform](README.md#split-panes-search-band-and-drag-parts-serve-every-window-that-needs-them) says.
 - `keepAwake`: [Keep awake's](keep-awake.md#public-interface) status, for the Prevent screen saver icon.
-- `deviceFolder`: the folder that holds `task-view-placement.json`, Task View's [saved place](README.md#a-saved-place-reopens-a-window-where-it-was), on this device only. The file's name lives in the Task list, which owns the window. `Create` throws `ArgumentException` when the folder isn't a full path, as Updates' does.
+- `deviceFolder`: the folder that holds `task-view-placement.json`, Task View's [saved place](README.md#a-saved-place-reopens-a-window-where-it-was), and `task-view-split.json`, its [saved split](#task-view-remembers-where-the-split-was), on this device only. The files' names live in the Task list, which owns the window. `Create` throws `ArgumentException` when the folder isn't a full path, as Updates' does.
 - `logger`: the log, last, as [Logging](../logging.md#public-interface) says.
 
 The user also decided:
@@ -512,6 +526,7 @@ The user also decided:
 - **A Tasks call from the list throws any other failure the call doesn't document**: the list doesn't report it, since [each module reports only its expected failures](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it), so the platform logs it and shows it in an error box, and the app keeps running.
 - **Task View's saved place is missing, can't be read, has a newer version, or isn't on any screen now**, such as after a monitor was unplugged: Task View opens at its first size on the pointer's screen, as the [saved place](README.md#a-saved-place-reopens-a-window-where-it-was) decides, and nothing shows to the user. The next close saves over it.
 - **Task View's place can't be saved when it closes**: Task View still closes, nothing shows, and its next open uses the previous saved place, or the first size. A Warning in the log says why.
+- **Task View's saved split is missing, can't be read, has a newer version, or holds an invalid share, or can't be saved when Task View closes**: Task View opens at 68% and 32%, or closes, as its [saved split](#task-view-remembers-where-the-split-was) says. Nothing shows to the user.
 - **Prevent screen saver failed**: the icon shows the error color, and its tooltip says why, as [Keep awake](keep-awake.md#failure-modes) gives it.
 
 ## Ruled out
@@ -645,7 +660,15 @@ The options below were considered and rejected, grouped by decision.
   - **In Rendering, as a function that says whether Markdown mentions an ID**: a search rule in the module that draws text, with no second caller yet.
 - How Task View remembers its size and place:
   - **Saved also at the end of each move or resize**: a crash would keep the last place, but each drag would write a file while the user works.
-  - **Keeping the split between the sides too**: the file and Task View's code would grow for a part the user didn't ask for.
+  - **Keeping the split between the sides too**: the file and Task View's code would grow for a part the user didn't ask for. The user later asked for it, so it's kept, in a [file of its own](#task-view-remembers-where-the-split-was).
+- How Task View remembers its split:
+  - **A new field in `task-view-placement.json`**: the platform's saved place serves every window, so it would hold a field only Task View uses, or raise its version, which makes an older copy of the app drop the place.
+  - **A saved split in the platform, beside the saved place**: only Task View keeps a split, so it stays in the Task list until a second window needs it.
+  - **Each side's width in pixels**: a split kept in a wide window wouldn't fit a narrower one, and a side held at its minimum width, or a minimized window, would save a split the user never set.
+  - **Saved at the end of each drag of the bar**: the split panes would need a drag event, and each drag would write a file, for no gain over saving on close.
+  - **The share falling back to the nearest valid value when it's out of range**: it would hide a file that was changed by hand or damaged; the default and a Warning say so instead, as the saved place does.
+- Which keys act after a click on the description:
+  - **Making the formatted description unable to take the focus, so the focus lands on the pane**: it would fix Task View, but the Formatted view also serves What is new, and the rule would still break for anything else inside the pane that takes the focus.
 - How the status bar shows Prevent screen saver:
   - **An icon that turns the setting on or off when clicked**: a click by mistake would change a setting that stays, where Configure shows it with its help line.
   - **The icon in Add's status bar too**: Add is a quick entry window, and the setting doesn't change while it's open.

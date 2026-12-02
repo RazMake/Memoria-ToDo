@@ -6,6 +6,14 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+- Task View, the window that lists your tasks, now remembers where you dragged the bar between the list and the details. Next time it opens with the bar where you left it. Before, the split always started at the same place.
+
+- In Task View, F2, Delete, Enter, Ctrl+D and Alt+Up or Alt+Down now work on the selected task after you click its description. Before, they did nothing there.
+
+- The "@" suggestions now list the people whose name, alias or ID starts with what you typed first, then those that contain it, then those that only match in other details such as who they report to. Before, typing a manager's alias could fill the seven suggestions with their reports and hide the manager.
+
+- When you edit a task, the cursor now stays in view after you press Enter at the end of a long line and after a formatting command, a snippet, or a suggestion. The Description field and the right side of Task View scroll to the cursor's line. Before, the cursor could end up below the visible text.
+
 ## 1.6.0
 
 - On the desktop, when you clone an empty repository in Configure, the app now adds a small set of example tasks and contacts to it. Change or delete them as you like. If they can't be added, Configure says why and doesn't finish the clone.

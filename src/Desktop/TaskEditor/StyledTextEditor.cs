@@ -29,6 +29,8 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
     private readonly ITheme _theme;
     private readonly MarkdownStyler _styler;
     private bool _stylingQueued;
+    private bool _caretInViewQueued;
+    private bool _showAfterStyling;
 
     public StyledTextEditor(string automationId, MarkdownField field, ITheme theme, IContacts contacts, IPointerPosition pointer, Serilog.ILogger logger)
     {
@@ -66,7 +68,11 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
             QueueStyling();
             Changed?.Invoke();
         };
-        TextArea.Caret.PositionChanged += (_, _) => Changed?.Invoke();
+        TextArea.Caret.PositionChanged += (_, _) =>
+        {
+            QueueCaretInView();
+            Changed?.Invoke();
+        };
         TextArea.TextEntered += (_, e) => TextEntered?.Invoke(e.Text);
         TextArea.LostKeyboardFocus += (_, _) => FocusLost?.Invoke();
         TextArea.TextView.ScrollOffsetChanged += (_, _) => Scrolled?.Invoke();
@@ -187,6 +193,38 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
         Setters = { new Setter(BorderBrushProperty, new DynamicResourceExtension(borderBrush), BorderName) },
     };
 
+    // Every key and command moves the caret, so showing the caret's line once the layout has caught up with the change, once
+    // for any number of moves queued before it, covers them all. The mouse wheel moves no caret, so it scrolls freely.
+    private void QueueCaretInView()
+    {
+        if (_caretInViewQueued)
+        {
+            return;
+        }
+
+        _caretInViewQueued = true;
+        Dispatcher.InvokeAsync(ShowCaret, DispatcherPriority.Render);
+    }
+
+    // Scrolls the field to the caret, then whatever scrolls around the field, such as Task View's right side, to the same line.
+    private void ShowCaret()
+    {
+        _caretInViewQueued = false;
+
+        // A restyle still queued can change font sizes and wrapping, so the caret is shown again once it has run.
+        _showAfterStyling = _stylingQueued;
+        var view = TextArea.TextView;
+        if (!IsLoaded || !TextArea.IsKeyboardFocusWithin || view.Document is null)
+        {
+            return;
+        }
+
+        TextArea.Caret.BringCaretToView();
+        var line = TextArea.Caret.CalculateCaretRectangle();
+        line.Offset(-view.ScrollOffset.X, -view.ScrollOffset.Y);
+        view.BringIntoView(line);
+    }
+
     private void QueueStyling()
     {
         if (_stylingQueued)
@@ -203,5 +241,10 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
         _stylingQueued = false;
         _styler.Update(StyledSpans.Of(Text, _field));
         TextArea.TextView.Redraw();
+        if (_showAfterStyling)
+        {
+            _showAfterStyling = false;
+            QueueCaretInView();
+        }
     }
 }

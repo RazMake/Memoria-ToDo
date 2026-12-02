@@ -122,7 +122,16 @@ Proposed, each a decision to confirm:
 - A date is searched as `yyyy-MM-dd`, as the file holds it.
 - The text is split on whitespace, and each word is matched as a substring. A key field is searched by its stored key, not its entry's name.
 - The group name and unknown fields aren't searched.
-- Matches come sorted by `fullName`, then `id`, ignoring case.
+
+Decided by the session, each a decision to confirm, after the user reported that "@min" didn't show a contact whose first name is Min among the seven "@" choices:
+
+- **Matches come best first, then by `fullName`, then `id`, ignoring case.** Which contacts match doesn't change; only their order does. Each typed word gets one of three ranks, and a contact takes the worst rank among its words:
+  1. **The word starts a name**: the start of `fullName` or of any word in it, or of `firstName`, the stored `nickname`, `alias`, or `id`.
+  2. **The word appears inside a name**: anywhere else in one of those fields.
+  3. **The word appears only in another field**, such as `reportsTo` or `location`.
+- **Empty search text lists everyone by `fullName`, then `id`**, as before, since every contact ranks the same.
+- So for "min", contacts whose first name or last name is Min come first, then one whose alias is `aleeming`, then the people whose `reportsTo` is `aleeming`.
+- **Every caller gets this order**, since it's the one search: the "@" lists, which show its first seven, the MCP server's `search_contacts`, and the Local API's contact search. The Contacts window shows its matches in their groups, by full name, so its order doesn't change.
 
 ### Saving, adding, and deleting change one group file
 
@@ -449,7 +458,8 @@ public interface IContacts
     /// The contacts whose reportsTo finds this contact, by full name.
     IReadOnlyList<Contact> DirectReportsOf(Contact contact);
 
-    /// Contacts with every word of text in a known field, ignoring case, by full name, then ID.
+    /// Contacts with every word of text in a known field, ignoring case: first those whose every word starts a name,
+    /// then those whose every word is in a name, then the rest; each by full name, then ID.
     IReadOnlyList<Contact> Search(string text);
 
     /// The template's text for the contact, or its full name when it lacks a value the template names, as Markdown
@@ -686,6 +696,13 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
   - **Contacts publishes the value rules, and each app keeps its labels**: the phone would hold a second copy of about 15 labels, which change together.
   - **The phone's card shows its own, smaller content**: the common fields and each value's text would have two homes, and the cards would drift apart.
   - **A new reference type, such as a group name and an ID, for the contact a value names** (decided by the session, a decision to confirm): the screens find the group through `Groups`, as they do for `ContactOf`.
+- How search orders its matches, decided by the session:
+  - **Only by full name, then ID**, the earlier rule: a word in many people's `reportsTo`, such as a manager's alias, fills the seven "@" choices before a contact whose own name starts with it.
+  - **Ranking only the "@" list's choices, leaving search by full name**: the "@" list and the MCP server's search would give two orders for the same text, and the rule would live in a caller.
+  - **Two ranks, names and other fields**: a contact whose alias only holds the word inside it, such as "min" in `aleeming`, would still come before one whose first name is Min.
+  - **A score for how much of a name the word covers, or for how close the match is**: harder to predict and to test, for a list of seven where three ranks already put the expected contact first.
+  - **Showing only name matches in the "@" list**: a contact found only by a field such as `location` couldn't be mentioned by it, which search finds today.
+  - **A second method that ranks, beside `Search`**: two searches on `IContacts` for callers to choose between, when every caller is served by the ranked one.
 
 ## Open questions
 

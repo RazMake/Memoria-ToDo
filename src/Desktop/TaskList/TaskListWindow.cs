@@ -36,6 +36,8 @@ internal sealed class TaskListWindow : Window
     private readonly ILogger _logger;
     private readonly FormattedDescription _description;
     private readonly DetailsPane _details;
+    private readonly SavedSplit _split;
+    private SplitPanes? _sides;
     private readonly GroupedRows _rows;
     private readonly GroupCollapse _collapse = new();
     private readonly ListFilter _filter;
@@ -69,8 +71,10 @@ internal sealed class TaskListWindow : Window
 
     public TaskListWindow(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
         IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files, IDescriptionWebView webView,
-        IDefaultBrowser browser, ListSync sync, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IKeepAwakeStatus keepAwake, string? message, Action<string> carry, ILogger logger)
+        IDefaultBrowser browser, ListSync sync, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer,         IKeepAwakeStatus keepAwake,
+                string? message, Action<string> carry, SavedSplit split, ILogger logger)
     {
+                _split = split;
         _sync = sync;
         _contacts = contacts;
         _filter = new ListFilter(contacts);
@@ -191,6 +195,7 @@ internal sealed class TaskListWindow : Window
         _tasks.Changed -= OnChanged;
         _tagOrder.Changed -= OnChanged;
         _filter.Dispose();
+        _split.Write(_sides!.RightShare);
         try
         {
             _pending.Commit();
@@ -219,7 +224,9 @@ internal sealed class TaskListWindow : Window
         };
         KeyboardNavigation.SetIsTabStop(left, false);
         AutoScroll.Attach(left, _time, pointer => _rows.ContinueDrag(left.TranslatePoint(pointer, _rows)));
-        var sides = new SplitPanes(left, 68, 300, _details, 32, 340);
+        var share = _split.Read();
+        _sides = new SplitPanes(left, 1 - share, 300, _details, share, 340);
+        var sides = _sides;
 
         // A grid, not a dock panel: Tab follows the order the children are added, and the status bar's Sync button comes last,
         // after the list, while the bar still sits at the bottom.
@@ -839,10 +846,11 @@ internal sealed class TaskListWindow : Window
         {
             e.Handled = ActOnRow(row, modifiers, key);
         }
-        else if (ReferenceEquals(e.OriginalSource, _details) && _editing.Describing is null && _selected is { } selected)
+        else if (RightSideKeys.ActionFor(e.OriginalSource, _details, _tagEditor, _editing.Describing is not null, _selected is not null, modifiers, key) is not null
+            && _selected is { } selected)
         {
-            // The pane itself has the focus and shows the selected task, so the row keys act on that task, in its first row
-            // when one shows it. Up and Down stay with the pane, which scrolls on them.
+            // Focus anywhere on the right side, except the tag control and an open edit, shows the selected task, so the row keys
+            // act on that task, in its first row when one shows it. Up and Down stay with the pane, which scrolls on them.
             e.Handled = ActOnRowKeys(selected, _rows.FirstRowOf(selected.Id), modifiers, key);
         }
     }

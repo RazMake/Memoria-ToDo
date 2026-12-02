@@ -33,6 +33,9 @@ internal sealed class ListServices : ListTasks
     /// <summary>Where the platform keeps Task View's saved place: <c>task-view-placement.json</c> in <see cref="DeviceFolder"/>, in <see cref="ListTasks.Files"/>.</summary>
     public string PlacementFile => Path.Combine(DeviceFolder, "task-view-placement.json");
 
+    /// <summary>Where Task View keeps its saved split: <c>task-view-split.json</c> in <see cref="DeviceFolder"/>, in <see cref="ListTasks.Files"/>.</summary>
+    public string SplitFile => Path.Combine(DeviceFolder, "task-view-split.json");
+
     /// <summary>The Close window keys Task View is attached to; a test sets them as Configure does.</summary>
     public CloseWindowKeys CloseWindowKeys { get; } = new();
 

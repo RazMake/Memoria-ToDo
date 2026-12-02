@@ -50,7 +50,11 @@ public interface IContacts
     /// <summary>The contacts whose reportsTo finds this contact, by full name.</summary>
     IReadOnlyList<Contact> DirectReportsOf(Contact contact);
 
-    /// <summary>Contacts with every word of text in a known field, ignoring case, by full name, then ID.</summary>
+    /// <summary>
+    /// Contacts with every word of text in a known field, ignoring case, best first, then by full name, then ID. A word ranks 1
+    /// at the start of the first name, stored nickname, alias, ID, or any word of the full name; 2 anywhere else in those fields;
+    /// 3 when only other fields hold it. A contact takes its worst word's rank. Blank text gives everyone.
+    /// </summary>
     IReadOnlyList<Contact> Search(string text);
 
     /// <summary>

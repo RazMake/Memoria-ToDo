@@ -188,6 +188,104 @@ public sealed class SearchTests
         Assert.Equal(["1", "3", "4", "5", "2"], Found(""));
     }
 
+    // Ranking: a word that starts a name, then one inside a name, then one only in another field.
+
+    [Fact]
+    public void Lists_name_starts_first_then_a_word_inside_the_alias_then_matches_in_other_fields()
+    {
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("reportsTo", "aleeming")),
+            ContactFiles.Person("2", "Beth Ray", ("reportsTo", "aleeming")),
+            ContactFiles.Person("3", "Aaron Zed", ("alias", "aleeming")),
+            ContactFiles.Person("4", "Zoe Minh"),
+            ContactFiles.Person("5", "Min Lu"),
+            ContactFiles.Person("6", "Cy Nobody"));
+
+        Assert.Equal(["5", "4", "3", "1", "2"], Found("min"));
+    }
+
+    [Theory]
+    [InlineData("MIN", "Zed", "firstName", "Minnie")]
+    [InlineData("min", "Zed", "nickname", "Minty Fresh")]
+    [InlineData("min", "Zed", "alias", "min7")]
+    [InlineData("min", "Zed", "id", "min7")]
+    [InlineData("min", "Zed Minor", "title", "")]
+    [InlineData("min", "Minor Zed", "title", "")]
+    public void Ranks_a_word_that_starts_the_first_name_nickname_alias_ID_or_a_full_name_word_before_the_rest(string typed, string fullName, string field, string value)
+    {
+        var id = field == "id" ? value : "9";
+        (string, string)[] fields = field == "id" ? [] : [(field, value)];
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("alias", "xmin")),
+            ContactFiles.Person("2", "Ben Ray", ("location", "min")),
+            ContactFiles.Person(id, fullName, fields));
+
+        Assert.Equal([id, "1", "2"], Found(typed));
+    }
+
+    [Theory]
+    [InlineData("firstName", "xminnie")]
+    [InlineData("nickname", "big minty")]
+    [InlineData("alias", "aleeming")]
+    [InlineData("id", "xmin7")]
+    public void Ranks_a_word_found_elsewhere_in_the_first_name_nickname_alias_or_ID_before_one_found_only_in_another_field(string field, string value)
+    {
+        var id = field == "id" ? value : "9";
+        (string, string)[] fields = field == "id" ? [] : [(field, value)];
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("location", "min")),
+            ContactFiles.Person(id, "Zed Ray", fields));
+
+        Assert.Equal([id, "1"], Found("min"));
+    }
+
+    [Fact]
+    public void Ranks_a_word_inside_a_full_name_word_before_one_found_only_in_another_field()
+    {
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("location", "min")),
+            ContactFiles.Person("2", "Zed Admin"));
+
+        Assert.Equal(["2", "1"], Found("min"));
+    }
+
+    [Fact]
+    public void Gives_a_contact_the_worst_rank_among_the_typed_words()
+    {
+        Seed(
+            ContactFiles.Person("1", "Amy", ("alias", "aleeming")),
+            ContactFiles.Person("2", "Min Lu", ("reportsTo", "aleeming")),
+            ContactFiles.Person("3", "Zed Minh", ("alias", "alex")));
+
+        Assert.Equal(["3", "1", "2"], Found("min ale"));
+    }
+
+    [Fact]
+    public void Sorts_matches_of_one_rank_by_full_name_then_ID_ignoring_case()
+    {
+        Seed(
+            ContactFiles.Person("5", "min lu"),
+            ContactFiles.Person("4", "Min Lu"),
+            ContactFiles.Person("3", "Zed Min"),
+            ContactFiles.Person("1", "ann min"),
+            ContactFiles.Person("2", "Cy Zed", ("location", "min")),
+            ContactFiles.Person("6", "Abe Zed", ("location", "min")));
+
+        Assert.Equal(["1", "4", "5", "3", "6", "2"], Found("min"));
+    }
+
+    [Fact]
+    public void Finds_the_same_contacts_whatever_their_rank_and_leaves_out_the_rest()
+    {
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("reportsTo", "aleeming")),
+            ContactFiles.Person("2", "Zoe Minh"),
+            ContactFiles.Person("3", "Aaron Zed", ("alias", "aleeming")),
+            ContactFiles.Person("4", "Cy Nobody"));
+
+        Assert.Equal(["1", "2", "3"], Found("min").Order().ToList());
+    }
+
     [Fact]
     public void Searches_contacts_of_every_group()
     {

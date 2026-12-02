@@ -42,6 +42,18 @@ public sealed class SplitPanes : Grid
         Children.Add(right);
     }
 
+    /// <summary>The right side's share of the two shares, between 0 and 1, as the user last left the bar.</summary>
+    /// <remarks>Read from the columns' star values, which only the bar changes, not from their widths, which a resize or a minimum width moves.</remarks>
+    public double RightShare
+    {
+        get
+        {
+            var left = ColumnDefinitions[0].Width.Value;
+            var right = ColumnDefinitions[2].Width.Value;
+            return right / (left + right);
+        }
+    }
+
     private static void RequirePositiveFinite(double share, [CallerArgumentExpression(nameof(share))] string? name = null)
     {
         if (!(share > 0 && double.IsFinite(share)))

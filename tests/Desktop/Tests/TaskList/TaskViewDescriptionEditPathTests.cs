@@ -19,6 +19,7 @@ public class TaskViewDescriptionEditPathTests
         var services = new ListServices();
         services.Add("Call Ana", "About the invoice");
         services.Add("Buy milk", "Oat milk", "home");
+        services.Add("Long note", string.Join('\n', Enumerable.Range(1, 12).Select(n => $"Line {n}")) + "\n- " + string.Join(' ', Enumerable.Repeat("a long line of words that wraps", 12)));
         using var screen = new TaskListScreen(services);
 
         screen.PressOn("Buy milk", Key.F2);
@@ -53,6 +54,12 @@ public class TaskViewDescriptionEditPathTests
         Assert.Equal(["Call Ana"], screen.SelectedTitles);
         Assert.Contains("About the invoice", screen.Web.Page);
 
+        screen.PressOnDescription(Key.F2);
+        Assert.True(screen.IsEditing("Call Ana"));
+        Assert.True(screen.EditedDescriptionCursorIsAtEnd);
+        screen.Press(Key.Escape);
+        Assert.False(screen.IsEditingAny);
+
         screen.PressOn("Call Ana", Key.F2);
         screen.OpenAddTagMenu("Call Ana");
         screen.ChooseMenuTag("home");
@@ -64,5 +71,12 @@ public class TaskViewDescriptionEditPathTests
         Assert.True(screen.IsEditing("Call Ana"));
         Assert.Equal(["home"], screen.PillTags("Call Ana"));
         Assert.Empty(services.Stored("Call Ana").Tags);
+
+        screen.Window.Height = 380;
+        screen.ClickRow("Long note");
+        screen.Press(Key.F2);
+        screen.PutCursorAtEndOfDescription();
+        screen.Press(Key.Enter);
+        Assert.True(screen.EditedDescriptionCursorLineShows);
     }
 }

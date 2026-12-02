@@ -71,6 +71,23 @@ public class MentionChoicesTests
     }
 
     [Fact]
+    public void Lists_the_contacts_whose_name_starts_with_the_query_before_other_matches_within_the_seven_choices()
+    {
+        f.SeedGroup("friends", 2000,
+            ContactFiles.Person("r1", "Abe A", ("reportsTo", "aleeming")), ContactFiles.Person("r2", "Abe B", ("reportsTo", "aleeming")),
+            ContactFiles.Person("r3", "Abe C", ("reportsTo", "aleeming")), ContactFiles.Person("r4", "Abe D", ("reportsTo", "aleeming")),
+            ContactFiles.Person("r5", "Abe E", ("reportsTo", "aleeming")), ContactFiles.Person("r6", "Abe F", ("reportsTo", "aleeming")),
+            ContactFiles.Person("r7", "Abe G", ("reportsTo", "aleeming")), ContactFiles.Person("r8", "Abe H", ("reportsTo", "aleeming")),
+            ContactFiles.Person("al", "Zed Alias", ("alias", "aleeming")),
+            ContactFiles.Person("mn", "Min Lu"));
+        f.Load();
+
+        Assert.Equal(
+            ["Min Lu", "Zed Alias", "Abe A", "Abe B", "Abe C", "Abe D", "Abe E"],
+            Names(choices.Find("min")));
+    }
+
+    [Fact]
     public void Lists_no_contact_when_the_search_finds_none()
     {
         Assert.Empty(choices.Find("nobody"));

@@ -18,6 +18,7 @@ namespace Memoria.ToDo.Desktop.TaskList;
 public static class ViewTasksWindow
 {
     private const string PlacementFileName = "task-view-placement.json";
+    private const string SplitFileName = "task-view-split.json";
 
     /// <summary>
     /// Creates Task View. The window, and its description web view, are made only on <see cref="IViewTasksWindow.Show"/>;
@@ -55,7 +56,8 @@ public static class ViewTasksWindow
         }
 
         var placement = new SavedWindowPlacement(files, Path.Combine(deviceFolder, PlacementFileName), "Task View's place", logger);
-        return new Opener(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, keepAwake, placement, logger);
+        return new Opener(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, keepAwake, placement,
+            new SavedSplit(files, Path.Combine(deviceFolder, SplitFileName), logger), logger);
     }
 
     // Holds a failure from a delete finished while the window closed, so the next window shows it, and the sync
@@ -70,7 +72,7 @@ public static class ViewTasksWindow
         public Opener(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
             IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
             Func<IDescriptionWebView> createWebView, IDefaultBrowser browser, ISyncService sync, CloseWindowKeys closeWindowKeys,
-            IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IKeepAwakeStatus keepAwake, SavedWindowPlacement placement, ILogger logger)
+            IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IKeepAwakeStatus keepAwake, SavedWindowPlacement placement, SavedSplit split, ILogger logger)
                     {
             _window = new SingleWindow(() =>
             {
@@ -80,7 +82,7 @@ public static class ViewTasksWindow
                 try
                 {
                     var window = new TaskListWindow(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, webView,
-                        browser, listSync, updates, saveKeys, pointer, keepAwake, message, failure => _carried = failure, logger);
+                        browser, listSync, updates, saveKeys, pointer, keepAwake, message, failure => _carried = failure, split, logger);
                     _carried = null;
                     closeWindowKeys.Attach(window);
                     _current = window;

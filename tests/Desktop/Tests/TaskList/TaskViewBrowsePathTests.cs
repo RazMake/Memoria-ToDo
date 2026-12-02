@@ -9,7 +9,7 @@ namespace Memoria.ToDo.Desktop.TaskList.Tests;
 /// Path 1, opening Task View and moving around it: the window is active and titled, the search box has the focus, the groups are
 /// alphabetical with No tag last, a click selects a task and shows its description, the arrow keys go between the search box and
 /// the rows, a group collapses and expands, and closing and showing the window again starts it fresh. The status bar's sun shows the Prevent screen saver state and follows it, and the window reopens where
-/// the user left it.
+/// the user left it, with the split between the sides where it was left.
 /// </summary>
 [UX("TaskList")]
 [Collection(ScreenTests.Collection)]
@@ -20,12 +20,14 @@ public class TaskViewBrowsePathTests
     {
         var services = new ListServices();
         services.KeepAwake.State = new KeepAwakeState(true, false, null);
+        services.Files.WriteFile(services.SplitFile, """{"version":1,"rightShare":0.5}"""u8);
         services.Add("Plain");
         services.Add("Both", "", "work", "errand");
         services.Add("Buy milk", "Remember the oat milk", "errand");
         using var screen = new TaskListScreen(services);
 
         Assert.True(screen.Window.IsActive);
+        Assert.InRange(screen.RightSideShare, 0.49, 0.51);
         Assert.Equal("Task View", screen.Window.Title);
         Assert.True(screen.SearchHasFocus);
         Assert.Equal(["errand", "work", "No tag"], screen.GroupNames);
@@ -69,13 +71,24 @@ public class TaskViewBrowsePathTests
         services.KeepAwake.Publish(new KeepAwakeState(true, false, "Access is denied."));
         Assert.StartsWith("Prevent screen saver isn't working:", KeepAwakeIcon.ToolTipOf(icon));
 
+        screen.DragSplit(100);
+        var dropped = screen.RightSideShare;
+        Assert.InRange(dropped, 0.38, 0.45);
         screen.Window.Left -= 40;
         var movedLeft = screen.Window.Left;
         screen.Window.Close();
         Assert.True(services.Files.FileExists(services.PlacementFile));
+        using (var saved = System.Text.Json.JsonDocument.Parse(services.Files.ReadFile(services.SplitFile)))
+        {
+            Assert.Equal(1, saved.RootElement.GetProperty("version").GetInt32());
+            Assert.InRange(saved.RootElement.GetProperty("rightShare").GetDouble(), dropped - 0.01, dropped + 0.01);
+        }
+
         screen.View.Show();
 
         Assert.True(screen.View.IsOpen);
+        Assert.InRange(screen.RightSideShare, dropped - 0.01, dropped + 0.01);
+        Assert.True(screen.RightSideWidth >= 339.5);
         Assert.InRange(screen.Window.Left, movedLeft - 2, movedLeft + 2);
         Assert.StartsWith("Prevent screen saver isn't working:", KeepAwakeIcon.ToolTipOf(KeepAwakeIcon.In(screen.Window)!));
         Assert.Equal(["errand", "work", "No tag"], screen.GroupNames);

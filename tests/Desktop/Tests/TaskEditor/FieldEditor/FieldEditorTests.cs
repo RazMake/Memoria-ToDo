@@ -169,6 +169,104 @@ public class FieldEditorTests
     }
 
     [WpfFact]
+    public void The_cursor_stays_in_view_after_Enter_a_list_Enter_a_command_a_heading_and_a_key_after_the_wheel_in_both_editors()
+    {
+        var longLine = string.Join(" ", Enumerable.Repeat("wrapping", 60));
+
+        using var description = FieldEditorHost.OpenDescription(height: 300);
+        var field = (TextEditor)EditorFields.Field(description.Editor, EditorFields.Description);
+
+        description.Edit(LongText + "\n" + longLine);
+        PutCursorAtTheEndInView(description, field);
+        description.Press(Key.Enter);
+        Assert.EndsWith("\n", description.Text);
+        Assert.True(CursorLineIsInView(description, field), "Enter at the end of a long line left the cursor out of view.");
+
+        description.Edit(LongText + "\n- " + longLine);
+        PutCursorAtTheEndInView(description, field);
+        description.Press(Key.Enter);
+        Assert.EndsWith("\n- ", description.Text);
+        Assert.True(CursorLineIsInView(description, field), "Enter that continues a list left the cursor out of view.");
+
+        description.Edit(LongText + "\n" + longLine);
+        PutCursorAtTheEndInView(description, field);
+        var before = description.Text;
+        description.Press(Key.LeftCtrl, Key.LeftShift, Key.G);
+        Assert.NotEqual(before, description.Text);
+        Assert.True(CursorLineIsInView(description, field), "A command that adds lines left the cursor out of view.");
+
+        // The heading's larger font is applied when the editor restyles, after the cursor was first brought into view.
+        description.Edit(LongText + "\n" + longLine);
+        PutCursorAtTheEndInView(description, field);
+        description.Press(Key.LeftCtrl, Key.D1);
+        Assert.EndsWith("\n# " + longLine, description.Text);
+        Assert.True(CursorLineIsInView(description, field), "A heading on a long wrapped last paragraph left the cursor out of view.");
+
+        description.Edit(LongText + "\n" + longLine);
+        PutCursorAtTheEndInView(description, field);
+        var cursor = description.Selection;
+        field.ScrollToVerticalOffset(0);
+        Settle(description);
+        Assert.Equal(0, field.VerticalOffset);
+        Assert.Equal(cursor, description.Selection);
+        Assert.False(CursorLineIsInView(description, field), "The scroll should have moved the view away from the cursor.");
+        description.Type("x");
+        Assert.True(CursorLineIsInView(description, field), "The key after the scroll didn't bring the cursor back.");
+
+        using var title = FieldEditorHost.OpenTitle();
+        var titleField = (TextEditor)EditorFields.Field(title.Editor, EditorFields.Title);
+        title.Edit(string.Join(" ", Enumerable.Repeat("a very long title", 30)));
+        titleField.Select(title.Text.Length, 0);
+        titleField.ScrollToHorizontalOffset(0);
+        Settle(title);
+        title.Press(Key.LeftCtrl, Key.B);
+        Assert.Contains("**", title.Text);
+        Assert.True(CursorIsInViewSideways(title, titleField), "A command at the end of a long title left the cursor out of view.");
+    }
+
+    // Selects the end of the field's text and scrolls the field to its bottom, as a user who typed there sees it.
+    private static void PutCursorAtTheEndInView<T>(FieldEditorHost<T> host, TextEditor field)
+        where T : FrameworkElement
+    {
+        host.Focus();
+        field.Select(field.Document.TextLength, 0);
+        field.ScrollToEnd();
+        Settle(host);
+        Assert.True(CursorLineIsInView(host, field), "The test could not start with the cursor in view.");
+    }
+
+    // Flushes the dispatcher at ContextIdle, below the Background priority the editor restyles at, so a finished restyle's font
+    // and wrapping changes are laid out before the caller measures.
+    private static void Settle<T>(FieldEditorHost<T> host)
+        where T : FrameworkElement
+    {
+        host.Layout();
+        host.Editor.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        host.Layout();
+    }
+
+    // Whether the whole line of the cursor, the wrapped row it is on, lies inside the field's visible text area.
+    private static bool CursorLineIsInView<T>(FieldEditorHost<T> host, TextEditor field)
+        where T : FrameworkElement
+    {
+        Settle(host);
+        var view = field.TextArea.TextView;
+        var position = field.TextArea.Caret.Position;
+        var top = view.GetVisualPosition(position, ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineTop).Y - view.ScrollOffset.Y;
+        var bottom = view.GetVisualPosition(position, ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineBottom).Y - view.ScrollOffset.Y;
+        return top >= -0.5 && bottom <= view.ActualHeight + 0.5;
+    }
+
+    private static bool CursorIsInViewSideways<T>(FieldEditorHost<T> host, TextEditor field)
+        where T : FrameworkElement
+    {
+        Settle(host);
+        var view = field.TextArea.TextView;
+        var left = view.GetVisualPosition(field.TextArea.Caret.Position, ICSharpCode.AvalonEdit.Rendering.VisualYPosition.TextTop).X - view.ScrollOffset.X;
+        return left >= -0.5 && left <= view.ActualWidth + 0.5;
+    }
+
+    [WpfFact]
     public void The_Title_editor_keeps_the_title_on_one_line_and_its_keys_ask_to_save_or_cancel()
     {
         using var host = FieldEditorHost.OpenTitle("Buy milk");

@@ -143,7 +143,7 @@ Proposed, each a decision to confirm:
 - **It follows the "@" when the field scrolls**, and closes when the "@" scrolls out of the field's view.
 - **It closes, leaving the text as it is**, when [Editing's query](../editing.md#typing-an-at-sign-opens-the-mention-list) answers nothing (the cursor moved to or before the "@", a line break lies between them, or the "@" is gone), when nothing matches, on Esc, when the field loses the keyboard focus, when another list opens, and when the window is deactivated, moved, resized, minimized, or hidden. A popup is a window of its own and doesn't move with its owner, so it closes instead of floating away.
 - **Keys work as in the other lists**: Down moves to the next contact and Up to the one before, stopping at the first and the last; Enter chooses the contact moved to; Esc closes; a click on a row chooses it. Enter with nothing moved to closes the list and then does what Enter does with no list, as the [other lists](#every-formatting-command-and-snippet-has-a-key) do.
-- **It shows up to seven contacts.** With nothing typed yet, the search matches everyone, so it shows the first seven by full name.
+- **It shows up to seven contacts**, the first seven in the order [Contacts' search](../contacts.md#search-matches-every-typed-word-in-any-field) gives: the contacts whose names best match the typed text come first. With nothing typed yet, the search matches everyone, so it shows the first seven by full name.
 - **While no contact is moved to, the header shows the first row's contact.** It changes as Down and Up move, and when the template changes. Under it, in the help style, "Tab or click: next template" shows while there are two or more templates.
 - **A click on the header moves to the next template**, exactly as Tab does. The cursor stays in the field, and the row moved to stays moved to.
 - **The help style is the theme's tertiary text color**, `TextFillColorTertiaryBrush`, which the [tag menu](#a-click-on-a-pill-opens-the-tag-menu) already uses for its dimmed text. The Task editor sets it on the list's help parts itself. The user asked for a more discreet, more transparent color than the secondary one used before; the tertiary color is the Windows theme's next, fainter step. Proposed, a decision to confirm.
@@ -325,6 +325,15 @@ Proposed, each a decision to confirm:
 - Headings, links, code, and italic text take Rendering's [text look](../rendering.md#headings-links-code-and-italic-text-have-one-look-in-each-theme) for the current theme: every heading in its color and at its size, a link underlined in the link color, code in its font and color on the faded background, and italic text in the italic color.
 - A mention shows as one [chip](#typing-an-at-sign-mentions-a-contact), with its live text on Rendering's [mention background](../rendering.md#a-mention-shows-on-a-colored-background), in the normal text color; its link's Markdown doesn't show. The chips come from [Rendering's mention list](../rendering.md#public-interface), so the editor finds no links itself.
 - Styling never delays typing: typed text shows at once, and its styling follows.
+
+### The cursor stays in view after every key and command
+
+The user reported that Enter at the end of a long line in an edit left the cursor below the visible text. Decided by the session, each a decision to confirm:
+
+- **After every key, command, or snippet that changes the text or moves the cursor in the Title or the Description, the cursor's whole line shows in the field.** This covers typing, plain Enter, Enter that [continues a list](../editing.md#lists-continue-as-you-type), the [formatting commands and snippets](#every-formatting-command-and-snippet-has-a-key), a chosen mention, task reference, or color, paste, and undo. The field scrolls just far enough, down, up, or, in the one-line Title, sideways.
+- **When something around the field scrolls too, it also scrolls so the cursor's line shows**, as Task View's [right side](task-list.md#edit-description-turns-the-right-side-into-the-editor) does in a window too short for the Description. Add's window has no scroller around its fields, so only the field scrolls there.
+- **Scrolling with the mouse wheel or the scroll bar still moves the view freely**, without moving the cursor; the next key or command brings the cursor back into view.
+- **The rule lives in the Title and Description editors**, the one place every key and command passes through, so Add and Task View both get it, and the windows around the editors change nothing.
 
 ### A new task goes to the top
 
@@ -715,6 +724,11 @@ The options below were considered and rejected, grouped by decision.
 - Where the one part that draws a mention as a chip lives:
   - **The Task editor formats the mention's Markdown itself**: no new dependency, but a second copy of how a styled stretch of text becomes WPF text, which the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) forbids: a change to how italic or code looks would need two edits.
   - **The desktop platform holds the chip**: the platform [never names a module](../modules.md#the-platform-serves-every-module-and-knows-none), and the chip needs Rendering's spans and text look.
+- How the cursor stays in view (decided by the session, a decision to confirm):
+  - **Scrolling only after Enter**: formatting commands, snippets, and a chosen mention can move the cursor out of view the same way.
+  - **Each window scrolling its own fields**: Add and Task View would each need the rule, and a new window would have to remember it.
+  - **Keeping a margin of lines around the cursor**: the view would jump on short edits near the edge, for a request that asked only that the cursor show.
+  - **Bringing the cursor back after a mouse scroll too, with no key pressed**: the user couldn't scroll to read other parts of the text while editing.
 
 ## Open questions
 

@@ -674,8 +674,9 @@ The user decided that Task View's split bar and search band move into the platfo
 - **Task View's Undo bar stays in the Task list**, under the band, since only Task View has one. Its message line moves to the platform when the Contact list is built, as [below](#the-message-line-and-store-failures-serve-every-window-that-shows-them) says.
 - **Each part checks its arguments before it builds anything**, as the platform's other parts do: a null argument throws `ArgumentNullException`, and split panes reject a share that isn't a positive number, or a minimum width that's negative or not a number, with `ArgumentOutOfRangeException`.
 - **Their tests move with them.** Tests of the moved parts move to the platform's tests; the Task list keeps the tests of its own rows, headings, and window, which show it works as before.
+- **Split panes say where the user left the bar**, through `RightShare`, so Task View can [remember its split](task-list.md#task-view-remembers-where-the-split-was). It's the right side's share of the two shares, between 0 and 1: the constructor's shares until the user drags the bar, then the shares where it was dropped. Resizing the window, or a side held at its minimum width, doesn't change it, so it's the split the user chose, not the widths the window shows now. The split panes don't save it; the window that keeps it does. Decided by the session, a decision to confirm: a read-only property and no event, since Task View reads it once, when it closes.
 
-The user confirmed these declarations, with the user's three choices above. They moved from Task View's internal classes, and [`src/Desktop/Platform`](../../../src/Desktop/Platform/SplitPanes.cs) implements them. `MousePointer` doesn't check the drag data itself, since WPF rejects missing data first with the same error:
+The user confirmed these declarations, with the user's three choices above, except `RightShare`, which the session added. They moved from Task View's internal classes, and [`src/Desktop/Platform`](../../../src/Desktop/Platform/SplitPanes.cs) implements them. `MousePointer` doesn't check the drag data itself, since WPF rejects missing data first with the same error:
 
 ```csharp
 namespace Memoria.ToDo.Desktop.Platform;
@@ -689,6 +690,11 @@ public sealed class SplitPanes : System.Windows.Controls.Grid
     /// a positive finite number, or a minimum width that's negative or not finite.
     public SplitPanes(System.Windows.UIElement left, double leftShare, double leftMinWidth,
         System.Windows.UIElement right, double rightShare, double rightMinWidth);
+
+    /// The right side's share of the split the user set, between 0 and 1: rightShare / (leftShare + rightShare)
+    /// until the user drags the bar, then where the bar was dropped. Resizing the window, or a side held at its
+    /// minimum width, doesn't change it.
+    public double RightShare { get; }
 }
 
 /// The "Search:" label and its box, named "Search" for screen readers, edge to edge in the status bar's shade.
