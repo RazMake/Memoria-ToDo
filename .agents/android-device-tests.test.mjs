@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { deviceConfiguration, deviceFilter, main, validateResults } from './android-device-tests.mjs';
 import * as startup from './android-device-tests.mjs'; // a namespace, so a missing checkAppStartup fails its own tests, not the whole file
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -324,20 +324,21 @@ describe('Android app startup check (unit)', () => {
   }
 });
 
+const inFolder = async body => {
+  const directory = mkdtempSync(join(tmpdir(), 'memoria-device-'));
+  try {
+    return await body(join(directory, 'results'), directory);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+};
+
 // These run main's real file reads and temporary folder with made-up commands, so they are integration tests. They start no
 // emulator, device or build. The test host project is a name no real project has, so a main that ignores the injected
 // commands fails fast instead of building anything.
 describe('Android app startup check within the emulator run (integration)', () => {
   const host = 'tests/Android/Tests/Fake.Android.Tests.csproj';
   const emulator = { emulatorSupport: async () => ({ available: true, reason: 'ok' }), environment: {} };
-  const inFolder = async body => {
-    const directory = mkdtempSync(join(tmpdir(), 'memoria-startup-'));
-    try {
-      return await body(join(directory, 'results'));
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  };
   const runOnEmulator = (fake, results) => main(['--project', host, '--emulator', '--results-directory', results], {
     ...emulator, createCommands: fake.commands, withEmulator: run => run({ device: 'emulator-5554' }),
   });
@@ -369,4 +370,56 @@ describe('Android app startup check within the emulator run (integration)', () =
     assert.deepEqual(fake.clears(), []);
     assert.ok(!fake.calls.some(call => call.text.includes('org.example.startup') && /install/i.test(call.text)));
   }));
+});
+
+// These run main's real file reads with made-up commands, so they are integration tests; they start no emulator, device or
+// build. Each path runs against the repository's own hang bound, and against a temporary copy of the repository's files with
+// another bound, so a script that ignores Directory.Build.props fails too.
+describe('Android device run data wait (integration)', () => {
+  const host = 'tests/Android/Tests/Fake.Android.Tests.csproj';
+  const repositoryBound = Number(/--hangdump-timeout (\d+)m/.exec(readFileSync('Directory.Build.props', 'utf8'))[1]);
+  const paths = {
+    'on the emulator': (fake, results) => main(['--project', host, '--emulator', '--results-directory', results], {
+      emulatorSupport: async () => ({ available: true, reason: 'ok' }), environment: {},
+      createCommands: fake.commands, withEmulator: run => run({ device: 'emulator-5554' }),
+    }),
+    'on an attached device': (fake, results) => main(['--project', host, '--device', 'R58M123', '--results-directory', results], {
+      environment: {}, createCommands: fake.commands,
+    }),
+  };
+  const deviceTest = fake => fake.calls.find(call => call.args[0] === 'test');
+  const inCopyWithBound = (minutes, body) => inFolder(async (results, directory) => {
+    mkdirSync(join(directory, 'tests', 'Testing', 'Kinds'), { recursive: true });
+    mkdirSync(join(directory, '.agents'));
+    for (const file of ['global.json', 'tests/Testing/Kinds/TestKinds.cs', '.agents/release-platforms.json']) copyFileSync(file, join(directory, file));
+    writeFileSync(join(directory, 'Directory.Build.props'), `<Project><PropertyGroup><MemoriaDumpArguments>--hangdump --hangdump-timeout ${minutes}m --crashdump</MemoriaDumpArguments></PropertyGroup></Project>`);
+    const original = process.cwd();
+    process.chdir(directory);
+    try {
+      return await body(results);
+    } finally {
+      process.chdir(original);
+    }
+  });
+
+  for (const [where, run] of Object.entries(paths)) {
+    test(`uses the repository hang bound for test data rather than the whole device command, ${where}`, () => inFolder(async results => {
+      const fake = fakeCommands();
+      await run(fake, results);
+      const command = deviceTest(fake);
+      assert.ok(command.args.includes(`-p:DeviceRunnersDataTimeout=${repositoryBound * 60}`), `the data wait is ${repositoryBound * 60} seconds`);
+      assert.equal(command.signal, undefined, 'the hang bound does not cap the whole device command');
+    }));
+
+    test(`reads the data wait from the hang bound in Directory.Build.props, not a fixed value, ${where}`, () => inCopyWithBound(7, async results => {
+      const fake = fakeCommands();
+      await run(fake, results);
+      assert.ok(deviceTest(fake).args.includes('-p:DeviceRunnersDataTimeout=420'));
+    }));
+
+    test(`still fails the run when the device command fails, ${where}`, () => inFolder(async results => {
+      const fake = fakeCommands({ fail: call => call.args[0] === 'test' });
+      await assert.rejects(run(fake, results), /failed/);
+    }));
+  }
 });

@@ -178,10 +178,10 @@ async function runDeviceTests(values, device, results, environment, onEmulator, 
     process.stdout.write(`Building Android test host for ${framework}\n`);
     await execute('dotnet', ['build', project, ...properties, '-f', framework], { live: true });
     const report = join(results, 'test-results.trx');
-    process.stdout.write(`Running ${filter} on ${device}\n`);
+    process.stdout.write(`Running ${filter} on ${device}, waiting up to ${minutes * 60} seconds for the test host's data\n`);
     started = true;
-    await limited('dotnet', ['test', project, ...properties, '-f', framework, '--no-build',
-      `-p:DeviceRunnersDevice=${device}`, '--filter', filter, '--logger', 'trx', '--results-directory', results], { live: true });
+    await execute('dotnet', ['test', project, ...properties, '-f', framework, '--no-build',
+      `-p:DeviceRunnersDevice=${device}`, `-p:DeviceRunnersDataTimeout=${minutes * 60}`, '--filter', filter, '--logger', 'trx', '--results-directory', results], { live: true });
     const counts = JSON.parse(await execute('pwsh', ['-NoProfile', '-File', join(root, '.agents', 'android-device-tests', 'read-trx.ps1'), report]));
     validateResults(counts, 0);
     process.stdout.write(`Android device tests passed: ${counts.passed}, skipped: ${counts.notExecuted}. Report: ${report}\n`);
