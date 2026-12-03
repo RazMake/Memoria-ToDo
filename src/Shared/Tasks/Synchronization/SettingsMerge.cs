@@ -20,7 +20,8 @@ internal static class SettingsMerge
             Newer(local.CloseWindowShortcut, remote.CloseWindowShortcut),
             Newer(local.SaveShortcut, remote.SaveShortcut),
             Newer(local.ConfigureShortcut, remote.ConfigureShortcut),
-            Newer(local.ContactsShortcut, remote.ContactsShortcut)));
+            Newer(local.ContactsShortcut, remote.ContactsShortcut),
+            Newer(local.MentionCardsOnHover, remote.MentionCardsOnHover)));
     }
 
     private static Setting<T> Newer<T>(Setting<T> local, Setting<T> remote) => local.Updated > remote.Updated ? local : remote;

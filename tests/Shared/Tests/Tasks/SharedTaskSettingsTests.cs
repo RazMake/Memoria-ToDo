@@ -38,6 +38,12 @@ public sealed class SharedTaskSettingsTests
         return json.RootElement.GetProperty(setting).GetProperty("value").GetString();
     }
 
+    private bool ReadMention()
+    {
+        using var json = f.ReadJson(f.SettingsFile);
+        return json.RootElement.GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean();
+    }
+
     // Reading
 
     [Fact]
@@ -129,14 +135,14 @@ public sealed class SharedTaskSettingsTests
     }
 
     [Fact]
-    public void Writes_the_close_window_save_configure_and_contacts_shortcuts_last_in_the_file_in_that_order()
+    public void Writes_the_close_window_save_configure_and_contacts_shortcuts_and_then_mention_cards_last_in_the_file_in_that_order()
     {
         f.Tasks.UseRepositoryFolder(f.Clone);
 
         Settings.SetSaveShortcut("Ctrl+S");
 
         using var json = f.ReadJson(f.SettingsFile);
-        Assert.Equal(["version", "deletionDelayDays", "addNewTaskShortcut", "manageTasksShortcut", "closeWindowShortcut", "saveShortcut", "configureShortcut", "contactsShortcut"],
+        Assert.Equal(["version", "deletionDelayDays", "addNewTaskShortcut", "manageTasksShortcut", "closeWindowShortcut", "saveShortcut", "configureShortcut", "contactsShortcut", "mentionCardsOnHover"],
             json.RootElement.EnumerateObject().Select(p => p.Name).ToArray());
     }
 
@@ -298,6 +304,168 @@ public sealed class SharedTaskSettingsTests
 
         Assert.Null(ReadShortcut(s.Name));
         Assert.Equal(Epoch, Read(s.Name).Updated);
+    }
+
+    [Fact]
+    public void Supplies_mention_cards_on_hover_without_a_file_and_writes_nothing()
+    {
+        Assert.True(Settings.MentionCardsOnHover);
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Assert.True(Settings.MentionCardsOnHover);
+        Assert.False(f.Files.FileExists(f.SettingsFile));
+    }
+
+    [Fact]
+    public void Reads_mention_cards_set_to_open_on_a_click_in_the_file()
+    {
+        f.SeedSettings(mention: MentionCardsSetting.Entry(false));
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Assert.False(Settings.MentionCardsOnHover);
+    }
+
+    [Fact]
+    public void Reads_a_file_without_mention_cards_as_on_hover_and_the_other_settings_normally()
+    {
+        f.SeedSettings(days: 30, add: "A", manage: "M", mention: null);
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Assert.True(Settings.MentionCardsOnHover);
+        Assert.Equal(30, Settings.DeletionDelayDays);
+        Assert.Equal("A", Settings.AddNewTaskShortcut);
+        Assert.Equal("M", Settings.ManageTasksShortcut);
+    }
+
+    [Fact]
+    public void Dates_missing_mention_cards_at_the_epoch_when_a_write_adds_them()
+    {
+        f.SeedSettings(days: 7, mention: null);
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetDeletionDelayDays(30);
+        Assert.True(ReadMention());
+        Assert.Equal(Epoch, Read(MentionCardsSetting.Name).Updated);
+    }
+
+    [Fact]
+    public void Keeps_mention_cards_and_their_time_when_another_setting_is_saved()
+    {
+        f.SeedSettings(mention: MentionCardsSetting.Entry(false, "2026-04-04T00:00:00.000Z"));
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetManageTasksShortcut("M");
+        Assert.False(ReadMention());
+        Assert.Equal("2026-04-04T00:00:00.000Z", Read(MentionCardsSetting.Name).Updated);
+    }
+
+    [Fact]
+    public void Saves_mention_cards_with_the_current_time_changing_only_their_time()
+    {
+        f.SeedSettings(days: 7, add: "A", manage: "M", addTime: "2026-02-02T00:00:00.000Z", manageTime: "2026-03-03T00:00:00.000Z");
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetMentionCardsOnHover(false);
+        Assert.False(ReadMention());
+        Assert.Equal(NowText, Read(MentionCardsSetting.Name).Updated);
+        Assert.False(Settings.MentionCardsOnHover);
+        Assert.Equal((7, "2026-01-01T00:00:00.000Z"), Read("deletionDelayDays"));
+        Assert.Equal("2026-02-02T00:00:00.000Z", Read("addNewTaskShortcut").Updated);
+        Assert.Equal("2026-03-03T00:00:00.000Z", Read("manageTasksShortcut").Updated);
+        foreach (var other in ShortcutSetting.All)
+        {
+            Assert.Null(other.Get(Settings));
+            Assert.Equal("2026-01-01T00:00:00.000Z", Read(other.Name).Updated);
+        }
+    }
+
+    [Fact]
+    public void Creates_a_missing_file_when_mention_cards_are_set()
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetMentionCardsOnHover(false);
+        Assert.False(ReadMention());
+        Assert.Equal(NowText, Read(MentionCardsSetting.Name).Updated);
+        Assert.Equal((7, Epoch), Read("deletionDelayDays"));
+        Assert.Equal(Epoch, Read("addNewTaskShortcut").Updated);
+        Assert.Equal(Epoch, Read("manageTasksShortcut").Updated);
+        foreach (var other in ShortcutSetting.All)
+            Assert.Equal(Epoch, Read(other.Name).Updated);
+    }
+
+    [Fact]
+    public void Saves_mention_cards_set_back_to_on_hover_with_the_new_time()
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetMentionCardsOnHover(false);
+        f.Time.Advance(TimeSpan.FromMinutes(1));
+        Settings.SetMentionCardsOnHover(true);
+        Assert.True(Settings.MentionCardsOnHover);
+        Assert.True(ReadMention());
+        Assert.Equal("2026-11-12T08:31:15.123Z", Read(MentionCardsSetting.Name).Updated);
+    }
+
+    [Fact]
+    public void Refuses_to_set_mention_cards_when_no_repository_is_selected_and_writes_nothing()
+    {
+        Assert.Throws<NoRepositoryFolderException>(() => Settings.SetMentionCardsOnHover(false));
+        Assert.False(f.Files.FileExists(f.SettingsFile));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(null, true)]
+    public void Writes_nothing_and_raises_no_notice_when_mention_cards_keep_their_value(bool? inFile, bool set)
+    {
+        f.SeedSettings(mention: inFile is { } onHover ? MentionCardsSetting.Entry(onHover) : null);
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        var before = f.Files.ReadFile(f.SettingsFile);
+        var (settings, saved) = CountNotices();
+        f.Files.FailWritesUnder(f.Clone);
+        Settings.SetMentionCardsOnHover(set);
+        Assert.Equal(before, f.Files.ReadFile(f.SettingsFile));
+        Assert.Equal(0, settings());
+        Assert.Equal(0, saved());
+    }
+
+    [Fact]
+    public void Raises_one_settings_notice_and_one_local_save_when_mention_cards_change()
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        var (settings, saved) = CountNotices();
+        Settings.SetMentionCardsOnHover(false);
+        Assert.Equal(1, settings());
+        Assert.Equal(1, saved());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Keeps_mention_cards_after_a_restart(bool onHover)
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Settings.SetMentionCardsOnHover(!onHover);
+        Settings.SetMentionCardsOnHover(onHover);
+        var restarted = Assert.IsAssignableFrom<ITaskStore>(f.Restarted());
+        restarted.UseRepositoryFolder(f.Clone);
+        Assert.Equal(onHover, restarted.Settings.MentionCardsOnHover);
+    }
+
+    [Theory]
+    [MemberData(nameof(MentionCardsSetting.EachInvalidValue), MemberType = typeof(MentionCardsSetting))]
+    public void Fails_reads_and_writes_when_mention_cards_are_present_but_invalid_and_leaves_the_file_untouched(string invalid)
+    {
+        var content = TasksFixture.SettingsJson(mention: invalid);
+        f.WriteText(f.SettingsFile, content);
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        Assert.Throws<InvalidDataException>(() => Settings.MentionCardsOnHover);
+        Assert.Throws<InvalidDataException>(() => Settings.DeletionDelayDays);
+        Assert.Throws<InvalidDataException>(() => Settings.SetMentionCardsOnHover(false));
+        Assert.Throws<InvalidDataException>(f.Store.Synchronization.EnsureSettings);
+        Assert.Equal(content, f.ReadText(f.SettingsFile));
+    }
+
+    [Fact]
+    public void Initialization_creates_mention_cards_on_hover_dated_at_the_epoch()
+    {
+        f.Tasks.UseRepositoryFolder(f.Clone);
+        f.Store.Synchronization.EnsureSettings();
+        Assert.True(ReadMention());
+        Assert.Equal(Epoch, Read(MentionCardsSetting.Name).Updated);
     }
 
     // Writing the other settings

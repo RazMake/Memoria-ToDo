@@ -23,7 +23,7 @@ public class MentionPickingInEditorTests
         _services.UseContacts(["{fullName}"],
             ContactFiles.Person("ana", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Rus"));
-        _editor = new StyledTextEditor("Description", MarkdownField.Description, _services.Theme, _services.Contacts, _services.Pointer, Serilog.Core.Logger.None);
+        _editor = new StyledTextEditor("Description", MarkdownField.Description, _services.Theme, _services.Contacts, _services.Pointer, _services.Mode, Serilog.Core.Logger.None);
         _ = new MentionPicking(_editor, _list, new PopupLists(_list), _services.Contacts);
     }
 

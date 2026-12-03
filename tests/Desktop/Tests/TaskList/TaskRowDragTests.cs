@@ -23,7 +23,7 @@ public class TaskRowDragTests
 
     public TaskRowDragTests()
     {
-        _row = new TaskRow(_task, new FakeTheme(), new FakeDefaultBrowser(), _pointer, Serilog.Core.Logger.None);
+        _row = new TaskRow(_task, new FakeTheme(), new FakeDefaultBrowser(), _pointer, new FakeHoverCardMode(), Serilog.Core.Logger.None);
     }
 
     private void PressAt(double x)

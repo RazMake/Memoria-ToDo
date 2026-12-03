@@ -14,7 +14,7 @@ namespace Memoria.ToDo.Desktop.TaskList.Tests;
 [Unit]
 public class TaskRowTests
 {
-    private readonly TaskRow _row = new(new ListTasks().Add("Buy milk"), new FakeTheme(), new FakeDefaultBrowser(), new FakeDragPointer(), Serilog.Core.Logger.None);
+    private readonly TaskRow _row = new(new ListTasks().Add("Buy milk"), new FakeTheme(), new FakeDefaultBrowser(), new FakeDragPointer(), new FakeHoverCardMode(), Serilog.Core.Logger.None);
 
     [WpfFact]
     public void The_right_click_menu_offers_Edit_Title_Edit_Description_and_Delete_with_their_keys()

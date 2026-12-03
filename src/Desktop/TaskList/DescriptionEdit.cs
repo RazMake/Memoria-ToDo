@@ -22,14 +22,14 @@ internal sealed class DescriptionEdit : IDescriptionEdit
     private readonly DescriptionEditor _editor;
 
     public DescriptionEdit(ITasks tasks, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time, IClipboard clipboard,
-        IImageFileChooser imageFiles, IFileSystem files, SaveKeys saveKeys,         TaskItem task, Action saveRequested, Action cancelRequested, Action<string> report, IPointerPosition pointer, ILogger logger)
+        IImageFileChooser imageFiles, IFileSystem files, SaveKeys saveKeys,         TaskItem task, Action saveRequested, Action cancelRequested, Action<string> report, IPointerPosition pointer, IHoverCardMode mode, ILogger logger)
     {
         _tasks = tasks;
                 _report = report;
                 _logger = logger;
         Started = task;
         Tags = task.Tags;
-        _editor = new DescriptionEditor(tasks, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, pointer, logger) { TaskId = task.Id, Value = task.Description };
+        _editor = new DescriptionEditor(tasks, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, pointer, mode, logger) { TaskId = task.Id, Value = task.Description };
         _editor.SaveRequested += (_, _) => saveRequested();
         _editor.CancelRequested += (_, _) => cancelRequested();
     }

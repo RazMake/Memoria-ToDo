@@ -450,8 +450,8 @@ public sealed class RepositoryFileRulesTests
 
     private static byte[] Settings(int days = 7, string? add = null, string? manage = null,
         string daysTime = T0, string addTime = T0, string manageTime = T0, int version = 1,
-        IEnumerable<ShortcutEntry>? shortcuts = null) =>
-        Encoding.UTF8.GetBytes(TasksFixture.SettingsJson(days, add, manage, version, daysTime, addTime, manageTime, shortcuts));
+        IEnumerable<ShortcutEntry>? shortcuts = null, string? mention = MentionCardsSetting.Default) =>
+        Encoding.UTF8.GetBytes(TasksFixture.SettingsJson(days, add, manage, version, daysTime, addTime, manageTime, shortcuts, mention));
 
     private JsonElement MergedSettings(byte[]? basis, byte[]? local, byte[]? remote)
     {
@@ -537,14 +537,62 @@ public sealed class RepositoryFileRulesTests
     }
 
     [Fact]
-    public void Writes_the_merged_close_window_and_save_shortcuts_after_the_manage_shortcut_even_when_every_file_lacks_them()
+    public void Merges_mention_cards_by_its_own_time_and_keeps_the_other_settings()
     {
-        var without = Settings(shortcuts: []);
+        var local = Settings(days: 30, daysTime: T3, manage: "L", manageTime: T3, mention: MentionCardsSetting.Entry(false, T2));
+        var remote = Settings(days: 60, daysTime: T1, manage: "R", manageTime: T1, mention: MentionCardsSetting.Entry(true, T1));
+
+        var merged = MergedSettings(Settings(), local, remote);
+
+        Assert.False(merged.GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+        Assert.Equal(T2, merged.GetProperty(MentionCardsSetting.Name).GetProperty("updated").GetString());
+        Assert.Equal(30, merged.GetProperty("deletionDelayDays").GetProperty("value").GetInt32());
+        Assert.Equal("L", merged.GetProperty("manageTasksShortcut").GetProperty("value").GetString());
+        Assert.False(MergedSettings(Settings(), remote, local).GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+    }
+
+    [Fact]
+    public void Takes_the_remote_mention_cards_when_both_times_are_equal()
+    {
+        var merged = MergedSettings(null,
+            Settings(mention: MentionCardsSetting.Entry(true, T1)), Settings(mention: MentionCardsSetting.Entry(false, T1)));
+
+        Assert.False(merged.GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+    }
+
+    [Fact]
+    public void Counts_missing_mention_cards_as_an_untouched_default()
+    {
+        var with = Settings(mention: MentionCardsSetting.Entry(false, T1));
+        var without = Settings(mention: null);
+
+        Assert.False(MergedSettings(null, with, without).GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+        Assert.False(MergedSettings(null, without, with).GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+        Assert.False(MergedSettings(without, without, with).GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+    }
+
+    [Theory]
+    [MemberData(nameof(MentionCardsSetting.EachInvalidValue), MemberType = typeof(MentionCardsSetting))]
+    public void Refuses_to_merge_a_settings_file_whose_mention_cards_are_invalid(string invalid)
+    {
+        var bad = Settings(mention: invalid);
+        var good = Settings();
+
+        Assert.Throws<InvalidDataException>(() => Rules.MergeSettings(good, bad, good));
+        Assert.Throws<InvalidDataException>(() => Rules.MergeSettings(good, good, bad));
+    }
+
+    [Fact]
+    public void Writes_the_merged_shortcuts_and_mention_cards_after_the_manage_shortcut_even_when_every_file_lacks_them()
+    {
+        var without = Settings(shortcuts: [], mention: null);
 
         var merged = MergedSettings(without, without, without);
 
-        Assert.Equal(["version", "deletionDelayDays", "addNewTaskShortcut", "manageTasksShortcut", "closeWindowShortcut", "saveShortcut", "configureShortcut", "contactsShortcut"],
+        Assert.Equal(["version", "deletionDelayDays", "addNewTaskShortcut", "manageTasksShortcut", "closeWindowShortcut", "saveShortcut", "configureShortcut", "contactsShortcut", "mentionCardsOnHover"],
             merged.EnumerateObject().Select(p => p.Name).ToArray());
+        Assert.True(merged.GetProperty(MentionCardsSetting.Name).GetProperty("value").GetBoolean());
+        Assert.Equal("1970-01-01T00:00:00.000Z", merged.GetProperty(MentionCardsSetting.Name).GetProperty("updated").GetString());
         foreach (var s in ShortcutSetting.All)
         {
             Assert.Equal(JsonValueKind.Null, merged.GetProperty(s.Name).GetProperty("value").ValueKind);

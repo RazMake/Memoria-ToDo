@@ -4,6 +4,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.5.0
+
+- Tables in task descriptions now have lines between their cells and more room around the text, making rows and columns easier to follow.
+
 - The "@" suggestions now list the people whose name, alias or ID starts with what you typed first, then those that contain it, then those that only match in other details such as who they report to. Before, someone whose name started with what you typed could be missing from the list.
 
 ## 1.4.0

@@ -17,11 +17,12 @@ public sealed class FormattedTitle : TextBlock
     private string? _shownMarkdown;
     private bool _shownDark;
 
-    public FormattedTitle(ITheme theme, IDefaultBrowser browser, IPointerPosition pointer, Serilog.ILogger logger)
+    public FormattedTitle(ITheme theme, IDefaultBrowser browser, IPointerPosition pointer, IHoverCardMode mode, Serilog.ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(theme);
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(logger);
 
         _theme = theme;
@@ -30,7 +31,7 @@ public sealed class FormattedTitle : TextBlock
             address => OtherLinkClicked?.Invoke(this, address),
             failure => OpenFailed?.Invoke(this, failure));
         _ = new ThemeFollower(this, theme, Show);
-        _ = new HoverCard(this, PartAt, pointer, logger);
+        _ = new HoverCard(this, PartAt, pointer, mode, logger);
     }
 
     /// <summary>

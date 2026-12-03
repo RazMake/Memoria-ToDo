@@ -158,6 +158,23 @@ public class DescriptionPageTests
         AssertTag(page, "<td[^>]*>1</td>");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Draws_a_gray_line_around_every_table_cell_and_keeps_room_around_the_text_and_the_table(bool dark)
+    {
+        var page = Page("| a | b |\n| --- | --- |\n| 1 | 2 |", dark);
+
+        foreach (var cell in new[] { "td", "th" })
+        {
+            Assert.Contains(Rules(page, cell), body => Regex.IsMatch(body, "border[^:;]*:[^;]*\\b1px\\b[^;]*#808080", RegexOptions.IgnoreCase));
+            Assert.Contains(Rules(page, cell), body => Regex.IsMatch(body, "padding[^:;]*:\\s*[1-9]"));
+        }
+
+        Assert.Contains(Rules(page, "table"), body => Regex.IsMatch(body, "border-collapse\\s*:\\s*collapse"));
+        Assert.Contains(Rules(page, "table"), body => Regex.IsMatch(body, "margin[^:;]*:\\s*(1em|14px)"));
+    }
+
     [Fact]
     public void Shows_strikethrough_without_its_tildes()
     {

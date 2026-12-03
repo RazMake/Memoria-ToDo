@@ -20,14 +20,14 @@ internal sealed class TitleEdit : IFieldEdit
     private readonly TitleEditor _editor;
 
     public TitleEdit(ITasks tasks, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time, IClipboard clipboard,
-        SaveKeys saveKeys, TaskItem task, Action saveRequested, Action cancelRequested, Action<string> report, IPointerPosition pointer, ILogger logger)
+        SaveKeys saveKeys, TaskItem task, Action saveRequested, Action cancelRequested, Action<string> report, IPointerPosition pointer, IHoverCardMode mode, ILogger logger)
     {
         _tasks = tasks;
         _report = report;
         _logger = logger;
         Started = task;
         Tags = task.Tags;
-        _editor = new TitleEditor(tasks, contacts, palette, theme, time, clipboard, saveKeys, pointer, logger) { Value = task.Title };
+        _editor = new TitleEditor(tasks, contacts, palette, theme, time, clipboard, saveKeys, pointer, mode, logger) { Value = task.Title };
         _editor.SaveRequested += (_, _) => saveRequested();
         _editor.CancelRequested += (_, _) => cancelRequested();
     }

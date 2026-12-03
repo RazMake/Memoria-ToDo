@@ -138,9 +138,11 @@ internal sealed class ConfigureShow : IConfigureWindow
     {
         var shortcuts = new ShortcutSection(_addNewTask, _manageTasks, _contacts, _configure, _closeWindow, _save);
         var application = new ApplicationSection(new UpdateCard(_updates, _logger), shortcuts, _theme);
+        var mentionCards = new MentionCardsRow(_settings, _logger);
         var behavior = new BehaviorSection(
             new StartWithWindowsRow(startWithWindows, _logger),
             new KeepAwakeRow(_keepAwake, _logger),
+            mentionCards,
             new AiAssistantsRow(_aiAssistants, _mcpServer,
                 owner => ExamplesDialog.Show(owner, _aiAssistants, _closeWindowKeys, _logger)));
         var delay = new DeletionDelayRow(_settings, _logger);
@@ -168,6 +170,7 @@ internal sealed class ConfigureShow : IConfigureWindow
         {
             shortcuts.Refresh();
             delay.Refresh();
+            mentionCards.Refresh();
         };
         window.Closed += (_, _) =>
         {

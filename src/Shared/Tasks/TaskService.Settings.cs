@@ -22,6 +22,7 @@ internal sealed partial class TaskService
         public string? ConfigureShortcut => Read(settings => settings.ConfigureShortcut.Value);
 
         public string? ContactsShortcut => Read(settings => settings.ContactsShortcut.Value);
+        public bool MentionCardsOnHover => Read(settings => settings.MentionCardsOnHover.Value);
 
         public event EventHandler? Changed
         {
@@ -67,6 +68,11 @@ internal sealed partial class TaskService
             owner.ChangeSettings("contacts shortcut", settings => settings.ContactsShortcut.Value, settings => settings.ContactsShortcut.Value == shortcut
                 ? settings
                 : settings with { ContactsShortcut = new Setting<string?>(shortcut, owner.Now()) });
+
+        public void SetMentionCardsOnHover(bool onHover) =>
+            owner.ChangeSettings("mention cards on hover", settings => settings.MentionCardsOnHover.Value, settings => settings.MentionCardsOnHover.Value == onHover
+                ? settings
+                : settings with { MentionCardsOnHover = new Setting<bool>(onHover, owner.Now()) });
 
         private T Read<T>(Func<SharedSettings, T> read) => owner.repository.Locked(_ => read(owner.settings.Require()));
     }

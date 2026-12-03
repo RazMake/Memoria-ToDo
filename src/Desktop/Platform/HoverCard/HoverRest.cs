@@ -17,6 +17,8 @@ internal interface IHoverRestOutput
 
     /// <summary>Closes the card shown.</summary>
     void Close();
+
+    void ShowHand(bool over);
 }
 
 /// <summary>
@@ -30,6 +32,7 @@ internal sealed class HoverRest
     private readonly TimeSpan _hoverTime;
     private readonly HoverCardSlot _slot;
     private readonly IHoverRestOutput _output;
+    private readonly IHoverCardMode _mode;
     private readonly ITimer _timer;
     private readonly ITimer _graceTimer;
     private readonly Action _replaced;
@@ -44,17 +47,32 @@ internal sealed class HoverRest
     private bool _awaiting;
     private int _token;
     private Rect? _shown;
+    private int _outstanding;
+    private bool _opensOnHover;
+    private bool _hand;
+    private bool _handShown;
+    private Rect? _found;
+    private Rect? _pressed;
+    private int _pressToken;
+    private bool _forPress;
+    private Point? _pressAt;
+    private Point? _released;
+    private Point? _clickAt;
+    private Point _lookupAt;
 
-    public HoverRest(TimeProvider time, TimeSpan hoverTime, HoverCardSlot slot, IHoverRestOutput output, bool windowActive, string owner, ILogger logger)
+    public HoverRest(TimeProvider time, TimeSpan hoverTime, HoverCardSlot slot, IHoverRestOutput output, IHoverCardMode mode, bool windowActive, string owner, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(slot);
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(logger);
         _hoverTime = hoverTime;
         _slot = slot;
         _output = output;
+        _mode = mode;
+        _opensOnHover = mode.OpensOnHover;
         _owner = owner;
         _logger = logger;
         _active = windowActive;
@@ -71,50 +89,166 @@ internal sealed class HoverRest
     public void PointerMoved(Point at)
     {
         bool graceCancelled;
+        int lookup;
         lock (_gate)
         {
-            graceCancelled = Moved(at);
+            SyncMode();
+            (graceCancelled, lookup) = Moved(at);
         }
 
         if (graceCancelled)
         {
             LogGraceCancelled("Part");
         }
+
+        FlushHand();
+        if (lookup != 0)
+        {
+            _output.FindPart(at, lookup);
+        }
     }
 
-    private bool Moved(Point at)
+    private (bool GraceCancelled, int Lookup) Moved(Point at)
     {
         if (!_active || _onCard)
         {
-            return false;
+            return default;
         }
 
+        var graceCancelled = false;
         if (_shown is { } box)
         {
             if (box.Contains(at))
             {
-                var graceRunning = _graceRunning;
+                graceCancelled = _graceRunning;
                 CancelGrace();
-                CancelRest();
-                return graceRunning;
+                if (_opensOnHover)
+                {
+                    CancelRest();
+                    return (graceCancelled, 0);
+                }
             }
-
-            if (!_graceRunning)
+            else if (!_graceRunning)
             {
                 StartGrace();
             }
         }
 
+        if (!_opensOnHover)
+        {
+            return (graceCancelled, LookUp(at));
+        }
+
         if (_point == at)
         {
-            return false;
+            return default;
         }
 
         CancelRest();
         _point = at;
         _resting = true;
         _timer.Change(_hoverTime, Timeout.InfiniteTimeSpan);
-        return false;
+        return default;
+    }
+
+    private int LookUp(Point at)
+    {
+        _clickAt = at;
+        if (_found is { } part)
+        {
+            if (part.Contains(at))
+            {
+                return 0;
+            }
+
+            _found = null;
+            SetHand(false);
+        }
+
+        if (_awaiting || _outstanding > 0)
+        {
+            return 0;
+        }
+
+        _awaiting = true;
+        _lookupAt = at;
+        _outstanding++;
+        return ++_token;
+    }
+
+    private void SyncMode()
+    {
+        var opensOnHover = _mode.OpensOnHover;
+        if (opensOnHover == _opensOnHover)
+        {
+            return;
+        }
+
+        _opensOnHover = opensOnHover;
+        CancelRest();
+        ClearPart();
+    }
+
+    private void ClearPart()
+    {
+        _found = null;
+        _clickAt = null;
+        _awaiting = false;
+        ClearPress();
+        SetHand(false);
+    }
+
+    private void ClearPress()
+    {
+        _pressed = null;
+        _pressAt = null;
+        _released = null;
+        _forPress = false;
+    }
+
+    // Call with no lookup in flight; dispatch FindPart after releasing the gate.
+    private int AskForPress(Point at)
+    {
+        _awaiting = true;
+        _forPress = true;
+        _lookupAt = at;
+        _outstanding++;
+        return ++_token;
+    }
+
+    private void SetHand(bool over) => _hand = over;
+
+    private void FlushHand()
+    {
+        bool over;
+        lock (_gate)
+        {
+            if (_hand == _handShown)
+            {
+                return;
+            }
+
+            _handShown = over = _hand;
+        }
+
+        _output.ShowHand(over);
+    }
+
+    private bool Open(Rect part)
+    {
+        var wasShowing = _shown is not null;
+        _shown = part;
+        _onCard = false;
+        CancelGrace();
+        return wasShowing;
+    }
+
+    private void OpenCard(int token, bool wasShowing)
+    {
+        Closed(wasShowing);
+        _slot.Show(_replaced);
+        _output.Show(token);
+        _logger.Debug("A click on a part of {Owner} opened its card; ReplacedShown {ReplacedShown}", _owner, wasShowing);
     }
 
     /// <summary>The pointer is on the shown card. Ends a grace period and any wait for another part; the card stays until the pointer leaves it.</summary>
@@ -182,8 +316,10 @@ internal sealed class HoverRest
                 }
 
             }
+            ClearPart();
         }
 
+        FlushHand();
         if (outcome is null)
         {
             PointerLeft();
@@ -200,7 +336,72 @@ internal sealed class HoverRest
     {
         if (!onCard)
         {
-            StopAndClose();
+            StopAndClose(keepPart: true);
+        }
+    }
+
+    public void LeftButtonPressed(Point at)
+    {
+        var lookup = 0;
+        lock (_gate)
+        {
+            SyncMode();
+            ClearPress();
+            if (!_opensOnHover && _active)
+            {
+                _clickAt = at;
+                _pressAt = at;
+                // Ignore the pending move answer; it will free the slot for this press.
+                _awaiting = false;
+                if (_outstanding == 0)
+                {
+                    lookup = AskForPress(at);
+                }
+            }
+        }
+
+        FlushHand();
+        if (lookup != 0)
+        {
+            _output.FindPart(at, lookup);
+        }
+    }
+
+    public void LeftButtonReleased(Point at)
+    {
+        var token = 0;
+        var wasShowing = false;
+        lock (_gate)
+        {
+            SyncMode();
+            if (_opensOnHover || !_active)
+            {
+                ClearPress();
+            }
+            else if (_pressed is { } began)
+            {
+                var pressToken = _pressToken;
+                ClearPress();
+                if (began.Contains(at))
+                {
+                    token = pressToken;
+                    wasShowing = Open(began);
+                }
+            }
+            else if (_pressAt is not null)
+            {
+                _released = at;
+            }
+            else
+            {
+                ClearPress();
+            }
+        }
+
+        FlushHand();
+        if (token != 0)
+        {
+            OpenCard(token, wasShowing);
         }
     }
 
@@ -249,6 +450,25 @@ internal sealed class HoverRest
     /// <summary>The owner found the part for a request: its box, or null for none. An answer to anything but the newest request, or after a closing input, is dropped.</summary>
     public void PartAnswered(int token, Rect? box)
     {
+        bool click;
+        lock (_gate)
+        {
+            if (_outstanding > 0)
+            {
+                _outstanding--;
+            }
+
+            SyncMode();
+            click = !_opensOnHover;
+        }
+
+        FlushHand();
+        if (click)
+        {
+            ClickAnswered(token, box);
+            return;
+        }
+
         bool wasShowing;
         lock (_gate)
         {
@@ -274,13 +494,119 @@ internal sealed class HoverRest
         _output.Show(token);
     }
 
+    private void ClickAnswered(int token, Rect? box)
+    {
+        var latest = default(Point);
+        var lookup = 0;
+        var opened = 0;
+        var wasShowing = false;
+        lock (_gate)
+        {
+            if (_awaiting && token == _token)
+            {
+                _awaiting = false;
+                var forPress = _forPress;
+                _forPress = false;
+                latest = _clickAt ?? _lookupAt;
+                if (forPress)
+                {
+                    (opened, wasShowing) = SettlePress(token, box);
+                }
+
+                if (box is { } part && part.Contains(latest))
+                {
+                    _found = part;
+                    SetHand(true);
+                }
+                else
+                {
+                    _found = null;
+                    SetHand(false);
+                    if (latest != _lookupAt)
+                    {
+                        lookup = LookUp(latest);
+                    }
+                }
+            }
+            else if (!_awaiting && _active)
+            {
+                // The old answer freed the slot for the press, or for the latest pointer position.
+                if (_pressAt is { } pressAt && !_forPress)
+                {
+                    if (_outstanding == 0)
+                    {
+                        latest = pressAt;
+                        lookup = AskForPress(pressAt);
+                    }
+                }
+                else if (_found is null && _clickAt is { } newest)
+                {
+                    latest = newest;
+                    lookup = LookUp(newest);
+                }
+            }
+        }
+
+        FlushHand();
+        if (opened != 0)
+        {
+            OpenCard(opened, wasShowing);
+        }
+
+        if (lookup != 0)
+        {
+            _output.FindPart(latest, lookup);
+        }
+    }
+
+    private (int Opened, bool WasShowing) SettlePress(int token, Rect? box)
+    {
+        if (box is not { } under || _pressAt is not { } pressAt || !under.Contains(pressAt))
+        {
+            ClearPress();
+            return default;
+        }
+
+        var released = _released;
+        ClearPress();
+        if (released is not { } releasedAt)
+        {
+            _pressed = under;
+            _pressToken = token;
+            return default;
+        }
+
+        return under.Contains(releasedAt) ? (token, Open(under)) : default;
+    }
+
+    public void PartFailed(int token)
+    {
+        lock (_gate)
+        {
+            if (_outstanding > 0)
+            {
+                _outstanding--;
+            }
+
+            if (_awaiting && token == _token)
+            {
+                _awaiting = false;
+                ClearPress();
+            }
+            else if (_pressAt is not null && !_forPress)
+            {
+                ClearPress();
+            }
+        }
+    }
+
     private void Rested()
     {
         Point at;
         int token;
         lock (_gate)
         {
-            if (!_resting)
+            if (!_resting || !_mode.OpensOnHover)
             {
                 return;
             }
@@ -288,20 +614,28 @@ internal sealed class HoverRest
             _resting = false;
             _awaiting = true;
             token = ++_token;
+            _outstanding++;
             at = _point!.Value;
         }
 
         _output.FindPart(at, token);
     }
 
-    private void StopAndClose()
+    private void StopAndClose(bool keepPart = false)
     {
         bool wasShowing;
         lock (_gate)
         {
-            wasShowing = Stop();
+            SyncMode();
+            var keep = keepPart && !_opensOnHover;
+            wasShowing = Stop(keep);
+            if (!keep)
+            {
+                ClearPart();
+            }
         }
 
+        FlushHand();
         Closed(wasShowing);
     }
 
@@ -365,11 +699,14 @@ internal sealed class HoverRest
     }
 
     // Cancels the wait, the grace period, the pending answer, and the resting place, so nothing opens until the pointer moves again.
-    private bool Stop()
+    private bool Stop(bool keepLookup)
     {
         CancelGrace();
         _onCard = false;
-        CancelRest();
+        if (!keepLookup)
+        {
+            CancelRest();
+        }
         var wasShowing = _shown is not null;
         _shown = null;
         return wasShowing;

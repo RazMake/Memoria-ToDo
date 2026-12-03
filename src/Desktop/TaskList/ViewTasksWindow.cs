@@ -28,7 +28,7 @@ public static class ViewTasksWindow
     public static IViewTasksWindow Create(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme,
         TimeProvider time, IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
         Func<IDescriptionWebView> createWebView, IDefaultBrowser browser, ISyncService sync, CloseWindowKeys closeWindowKeys,
-        IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IKeepAwakeStatus keepAwake, string deviceFolder, ILogger logger)
+        IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IHoverCardMode mode, IKeepAwakeStatus keepAwake, string deviceFolder, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(tagColors);
@@ -47,6 +47,7 @@ public static class ViewTasksWindow
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(saveKeys);
         ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(keepAwake);
         ArgumentNullException.ThrowIfNull(deviceFolder);
         ArgumentNullException.ThrowIfNull(logger);
@@ -56,7 +57,7 @@ public static class ViewTasksWindow
         }
 
         var placement = new SavedWindowPlacement(files, Path.Combine(deviceFolder, PlacementFileName), "Task View's place", logger);
-        return new Opener(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, keepAwake, placement,
+        return new Opener(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, mode, keepAwake, placement,
             new SavedSplit(files, Path.Combine(deviceFolder, SplitFileName), logger), logger);
     }
 
@@ -72,7 +73,7 @@ public static class ViewTasksWindow
         public Opener(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
             IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
             Func<IDescriptionWebView> createWebView, IDefaultBrowser browser, ISyncService sync, CloseWindowKeys closeWindowKeys,
-            IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IKeepAwakeStatus keepAwake, SavedWindowPlacement placement, SavedSplit split, ILogger logger)
+            IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IHoverCardMode mode, IKeepAwakeStatus keepAwake, SavedWindowPlacement placement, SavedSplit split, ILogger logger)
                     {
             _window = new SingleWindow(() =>
             {
@@ -82,7 +83,7 @@ public static class ViewTasksWindow
                 try
                 {
                     var window = new TaskListWindow(tasks, tagColors, tagOrder, contacts, palette, theme, time, clipboard, imageFiles, files, webView,
-                        browser, listSync, updates, saveKeys, pointer, keepAwake, message, failure => _carried = failure, split, logger);
+                        browser, listSync, updates, saveKeys, pointer, mode, keepAwake, message, failure => _carried = failure, split, logger);
                     _carried = null;
                     closeWindowKeys.Attach(window);
                     _current = window;

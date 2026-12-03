@@ -6,6 +6,12 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+## 1.7.0
+
+- Tables in task descriptions now show borders around their cells.
+
+- In Configure's Behavior section, "Show @ mention tooltip on hover" chooses whether a mention's card opens when you rest the pointer on it or when you click it. The choice syncs to your other desktops, and every open window uses it on the next mouse or keyboard interaction.
+
 - Task View, the window that lists your tasks, now remembers where you dragged the bar between the list and the details. Next time it opens with the bar where you left it. Before, the split always started at the same place.
 
 - In Task View, F2, Delete, Enter, Ctrl+D and Alt+Up or Alt+Down now work on the selected task after you click its description. Before, they did nothing there.

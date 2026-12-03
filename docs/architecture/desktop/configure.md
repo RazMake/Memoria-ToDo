@@ -2,7 +2,7 @@
 
 Status: Decided
 
-Configure is the desktop app's settings window. It changes the four global shortcuts, the shortcuts that close the app's windows and save an edit, starting with Windows, preventing the screen saver, AI assistant access, and the deletion delay, and it sets up sync and shows its status, which Sync owns. Cloning an empty repository also adds [example files](#cloning-an-empty-repository-adds-examples-on-the-desktop-only). Its Application section opens with a card that shows the app's version and updates, which [Updates](updates.md) owns.
+Configure is the desktop app's settings window. It changes the four global shortcuts, the shortcuts that close the app's windows and save an edit, starting with Windows, preventing the screen saver, whether mention cards open on hover, AI assistant access, and the deletion delay, and it sets up sync and shows its status, which Sync owns. Cloning an empty repository also adds [example files](#cloning-an-empty-repository-adds-examples-on-the-desktop-only). Its Application section opens with a card that shows the app's version and updates, which [Updates](updates.md) owns.
 
 ## Behavior
 
@@ -21,6 +21,7 @@ The table lists every setting in Configure, the module that owns it, where it's 
 | Auto update, on the [Update card](#the-update-card-leads-the-application-section) | Updates | In a file on this device, as [Updates](updates.md#auto-update-updates-each-night-once-no-window-is-open) proposes | Off, proposed |
 | AI assistant access, on the [AI assistants row](#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them) | MCP server | In a file on this device, as the [MCP server](mcp-server.md#a-switch-in-configure-turns-it-off-on-this-device) says | On |
 | Prevent screen saver, in the [Behavior section](#the-behavior-section-holds-the-apps-switches) | [Keep awake](keep-awake.md) | In a file on this device, as [Keep awake](keep-awake.md#prevent-screen-saver-keeps-the-screen-on-while-the-app-runs) says | Off |
+| Show @ mention tooltip on hover, in the [Behavior section](#the-behavior-section-holds-the-apps-switches) | [Tasks](../tasks.md#an-eighth-setting-says-whether-the-desktops-mention-cards-open-on-hover) | In `settings.json`, the same on every device; the Android app ignores it | On |
 
 **Every device uses the same shortcuts.** Configure saves them through Tasks in [`settings.json`](../tasks.md#the-repository-holds-task-files-image-folders-settings-and-tag-colors) and reads them there when the app starts. Another app may hold a shortcut on one PC only, yet picking a new one there changes it on every PC. This is an accepted risk, for the same shortcuts everywhere.
 
@@ -50,7 +51,7 @@ The user decided the rules on sections below: only a click on another section's 
 - **Section titles are buttons, so they show the hand pointer**, as [every button in the app](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it) does.
 - **The Shortcuts card starts with a line saying how to change one**, in the window's normal text size and color and ending with a colon: "Click a box, then press the new shortcut. Esc keeps the current one:". Then each shortcut has a row, Add new task first, then Task View, Configure, Close window, and Save: its name on the left and its field on the right. Under the field, a short description says what the shortcut does, in the help style and in italics, then the row's message. The names share one column, so the fields line up. The user decided the Configure row's name and place.
 - **The descriptions are**: Add new task, "Opens the Add window from any app."; Task View, "Opens Task View from any app."; Configure, "Opens Configure from any app."; Close window, "Closes the app's window you're in, whatever has the focus."; Save, "Saves the task you're editing, in Add and Task View."
-- **Behavior holds the app's switches**: Start with Windows, Prevent screen saver, and AI assistants, as [below](#the-behavior-section-holds-the-apps-switches) says.
+- **Behavior holds the app's switches**: Start with Windows, Prevent screen saver, Show @ mention tooltip on hover, and AI assistants, as [below](#the-behavior-section-holds-the-apps-switches) says.
 - **Sync settings shows its settings on three cards**: Git Access, Repository, and Auto, as [below](#the-sync-settings-section-sets-the-devices-clone) says.
 - **Text styles and colors come from the app's [theme](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it)**, so the window follows light and dark mode: messages in its error color, and help lines small, in its secondary text color, at 70% opacity.
 - **The window keeps its size.** It's 800 pixels wide and 850 tall, or as tall as the screen allows on a shorter screen, and neither the user, the open section, nor its messages change that. The titles of the sections below the open one stay at the window's bottom, and the open section fills the space between; it scrolls when its content is taller. Messages take no room while empty.
@@ -91,12 +92,16 @@ The user asked for a Check for updates button on the Update card, and for a fail
 
 The user asked to rename the Startup section Behavior, to move the AI assistants switch into it, and to add Prevent screen saver as a setting. The user decided the rows, their order, and that they sit in no cards. The rest are proposed, each a decision to confirm:
 
-- **Behavior holds three rows, with no cards, in order: Start with Windows, Prevent screen saver, and AI assistants.** Each row is a check box, a help line under it in the help style, and its message in the error color, as the Start with Windows row is today. The two plain switches come first, and the AI assistants row, which has the most lines, last.
+- **Behavior holds four rows, with no cards, in order: Start with Windows, Prevent screen saver, Show @ mention tooltip on hover, and AI assistants.** Each row is a check box, a help line under it in the help style, and its message in the error color, as the Start with Windows row is today. The two plain switches come first, and the AI assistants row, which has the most lines, last.
 - **Start with Windows** is unchanged: the check box "Start with Windows", the help line "Starts the app in the notification area when you sign in to Windows.", and its message, as [below](#start-with-windows-is-the-run-key-itself) says.
 - **Prevent screen saver** is the check box "Prevent screen saver", with the help line "Keeps the screen on while the app runs. Locking the PC pauses it until you unlock." [Keep awake](keep-awake.md) owns its value, its file, and its state; Configure shows them and passes the user's switch on, as it does for the MCP server's.
   - A switch applies at once. When it can't be saved, the check box goes back, and the row's message says why.
   - While Keep awake reports a failure, such as Windows refusing the request or a setting file it can't read, the row's message shows it in the error color.
   - The row follows Keep awake's state as it changes, while the window is open.
+- **Show @ mention tooltip on hover** is the check box with that text, as the user asked, with the help line "Shows a contact's card while the pointer rests on a mention. When off, click a mention to see its card." [Tasks](../tasks.md#an-eighth-setting-says-whether-the-desktops-mention-cards-open-on-hover) keeps its value in `settings.json`, so it holds on every PC; Configure reads and saves it through `ISharedTaskSettings`, as it does the shortcuts, and the [hover card](README.md#a-switch-in-configure-makes-cards-open-on-a-click) follows it. Decided by the session, each a decision to confirm: the help line's text, and the row's place after Prevent screen saver, so the plain switches still come before AI assistants.
+  - A switch applies at once, in every open window. When it can't be saved, such as with no clone selected, the check box goes back, and the row's message says why. A switch saved before a notice failed stays, with the [store failures'](../modules.md#both-apps-word-and-log-a-failed-store-call-the-same-way) message for it.
+  - The row follows the setting as it changes while the window is open, a sync included.
+  - While `settings.json` can't be read, the check box keeps the last value read, or shows on when none was, and the row's message says why, in the error color.
 - **AI assistants** is the [row below](#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them).
 
 ### The AI assistants row lets assistants in, and Examples shows how to connect them
@@ -420,6 +425,7 @@ public interface IRepositoryExamples
 ```
 
 Configure passes Sync a preparation step that calls this port and remembers whether it added files, for the Repository card's message. Use existing repo clone passes none.
+
 ## Failure modes
 
 - **A shortcut is taken**: Configure says why under its field, and the previous shortcut stays active. When a row's shortcut is taken as the app starts, that row has none: Shell opens Configure, which says why, and the tray menu still works.
@@ -437,6 +443,7 @@ Configure passes Sync a preparation step that calls this port and remembers whet
 - **Accept host key can't save the trust**: the message under Git Access shows the error, and the saved trust doesn't change.
 - **The MCP server can't start, or its switch can't be read**: the AI assistants row's status line shows the server's reason in the error color, and the rest of Configure works. **The switch can't be saved**: the row's message shows why, and the check box keeps its previous value. **A Copy button in the Examples dialog can't copy**: the dialog's message shows why in the error color, the dialog stays open, and Configure logs it at Error.
 - **A check for updates you started fails**, such as with no network or a feed that can't be read: the Update card's message shows "The check for updates failed:" and the reason in the error color, and the button can be clicked again. The card keeps the state it had before the check.
+- **Show @ mention tooltip on hover can't be saved, or `settings.json` can't be read**: the row's message shows why in the error color, and Configure logs it at Error. When saving fails, the check box goes back. While the file can't be read, hover cards keep the way they opened before, as the [desktop app](README.md#a-switch-in-configure-makes-cards-open-on-a-click) says.
 - **Prevent screen saver can't be saved, or Windows refuses to keep the screen on**: the row's message shows why in the error color. When saving fails, the check box goes back. When Windows refuses, the setting stays on, and [Keep awake](keep-awake.md#failure-modes) retries at the next change of lock or switch.
 
 ## Ruled out

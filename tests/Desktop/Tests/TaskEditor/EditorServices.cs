@@ -119,6 +119,7 @@ internal sealed class EditorServices
     public SaveKeys SaveKeys { get; } = CtrlEnter();
 
     public FakeDragPointer Pointer { get; } = new();
+    public FakeHoverCardMode Mode { get; } = new();
 
     /// <summary>The message box the window made by <see cref="CreateAddWindow"/> shows its "saved, but" message in; it records the texts shown.</summary>
     public FakeMessageBox MessageBox { get; } = new();
@@ -126,13 +127,13 @@ internal sealed class EditorServices
     /// <summary>The entries the window made by <see cref="CreateAddWindow"/> logged, through the logger it was given.</summary>
     public InMemoryLogSink Log { get; } = new();
 
-    public IAddWindow CreateAddWindow() => Memoria.ToDo.Desktop.TaskEditor.AddWindow.Create(Tasks, TagColors, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, CloseWindowKeys, Updates, SaveKeys, MessageBox, Pointer, Log.CreateLogger());
+    public IAddWindow CreateAddWindow() => Memoria.ToDo.Desktop.TaskEditor.AddWindow.Create(Tasks, TagColors, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, CloseWindowKeys, Updates, SaveKeys, MessageBox, Pointer, Mode, Log.CreateLogger());
 
-    public TaskEditorControl CreateEditor() => new(Tasks, TagColors, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, SaveKeys, Pointer, Serilog.Core.Logger.None);
+    public TaskEditorControl CreateEditor() => new(Tasks, TagColors, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, SaveKeys, Pointer, Mode, Serilog.Core.Logger.None);
 
-    public TitleEditor CreateTitleEditor() => new(Tasks, Contacts, Palette.Colors, Theme, Time, Clipboard, SaveKeys, Pointer, Serilog.Core.Logger.None);
+    public TitleEditor CreateTitleEditor() => new(Tasks, Contacts, Palette.Colors, Theme, Time, Clipboard, SaveKeys, Pointer, Mode, Serilog.Core.Logger.None);
 
-        public DescriptionEditor CreateDescriptionEditor() => new(Tasks, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, SaveKeys, Pointer, Serilog.Core.Logger.None);
+        public DescriptionEditor CreateDescriptionEditor() => new(Tasks, Contacts, Palette.Colors, Theme, Time, Clipboard, ImageFiles, Files, SaveKeys, Pointer, Mode, Serilog.Core.Logger.None);
 
     /// <summary>The tag control over this Tasks, these tag colors, and this theme.</summary>
     public TagEditor CreateTagEditor() => new(Tasks, TagColors, Theme, Pointer, Serilog.Core.Logger.None);

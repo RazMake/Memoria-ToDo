@@ -18,7 +18,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, null!, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("tagColors", failure.ParamName);
@@ -30,7 +30,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, null!, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("tagOrder", failure.ParamName);
@@ -42,7 +42,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, null!, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("contacts", failure.ParamName);
@@ -54,7 +54,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, null!, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, null!, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("updates", failure.ParamName);
@@ -66,7 +66,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, null!, _services.Updates, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, null!, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("closeWindowKeys", failure.ParamName);
@@ -78,7 +78,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, null!, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, null!, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
@@ -90,10 +90,22 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates,             _services.SaveKeys, null!,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates,             _services.SaveKeys, null!, _services.HoverMode,
                         _services.KeepAwake, _services.DeviceFolder, Logger.None));
 
         Assert.Equal("pointer", failure.ParamName);
+    }
+
+    [Fact]
+    public void Create_rejects_a_missing_hover_card_mode_by_name()
+    {
+        var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
+            _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
+            new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, null!,
+            _services.KeepAwake, _services.DeviceFolder, Logger.None));
+
+        Assert.Equal("mode", failure.ParamName);
     }
 
                 [Fact]
@@ -102,7 +114,7 @@ public class ViewTasksWindowCreateTests
                     var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
                         _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
                         new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
                         null!, _services.DeviceFolder, Logger.None));
 
                     Assert.Equal("keepAwake", failure.ParamName);
@@ -114,7 +126,7 @@ public class ViewTasksWindowCreateTests
                     var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
                         _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
                         new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
                         _services.KeepAwake, null!, Logger.None));
 
                     Assert.Equal("deviceFolder", failure.ParamName);
@@ -125,7 +137,7 @@ public class ViewTasksWindowCreateTests
                     Assert.ThrowsAny<ArgumentException>(() => ViewTasksWindow.Create(
                         _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
                         new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+                        _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
                         _services.KeepAwake, @"device\folder", Logger.None));
 
     [Fact]
@@ -134,7 +146,7 @@ public class ViewTasksWindowCreateTests
         var failure = Assert.Throws<ArgumentNullException>(() => ViewTasksWindow.Create(
             _services.Tasks, _services.TagColors, _services.TagOrder, _services.Contacts, Palette.Colors, _services.Theme, _services.Time, _services.Clipboard,
             new FakeImageFileChooser(), _services.Files, () => new FakeDescriptionWebView(),
-            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer,
+            _services.Browser, _services.Sync, _services.CloseWindowKeys, _services.Updates, _services.SaveKeys, _services.Pointer, _services.HoverMode,
             _services.KeepAwake, _services.DeviceFolder, null!));
 
         Assert.Equal("logger", failure.ParamName);

@@ -49,10 +49,11 @@ internal sealed class RealViewTasks : IDisposable
             Tasks, new FakeTagColors(), store.TagOrder, TestContactStore.Create(files).Contacts, Palette.Colors, new FakeTheme(), new FakeTimeProvider(), new FakeClipboard(), new FakeImageFileChooser(),
             files, () => MakeWebView(clone), new FakeDefaultBrowser(), new FakeSyncService(), new Platform.CloseWindowKeys(),
             new FakeUpdateStatus(), new Platform.SaveKeys(), new Platform.MousePointer(),
-            new FakeKeepAwakeStatus(), device, Serilog.Core.Logger.None);
+            HoverMode, new FakeKeepAwakeStatus(), device, Serilog.Core.Logger.None);
     }
 
     public ITasks Tasks { get; }
+    public FakeHoverCardMode HoverMode { get; } = new();
 
     public IViewTasksWindow View { get; }
 

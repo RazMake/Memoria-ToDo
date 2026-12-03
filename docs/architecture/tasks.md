@@ -16,7 +16,7 @@ The table lists what Tasks keeps in the task repository:
 | --- | --- |
 | `tasks/<id>.json` | One task, in a file named by the task's ID |
 | `images/<id>/` | That task's images, one file each |
-| `settings.json` | The deletion delay and the desktop app's shortcut texts, whose validation belongs to [Configure](desktop/configure.md#each-setting-has-one-owner) |
+| `settings.json` | The deletion delay; the desktop app's shortcut texts, whose validation belongs to [Configure](desktop/configure.md#each-setting-has-one-owner); and whether the desktop's [mention cards open on hover](#an-eighth-setting-says-whether-the-desktops-mention-cards-open-on-hover) |
 | `tags.json` | The color the user picked for each tag, and its place in the tags' order, as [below](#each-tags-color-is-kept-in-one-synced-file) |
 
 Deleting a task removes its file and its image folder. The clone also holds the user's contacts under `autocomplete/`, which [Contacts](contacts.md#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts) owns; Tasks never reads them.
@@ -229,6 +229,35 @@ string? ContactsShortcut { get; }
 /// Throws NoRepositoryFolderException when no repository is selected. An unchanged value writes nothing.
 /// </summary>
 void SetContactsShortcut(string? shortcut);
+```
+
+### An eighth setting says whether the desktop's mention cards open on hover
+
+The user decided that Configure's [Show @ mention tooltip on hover](desktop/README.md#a-switch-in-configure-makes-cards-open-on-a-click) switch syncs across all devices, and that the Android app ignores it, since its cards open by a long press. So an eighth setting, `mentionCardsOnHover`, after `contactsShortcut`, holds it in `settings.json`:
+
+- **Its `value` is `true` or `false`**, beside `updated`, as every setting's is. Any other value makes the file unreadable, as a wrong type does for the other settings.
+- **A file without it reads as `true`, with the untouched-default time**, as a missing later shortcut reads as null. So files written before it stay readable, the switch starts on, and the first device to change it wins any merge.
+- **It merges by its own `updated` time**, like every setting, and every write includes it.
+- **Tasks keeps it and never interprets it**, as it keeps shortcut text. The desktop uses it; the Android app reads, merges, and writes it back unchanged, with no screen that shows it, since both apps share this code.
+- **Its setter follows the shortcuts' rules**: no selected clone fails before writing, an unchanged value writes nothing, an unreadable file fails with `InvalidDataException`, and a saved value whose notices failed throws `NoticeFailedException<TaskItem>` with a null `Saved`.
+- **The MCP server and the Local API don't offer it.** Decided by the session, a decision to confirm: neither offers the shortcuts either, and the Local API's version 1 only grows, so adding it later stays possible.
+
+The user decided that the file's `version` stays 1, as it did for each later shortcut, and that every device is updated so the setting is kept. Until then, an app released before this setting reads such a file and ignores the field, but drops it whenever it writes `settings.json`, such as after a delay change or a settings merge, which turns the switch back on everywhere. This is an accepted risk.
+
+The setting's public parts follow the shortcuts' pattern, after `SetContactsShortcut`, in [`ISharedTaskSettings.cs`](../../src/Shared/Tasks/ISharedTaskSettings.cs):
+
+```csharp
+/// <summary>
+/// Whether the desktop's mention cards open while the pointer rests on a mention; false means they open on a click.
+/// True when the file doesn't hold it. The Android app keeps it without using it.
+/// </summary>
+bool MentionCardsOnHover { get; }
+
+/// <summary>
+/// Saves the value and its UTC change time.
+/// Throws NoRepositoryFolderException when no repository is selected. An unchanged value writes nothing.
+/// </summary>
+void SetMentionCardsOnHover(bool onHover);
 ```
 
 ### Sync shares the repository's lock, never a network wait
@@ -1112,6 +1141,9 @@ The options below were considered and rejected, grouped by decision.
   - **In each task file, beside each tag**: one tag could carry different colors on different tasks, a recolor rewrites every task with the tag, and task files would need version 2, which older apps skip entirely.
   - **On each device only**, outside the clone: colors wouldn't travel, so a tag colored on the PC would show its default color on the phone.
   - **A new field in `settings.json`**: it needs a new version, which makes an older app's settings reads and writes fail; without one, an older app drops the colors when it writes a setting.
+- Which version `settings.json` has with the mention-card setting:
+  - **Version 2**: an older app would skip `settings.json`, so it couldn't read or change its delay and shortcuts, and would stop deleting resolved tasks until updated.
+  - **Version 1, and from now on keep fields an app doesn't know when it writes**: released apps would still drop this setting, and the format and merge would grow a rule for unknown fields.
 - How Sync merges `tags.json`:
   - **One merge method in the file rules that takes any managed path**: it would replace two published methods to add one file.
 - Where each tag's place is kept:

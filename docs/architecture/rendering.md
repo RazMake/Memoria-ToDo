@@ -82,6 +82,16 @@ Proposed, each a decision to confirm:
 - **Italic text shows in the italic color.** Bold text keeps the text color.
 - **A stretch with more than one style takes one color**, the first that applies: its own palette color, then the link color, the code color, the italic color, then its heading's color. So `:red[_x_]` shows red, and a link inside a heading shows in the link color.
 
+### A table shows a line around every cell
+
+The user asked that a description's tables show their borders and margins, since a table with none reads as loose text. Decided by the session, each a decision to confirm:
+
+- **Every cell, header cells included, has a thin line on each side**, and neighboring cells share one line, so the table reads as a grid.
+- **The line is the text look's code gray, `#808080`, at full strength**, so it needs no new color for each theme. It keeps at least 3:1 against both of each theme's backgrounds, the minimum WCAG 2.2 asks for lines that show a part ([non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast)); the lowest is 3.56:1, on `#f3f3f3`.
+- **Each cell's text keeps room from its lines, and the table keeps a paragraph's space above and below.**
+- **Header cells stay bold**, as the browser shows them.
+- **Both apps' pages show tables so**, since they share the page's style block.
+
 ### Thirty tag colors stay distinct in both themes
 
 The user decided that a tag's color is one of 30: ten hues, three shades each, from [Tailwind CSS v3's colors](https://github.com/tailwindlabs/tailwindcss/blob/v3.4.17/src/public/colors.js), a published set whose shades of one hue keep it. Each color has a value for each theme, with the same hue and a darker shade in the dark theme. Rendering keeps them beside the palette, so both apps show the same colors. Each color's name is its hue and shade, such as `red-1`, with 1 the palest. The table lists each hue's three values in each theme, palest first:

@@ -1,4 +1,5 @@
 using System.Windows;
+using Memoria.ToDo.Desktop.Fakes;
 using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Xunit;
@@ -24,13 +25,15 @@ public class HoverRestTests
         private readonly FakeTimeProvider _time = new();
         private int _lastToken;
 
-        public Harness(HoverCardSlot? slot = null, bool windowActive = true, TimeSpan? hoverTime = null)
+        public Harness(HoverCardSlot? slot = null, bool windowActive = true, TimeSpan? hoverTime = null, bool opensOnHover = true)
         {
             HoverTime = hoverTime ?? HoverRestTests.HoverTime;
-            Rest = new HoverRest(_time, HoverTime, slot ?? new HoverCardSlot(), this, windowActive, "Test owner", Serilog.Core.Logger.None);
+            Mode = new FakeHoverCardMode { OpensOnHover = opensOnHover };
+            Rest = new HoverRest(_time, HoverTime, slot ?? new HoverCardSlot(), this, Mode, windowActive, "Test owner", Serilog.Core.Logger.None);
         }
 
         public TimeSpan HoverTime { get; }
+        public FakeHoverCardMode Mode { get; }
 
         public HoverRest Rest { get; }
 
@@ -66,6 +69,26 @@ public class HoverRestTests
         public void Show(int token) => Shown.Add(token);
 
         public void Close() => Closed++;
+
+        public void ShowHand(bool over) => Hands.Add(over);
+        public List<bool> Hands { get; } = [];
+
+        public void Open(Point at, Rect box)
+        {
+            if (Mode.OpensOnHover)
+            {
+                RestAndAnswer(at, box);
+                return;
+            }
+
+            Rest.PointerMoved(at);
+            Rest.PartAnswered(_lastToken, box);
+            Rest.LeftButtonPressed(at);
+            AnswerLatest(box);
+            Rest.LeftButtonReleased(at);
+        }
+
+        public void AnswerLatest(Rect? box) => Rest.PartAnswered(_lastToken, box);
 
         public void Pass(TimeSpan time) => _time.Advance(time);
 
@@ -270,11 +293,13 @@ public class HoverRestTests
         Assert.Single(harness.Asked);
     }
 
-    [Fact]
-    public void Closes_the_card_once_when_the_pointer_stays_out_of_the_part()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Closes_the_card_once_when_the_pointer_stays_out_of_the_part(bool onHover)
     {
-        var harness = new Harness();
-        harness.RestAndAnswer(Here, Box);
+        var harness = new Harness(opensOnHover: onHover);
+        harness.Open(Here, Box);
 
         harness.Rest.PointerMoved(ElsewhereOutside);
         harness.Pass(HoverTime * 3);
@@ -282,19 +307,21 @@ public class HoverRestTests
         Assert.Equal(1, harness.Closed);
     }
 
-    [Theory]
-    [InlineData("button")]
-    [InlineData("wheel")]
-    [InlineData("key")]
-    [InlineData("deactivated")]
-    [InlineData("moved")]
-    [InlineData("hidden")]
-    [InlineData("unloaded")]
-    [InlineData("left")]
-    public void Closes_the_card_on_each_trigger(string trigger)
+    public static TheoryData<string, bool> EachCloseTriggerInBothModes()
     {
-        var harness = new Harness();
-        harness.RestAndAnswer(Here, Box);
+        var data = new TheoryData<string, bool>();
+        foreach (var trigger in (string[])["button", "wheel", "key", "deactivated", "moved", "hidden", "unloaded", "left"])
+            foreach (var onHover in (bool[])[true, false])
+                data.Add(trigger, onHover);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(EachCloseTriggerInBothModes))]
+    public void Closes_the_card_on_each_trigger(string trigger, bool onHover)
+    {
+        var harness = new Harness(opensOnHover: onHover);
+        harness.Open(Here, Box);
 
         harness.Cause(trigger);
 
@@ -366,15 +393,242 @@ public class HoverRestTests
         Assert.Equal(2, harness.Asked.Count);
     }
 
-    [Fact]
-    public void A_modifier_key_does_not_close_the_card()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_modifier_key_does_not_close_the_card(bool onHover)
     {
-        var harness = new Harness();
-        harness.RestAndAnswer(Here, Box);
+        var harness = new Harness(opensOnHover: onHover);
+        harness.Open(Here, Box);
 
         harness.Rest.KeyPressed(isModifier: true);
 
         Assert.Equal(0, harness.Closed);
+    }
+
+    private static readonly Point OutsideBoxOnRow = new(500, 10);
+
+    [Fact]
+    public void Asks_for_the_part_at_once_on_a_move_and_never_opens_a_card_by_resting_when_cards_open_on_a_click()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        Assert.Equal(Here, Assert.Single(harness.Asked).At);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Pass(HoverTime * 5);
+        Assert.Single(harness.Asked);
+        Assert.Empty(harness.Shown);
+    }
+
+    [Fact]
+    public void Shows_the_hand_over_a_found_part_and_the_usual_pointer_over_none_when_cards_open_on_a_click()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PartAnswered(harness.Asked[^1].Token, Box);
+        harness.Rest.PointerMoved(OutsideBoxOnRow);
+        harness.Rest.PartAnswered(harness.Asked[^1].Token, null);
+        Assert.Equal([true, false], harness.Hands);
+        Assert.Empty(harness.Shown);
+    }
+
+    [Fact]
+    public void Makes_one_lookup_at_a_time_and_none_while_the_pointer_stays_in_the_part_it_found_when_cards_open_on_a_click()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PointerMoved(new Point(20, 10));
+        Assert.Single(harness.Asked);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Rest.PointerMoved(InsideBox);
+        Assert.Single(harness.Asked);
+        harness.Rest.PointerMoved(OutsideBoxOnRow);
+        Assert.Equal(2, harness.Asked.Count);
+    }
+
+    [Fact]
+    public void Opens_the_card_at_the_release_with_no_wait_when_a_click_presses_and_releases_on_the_part()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Rest.LeftButtonPressed(Here);
+        Assert.Equal(Here, harness.Asked[^1].At);
+        Assert.Equal(2, harness.Asked.Count);
+        harness.AnswerLatest(Box);
+        Assert.Empty(harness.Shown);
+        harness.Rest.LeftButtonReleased(InsideBox);
+        Assert.Equal([harness.Asked[1].Token], harness.Shown);
+    }
+
+    [Fact]
+    public void Opens_the_card_on_a_first_click_with_no_earlier_move_by_asking_for_the_part_at_the_press()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.LeftButtonPressed(Here);
+        Assert.Equal(Here, Assert.Single(harness.Asked).At);
+        harness.AnswerLatest(Box);
+        harness.Rest.LeftButtonReleased(InsideBox);
+        Assert.Equal([harness.Asked[0].Token], harness.Shown);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Opens_no_card_when_the_press_finds_the_remembered_part_gone_or_moved_away_from_the_pointer(bool partMoved)
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Rest.LeftButtonPressed(Here);
+        Assert.Equal(2, harness.Asked.Count);
+        harness.AnswerLatest(partMoved ? new Rect(200, 0, 100, 20) : null);
+        harness.Rest.LeftButtonReleased(Here);
+        Assert.Empty(harness.Shown);
+    }
+
+    [Fact]
+    public void Opens_no_card_from_a_lookup_made_before_the_press_when_the_press_finds_no_part()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        Assert.Single(harness.Asked);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.AnswerLatest(null);
+        harness.Rest.LeftButtonReleased(Here);
+        Assert.Empty(harness.Shown);
+    }
+
+    [Theory]
+    [InlineData(10, 500)]
+    [InlineData(500, 50)]
+    public void Opens_no_card_when_the_press_or_the_release_is_off_the_part_when_cards_open_on_a_click(double pressX, double releaseX)
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Rest.LeftButtonPressed(new Point(pressX, 10));
+        harness.AnswerLatest(pressX < 100 ? Box : null);
+        harness.Rest.LeftButtonReleased(new Point(releaseX, 10));
+        Assert.Empty(harness.Shown);
+    }
+
+    [Fact]
+    public void Shows_the_card_again_on_a_second_click_after_the_press_closed_it()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Open(Here, Box);
+        harness.Rest.ButtonPressed(onCard: false);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.AnswerLatest(Box);
+        harness.Rest.LeftButtonReleased(Here);
+        Assert.Equal(2, harness.Shown.Count);
+        Assert.Equal(1, harness.Closed);
+    }
+
+    [Fact]
+    public void Opens_nothing_and_shows_no_hand_on_a_click_when_cards_open_on_hover()
+    {
+        var harness = new Harness();
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Rest.LeftButtonReleased(Here);
+        Assert.Empty(harness.Asked);
+        Assert.Empty(harness.Shown);
+        Assert.Empty(harness.Hands);
+    }
+
+    [Fact]
+    public void Applies_a_change_of_mode_at_the_next_input()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.Mode.OpensOnHover = true;
+        harness.Rest.PointerMoved(InsideBox);
+        Assert.Equal([true, false], harness.Hands);
+        Assert.Single(harness.Asked);
+        harness.PassHoverTime();
+        Assert.Equal(2, harness.Asked.Count);
+    }
+
+    [Fact]
+    public void Opens_the_card_at_the_release_not_before_when_the_answer_comes_after_the_press()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        Assert.Empty(harness.Shown);
+        Assert.Equal(Here, harness.Asked[^1].At);
+        Assert.Equal(2, harness.Asked.Count);
+        harness.AnswerLatest(Box);
+        Assert.Empty(harness.Shown);
+        harness.Rest.LeftButtonReleased(InsideBox);
+        Assert.Equal([harness.Asked[1].Token], harness.Shown);
+    }
+
+    [Fact]
+    public void Opens_the_card_when_the_answer_arrives_after_the_click_has_finished()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Rest.LeftButtonReleased(InsideBox);
+        Assert.Empty(harness.Shown);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        Assert.Empty(harness.Shown);
+        harness.AnswerLatest(Box);
+        Assert.Equal([harness.Asked[1].Token], harness.Shown);
+    }
+
+    [Theory]
+    [InlineData(true, 500)]
+    [InlineData(false, 50)]
+    public void Opens_no_card_when_the_late_answer_finds_no_part_or_the_release_is_off_the_part(bool partFound, double releaseX)
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, partFound ? Box : null);
+        harness.AnswerLatest(partFound ? Box : null);
+        harness.Rest.LeftButtonReleased(new Point(releaseX, 10));
+        Assert.Empty(harness.Shown);
+    }
+
+    [Theory]
+    [InlineData("wheel")]
+    [InlineData("key")]
+    [InlineData("deactivated")]
+    [InlineData("moved")]
+    [InlineData("hidden")]
+    [InlineData("unloaded")]
+    [InlineData("left")]
+    public void Opens_no_card_when_a_trigger_cancels_the_click_before_the_late_answer_and_the_release(string trigger)
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Cause(trigger);
+        harness.Rest.PartAnswered(harness.Asked[0].Token, Box);
+        harness.AnswerLatest(Box);
+        harness.Rest.LeftButtonReleased(Here);
+        Assert.Empty(harness.Shown);
+    }
+
+    [Fact]
+    public void A_failed_lookup_releases_the_next_lookup_and_drops_the_click_waiting_for_it()
+    {
+        var harness = new Harness(opensOnHover: false);
+        harness.Rest.PointerMoved(Here);
+        harness.Rest.LeftButtonPressed(Here);
+        harness.Rest.LeftButtonReleased(InsideBox);
+        harness.Rest.PartFailed(harness.Asked[0].Token);
+        harness.Rest.PointerMoved(InsideBox);
+        Assert.Equal(2, harness.Asked.Count);
+        harness.Rest.PartAnswered(harness.Asked[1].Token, Box);
+        Assert.Empty(harness.Shown);
     }
 
     [Fact]

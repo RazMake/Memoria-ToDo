@@ -81,6 +81,39 @@ public class HoverCardPathTests
         Assert.True(screen.WaitUntil(() => !screen.Card.IsLoaded), "The press elsewhere left the card open. " + screen.Diagnostics());
     }
 
+    [WpfFact]
+    public void Clicking_a_mention_opens_its_card_with_the_hand_pointer_and_switching_back_restores_hover()
+    {
+        using var screen = new CardScreen();
+        screen.Mode.OpensOnHover = false;
+        var outside = new Point(200, 80);
+
+        screen.RestOnPart();
+        Assert.True(screen.WaitUntil(() => screen.Owner.Cursor == Cursors.Hand), "No hand over the part. " + screen.Diagnostics());
+        Assert.True(screen.Owner.ForceCursor);
+        Assert.False(screen.Card.IsLoaded);
+        screen.MoveTo(outside);
+        Assert.True(screen.WaitUntil(() => screen.Owner.Cursor != Cursors.Hand), "The hand stayed off the part. " + screen.Diagnostics());
+
+        screen.RestOnPart();
+        Assert.True(screen.WaitUntil(() => screen.Owner.Cursor == Cursors.Hand), "No hand over the part. " + screen.Diagnostics());
+        screen.Click();
+        Assert.True(screen.WaitUntil(() => screen.Card.IsLoaded), "The click didn't open the card. " + screen.Diagnostics());
+        SimulatedKey.Raise(screen.Owner, Key.LeftCtrl, Keyboard.PreviewKeyDownEvent, Keyboard.KeyDownEvent);
+        Assert.True(screen.Card.IsLoaded);
+
+        screen.Press(screen.Owner);
+        Assert.True(screen.WaitUntil(() => !screen.Card.IsLoaded), "The press left the card open. " + screen.Diagnostics());
+        screen.MoveTo(outside);
+        screen.Click();
+        Assert.False(screen.Card.IsLoaded);
+
+        screen.Mode.OpensOnHover = true;
+        screen.RestOnPart();
+        Assert.True(screen.WaitUntil(() => screen.Card.IsLoaded), "Resting didn't open the card after the switch. " + screen.Diagnostics());
+        Assert.NotEqual(Cursors.Hand, screen.Owner.Cursor);
+    }
+
     private static T? Ancestor<T>(DependencyObject element) where T : DependencyObject
     {
         for (var parent = System.Windows.Media.VisualTreeHelper.GetParent(element); parent is not null; parent = System.Windows.Media.VisualTreeHelper.GetParent(parent))
@@ -109,7 +142,7 @@ public class HoverCardPathTests
                 AskedAt.Add(point);
                 var box = new Rect(10, 10, 60, 20);
                 return Task.FromResult<HoverPart?>(box.Contains(point) ? new HoverPart(box, Card) : null);
-            }, Pointer, Log.CreateLogger());
+            }, Pointer, Mode, Log.CreateLogger());
             _window = new Window { Content = Owner, Width = 400, Height = 300, WindowStartupLocation = WindowStartupLocation.Manual, Left = 50, Top = 50 };
             TraceEvents();
             _window.Show();
@@ -126,6 +159,7 @@ public class HoverCardPathTests
         public List<Point> AskedAt { get; } = [];
 
         public FakeDragPointer Pointer { get; } = new();
+        public FakeHoverCardMode Mode { get; } = new();
 
         public InMemoryLogSink Log { get; } = new();
 
@@ -198,6 +232,21 @@ public class HoverCardPathTests
 
         public void Press(FrameworkElement element) =>
             element.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = element });
+
+        public void Release(FrameworkElement element) =>
+            element.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseUpEvent, Source = element });
+
+        public void Click()
+        {
+            Press(Owner);
+            Release(Owner);
+        }
+
+        public void MoveTo(Point inOwner)
+        {
+            SimulatedPointer.RequireActiveWindow(Owner);
+            SimulatedPointer.Move(Owner, Pointer, inOwner);
+        }
 
         /// <summary>Lets the dispatcher work until the condition holds or the time passes; says whether it held.</summary>
         public bool WaitUntil(Func<bool> condition, TimeSpan? limit = null)

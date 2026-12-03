@@ -22,13 +22,13 @@ internal static class TaskWindows
     public static (IAddWindow Add, IViewTasksWindow ViewTasks) Create(ITaskStore tasks, IContacts contacts, ITheme theme, TimeProvider time,
         IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files, Func<IDescriptionWebView> createWebView,
         IDefaultBrowser browser, ISyncService sync, CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer,
-        IKeepAwakeStatus keepAwake, string deviceFolder, ILogger addLogger, ILogger viewLogger)
+        IHoverCardMode mode, IKeepAwakeStatus keepAwake, string deviceFolder, ILogger addLogger, ILogger viewLogger)
     {
         ArgumentNullException.ThrowIfNull(addLogger);
         ArgumentNullException.ThrowIfNull(viewLogger);
         return (AddWindow.Create(tasks, tasks.TagColors, contacts, Palette.Colors, theme, time, clipboard, imageFiles, files, closeWindowKeys, updates, saveKeys,
-                             new WindowsMessageBox(), pointer, addLogger),
+                             new WindowsMessageBox(), pointer, mode, addLogger),
          ViewTasksWindow.Create(tasks, tasks.TagColors, tasks.TagOrder, contacts, Palette.Colors, theme, time, clipboard, imageFiles, files,
-                     createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, keepAwake, deviceFolder, viewLogger));
+                     createWebView, browser, sync, closeWindowKeys, updates, saveKeys, pointer, mode, keepAwake, deviceFolder, viewLogger));
     }
 }

@@ -146,7 +146,7 @@ namespace Memoria.ToDo.Desktop.FormattedView;
 /// A task's title as a reader sees it: native text, with no Markdown characters.
 public sealed class FormattedTitle : TextBlock
 {
-    public FormattedTitle(ITheme theme, IDefaultBrowser browser, IPointerPosition pointer, Serilog.ILogger logger);
+    public FormattedTitle(ITheme theme, IDefaultBrowser browser, IPointerPosition pointer, IHoverCardMode mode, Serilog.ILogger logger);
 
     /// The title's Markdown. Setting it shows it formatted, and sets the title's
     /// AutomationProperties.Name to the text shown.
@@ -164,7 +164,7 @@ public sealed class FormattedDescription : ContentControl, IDisposable
 {
     /// Takes ownership of webView: releasing the description releases it.
     public FormattedDescription(IDescriptionWebView webView, ITheme theme, IDefaultBrowser browser,
-        IPointerPosition pointer, Serilog.ILogger logger);
+        IPointerPosition pointer, IHoverCardMode mode, Serilog.ILogger logger);
 
     /// The description's Markdown. Setting it shows it formatted.
     public string Markdown { get; set; }

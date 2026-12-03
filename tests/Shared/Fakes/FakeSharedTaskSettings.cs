@@ -16,6 +16,7 @@ public sealed class FakeSharedTaskSettings : ISharedTaskSettings
     private string? saveShortcut;
     private string? configureShortcut;
     private string? contactsShortcut;
+    private bool mentionCardsOnHover = true;
 
     /// <summary>When set, every read throws it.</summary>
     public Exception? ReadFailure { get; set; }
@@ -47,6 +48,8 @@ public sealed class FakeSharedTaskSettings : ISharedTaskSettings
     /// <inheritdoc />
     public string? ContactsShortcut => Read(contactsShortcut);
 
+    public bool MentionCardsOnHover => Read(mentionCardsOnHover);
+
     /// <inheritdoc />
     public event EventHandler? Changed;
 
@@ -76,6 +79,8 @@ public sealed class FakeSharedTaskSettings : ISharedTaskSettings
 
     /// <inheritdoc />
     public void SetContactsShortcut(string? shortcut) => Write(ref contactsShortcut, shortcut);
+
+    public void SetMentionCardsOnHover(bool onHover) => Write(ref mentionCardsOnHover, onHover);
 
     /// <summary>Raises <see cref="Changed"/>, as a reload does.</summary>
     public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);

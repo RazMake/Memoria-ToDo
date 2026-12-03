@@ -18,7 +18,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, null!, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, Logger.None));
+            services.Files, null!, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("closeWindowKeys", failure.ParamName);
     }
@@ -30,9 +30,32 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, null!, services.Pointer, Logger.None));
+            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, null!, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("messageBox", failure.ParamName);
+    }
+
+    [Fact]
+    public void Rejects_a_missing_hover_card_mode()
+    {
+        var services = new EditorServices();
+
+        var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
+            services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
+            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, null!, Logger.None));
+
+        Assert.Equal("mode", failure.ParamName);
+    }
+
+    [WpfFact]
+    public void The_Title_editor_rejects_a_missing_hover_card_mode()
+    {
+        var services = new EditorServices();
+
+        var failure = Assert.Throws<ArgumentNullException>(() => new TitleEditor(
+            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.SaveKeys, services.Pointer, null!, Logger.None));
+
+        Assert.Equal("mode", failure.ParamName);
     }
 
     [Fact]
@@ -42,7 +65,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.CloseWindowKeys, null!, services.SaveKeys, services.MessageBox, services.Pointer, Logger.None));
+            services.Files, services.CloseWindowKeys, null!, services.SaveKeys, services.MessageBox, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("updates", failure.ParamName);
     }
@@ -54,7 +77,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.CloseWindowKeys, services.Updates, null!, services.MessageBox, services.Pointer, Logger.None));
+            services.Files, services.CloseWindowKeys, services.Updates, null!, services.MessageBox, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
     }
@@ -66,7 +89,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, null!));
+            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, services.Mode, null!));
 
         Assert.Equal("logger", failure.ParamName);
     }
@@ -78,7 +101,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => new TaskEditorControl(
             services.Tasks, services.TagColors, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, null!, services.Pointer, Serilog.Core.Logger.None));
+            services.Files, null!, services.Pointer, services.Mode, Serilog.Core.Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
     }
@@ -90,7 +113,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => AddWindow.Create(
             services.Tasks, services.TagColors, null!, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, Logger.None));
+            services.Files, services.CloseWindowKeys, services.Updates, services.SaveKeys, services.MessageBox, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("contacts", failure.ParamName);
     }
@@ -102,7 +125,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => new TaskEditorControl(
             services.Tasks, services.TagColors, null!, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles,
-            services.Files, services.SaveKeys, services.Pointer, Serilog.Core.Logger.None));
+            services.Files, services.SaveKeys, services.Pointer, services.Mode, Serilog.Core.Logger.None));
 
         Assert.Equal("contacts", failure.ParamName);
     }
@@ -113,7 +136,7 @@ public class AddWindowCreateTests
         var services = new EditorServices();
 
         var failure = Assert.Throws<ArgumentNullException>(() => new TitleEditor(
-            services.Tasks, null!, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.SaveKeys, services.Pointer, Logger.None));
+            services.Tasks, null!, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.SaveKeys, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("contacts", failure.ParamName);
     }
@@ -125,7 +148,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => new DescriptionEditor(
             services.Tasks, null!, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles, services.Files,
-            services.SaveKeys, services.Pointer, Logger.None));
+            services.SaveKeys, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("contacts", failure.ParamName);
     }
@@ -136,7 +159,7 @@ public class AddWindowCreateTests
         var services = new EditorServices();
 
         var failure = Assert.Throws<ArgumentNullException>(() => new TitleEditor(
-            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, null!, services.Pointer, Logger.None));
+            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, null!, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
     }
@@ -147,7 +170,7 @@ public class AddWindowCreateTests
         var services = new EditorServices();
 
         var failure = Assert.Throws<ArgumentNullException>(() => new DescriptionEditor(
-            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles, services.Files, null!, services.Pointer, Logger.None));
+            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles, services.Files, null!, services.Pointer, services.Mode, Logger.None));
 
         Assert.Equal("saveKeys", failure.ParamName);
     }
@@ -158,7 +181,7 @@ public class AddWindowCreateTests
         var services = new EditorServices();
 
         var failure = Assert.Throws<ArgumentNullException>(() => new TitleEditor(
-            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.SaveKeys, services.Pointer, null!));
+            services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.SaveKeys, services.Pointer, services.Mode, null!));
 
         Assert.Equal("logger", failure.ParamName);
     }
@@ -170,7 +193,7 @@ public class AddWindowCreateTests
 
         var failure = Assert.Throws<ArgumentNullException>(() => new DescriptionEditor(
             services.Tasks, services.Contacts, Palette.Colors, services.Theme, services.Time, services.Clipboard, services.ImageFiles, services.Files,
-            services.SaveKeys, services.Pointer, null!));
+            services.SaveKeys, services.Pointer, services.Mode, null!));
 
         Assert.Equal("logger", failure.ParamName);
     }

@@ -39,6 +39,7 @@ public static class DescriptionPage
             + $".mention{{color:{text};background:{look.MentionBackground};border-radius:{TextLooks.MentionCornerRadius}px;padding:{TextLooks.MentionPaddingTop}px {TextLooks.MentionPaddingSides}px {TextLooks.MentionPaddingBottom}px;text-decoration:none}}"
             + $"code,pre{{color:{look.Code};background:{faded};font-family:{TextLooks.CodeFont},monospace}}"
             + "pre{padding:8px;overflow-x:auto}pre code{background:transparent}"
+            + "table{border-collapse:collapse;margin:1em 0}th,td{border:1px solid #808080;padding:4px 8px}"
             + "[data-image]{display:inline-block;" + (resizable ? ResizeRule : "") + "overflow:hidden;max-width:100%}"
             + "[data-image] img{display:block;width:100%}";
     }

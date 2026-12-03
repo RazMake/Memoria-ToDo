@@ -35,7 +35,7 @@ internal sealed class TitleScreen : IDisposable
         this.width = width;
         Theme = new FakeTheme { IsDark = dark };
         Browser = new FakeDefaultBrowser();
-        Title = new TitleControl(Theme, Browser, Pointer, Serilog.Core.Logger.None);
+        Title = new TitleControl(Theme, Browser, Pointer, new FakeHoverCardMode(), Serilog.Core.Logger.None);
         Title.OtherLinkClicked += (_, address) => OtherLinks.Add(address);
         Title.OpenFailed += (_, failure) => OpenFailures.Add(failure);
 

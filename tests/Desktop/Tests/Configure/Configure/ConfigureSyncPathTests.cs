@@ -50,6 +50,12 @@ public class ConfigureSyncPathTests
         double Top(FrameworkElement element) => element.TranslatePoint(new Point(0, 0), screen.Window).Y;
         Assert.True(Top(screen.StartWithWindowsBox) < Top(screen.KeepAwakeBox));
         Assert.True(Top(screen.KeepAwakeBox) < Top(screen.AiBox));
+        Assert.True(Top(screen.KeepAwakeBox) < Top(screen.MentionCardsBox));
+        Assert.True(Top(screen.MentionCardsBox) < Top(screen.AiBox));
+        Assert.True(screen.MentionCardsBox.IsChecked);
+        screen.SwitchMentionCards();
+        Assert.False(screen.Store.Settings.MentionCardsOnHover);
+        Assert.False(screen.MentionCardsBox.IsChecked);
         Assert.False(screen.StartWithWindowsBox.IsChecked);
         var size = screen.WindowSize;
 

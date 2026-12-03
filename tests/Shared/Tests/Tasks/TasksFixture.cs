@@ -66,20 +66,23 @@ internal sealed class TasksFixture
     /// </summary>
     public void SeedSettings(int days = 7, string? add = null, string? manage = null, int version = 1,
         string daysTime = "2026-01-01T00:00:00.000Z", string addTime = "2026-01-01T00:00:00.000Z", string manageTime = "2026-01-01T00:00:00.000Z",
-        IEnumerable<ShortcutEntry>? shortcuts = null) =>
-        WriteText(SettingsFile, SettingsJson(days, add, manage, version, daysTime, addTime, manageTime, shortcuts));
+        IEnumerable<ShortcutEntry>? shortcuts = null, string? mention = MentionCardsSetting.Default) =>
+        WriteText(SettingsFile, SettingsJson(days, add, manage, version, daysTime, addTime, manageTime, shortcuts, mention));
 
     public static string SettingsJson(int days = 7, string? add = null, string? manage = null, int version = 1,
         string daysTime = "2026-01-01T00:00:00.000Z", string addTime = "2026-01-01T00:00:00.000Z", string manageTime = "2026-01-01T00:00:00.000Z",
-        IEnumerable<ShortcutEntry>? shortcuts = null) =>
+        IEnumerable<ShortcutEntry>? shortcuts = null, string? mention = MentionCardsSetting.Default) =>
         $$"""
         {
           "version": {{version}},
           "deletionDelayDays": { "value": {{days}}, "updated": {{Quote(daysTime)}} },
           "addNewTaskShortcut": { "value": {{(add is null ? "null" : Quote(add))}}, "updated": {{Quote(addTime)}} },
-          "manageTasksShortcut": { "value": {{(manage is null ? "null" : Quote(manage))}}, "updated": {{Quote(manageTime)}} }{{string.Concat((shortcuts ?? ShortcutSetting.AllDefault).Select(ShortcutLine))}}
+          "manageTasksShortcut": { "value": {{(manage is null ? "null" : Quote(manage))}}, "updated": {{Quote(manageTime)}} }{{string.Concat((shortcuts ?? ShortcutSetting.AllDefault).Select(ShortcutLine))}}{{MentionLine(mention)}}
         }
         """;
+
+    private static string MentionLine(string? entry) =>
+        entry is null ? "" : $",\n  \"{MentionCardsSetting.Name}\": {entry}";
 
     private static string ShortcutLine(ShortcutEntry e) =>
         $",\n  \"{e.Name}\": {{ \"value\": {(e.Value is null ? "null" : Quote(e.Value))}, \"updated\": {Quote(e.Time)} }}";

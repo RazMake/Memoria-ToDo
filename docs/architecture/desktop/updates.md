@@ -144,7 +144,7 @@ public static class AppUpdates
     /// each time What is new opens. Fails when an argument is null or deviceFolder isn't a full path.
     public static IAppUpdates Create(IAppInstall install, IFileSystem files, string deviceFolder, TimeProvider time,
         ITheme theme, Func<IDescriptionWebView> createWebView, IDefaultBrowser browser,
-        CloseWindowKeys closeWindowKeys, IPointerPosition pointer);
+        CloseWindowKeys closeWindowKeys, IPointerPosition pointer, IHoverCardMode mode);
 }
 
 /// Updates as the composition root holds it.

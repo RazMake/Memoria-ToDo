@@ -30,7 +30,7 @@ public class MentionCardInEditorTests
     // A real editor holding the text and laid out, never shown.
     private StyledTextEditor Editor(MarkdownField field)
     {
-        var editor = new StyledTextEditor(field.ToString(), field, _services.Theme, _services.Contacts, _services.Pointer, Serilog.Core.Logger.None)
+        var editor = new StyledTextEditor(field.ToString(), field, _services.Theme, _services.Contacts, _services.Pointer, _services.Mode, Serilog.Core.Logger.None)
         {
             Text = Text,
         };

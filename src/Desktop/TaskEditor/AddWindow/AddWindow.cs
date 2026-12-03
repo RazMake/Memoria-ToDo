@@ -14,7 +14,7 @@ public static class AddWindow
     /// <summary>Creates the Add window. It opens only on <see cref="IAddWindow.Show"/>.</summary>
     public static IAddWindow Create(ITasks tasks, ITagColors tagColors, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
         IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
-        CloseWindowKeys closeWindowKeys, IUpdateStatus updates,         SaveKeys saveKeys, IMessageBox messageBox, IPointerPosition pointer, ILogger logger)
+        CloseWindowKeys closeWindowKeys, IUpdateStatus updates,         SaveKeys saveKeys, IMessageBox messageBox, IPointerPosition pointer, IHoverCardMode mode, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(tagColors);
         ArgumentNullException.ThrowIfNull(contacts);
@@ -23,8 +23,9 @@ public static class AddWindow
         ArgumentNullException.ThrowIfNull(saveKeys);
                 ArgumentNullException.ThrowIfNull(messageBox);
         ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(logger);
-        var window = new AddWindowView(tasks, new TaskEditorControl(tasks, tagColors, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, pointer, logger),         updates, saveKeys, messageBox, logger);
+        var window = new AddWindowView(tasks, new TaskEditorControl(tasks, tagColors, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, pointer, mode, logger),         updates, saveKeys, messageBox, logger);
         closeWindowKeys.Attach(window);
         return window;
     }

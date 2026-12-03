@@ -3,7 +3,7 @@ namespace Memoria.ToDo.Shared.Tasks;
 /// <summary>A setting's value and the UTC time it last changed.</summary>
 internal readonly record struct Setting<T>(T Value, DateTimeOffset Updated);
 
-/// <summary>The seven settings every device shares, as <c>settings.json</c> holds them.</summary>
+/// <summary>The eight settings every device shares, as <c>settings.json</c> holds them.</summary>
 internal sealed record SharedSettings(
     Setting<int> DeletionDelayDays,
     Setting<string?> AddNewTaskShortcut,
@@ -11,7 +11,8 @@ internal sealed record SharedSettings(
     Setting<string?> CloseWindowShortcut,
     Setting<string?> SaveShortcut,
     Setting<string?> ConfigureShortcut,
-    Setting<string?> ContactsShortcut)
+    Setting<string?> ContactsShortcut,
+    Setting<bool> MentionCardsOnHover)
 {
     public const int DefaultDeletionDelayDays = 7;
     public const int MinDeletionDelayDays = 1;
@@ -25,5 +26,6 @@ internal sealed record SharedSettings(
         new Setting<string?>(null, DateTimeOffset.UnixEpoch),
         new Setting<string?>(null, DateTimeOffset.UnixEpoch),
         new Setting<string?>(null, DateTimeOffset.UnixEpoch),
-        new Setting<string?>(null, DateTimeOffset.UnixEpoch));
+        new Setting<string?>(null, DateTimeOffset.UnixEpoch),
+        new Setting<bool>(true, DateTimeOffset.UnixEpoch));
 }

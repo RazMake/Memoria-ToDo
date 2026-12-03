@@ -80,7 +80,7 @@ The user asked that resting the mouse pointer on any mention show a card with th
 
 - **Every mention Task View shows has a card**: in each row's title, in the selected task's description, in an edit's Preview, and on the chips of an open edit, which the [Task editor](task-editor.md#resting-the-pointer-on-a-chip-shows-the-contacts-card) shows. The Task list makes the card, as its [public interface](#public-interface) says, so the Formatted view still needs no contacts.
 - **A title inside a task reference shows no card**: its mentions became [plain text](task-editor.md#every-formatting-command-and-snippet-has-a-key) when the reference was inserted.
-- **The card doesn't stop a click**: the card shows only while the pointer rests, so a click on the mention still selects the row as before, and closes the card.
+- **The card doesn't stop a click**: a click on the mention still selects the row as before. With the hover switch on, the click closes the card; with it [off](README.md#a-switch-in-configure-makes-cards-open-on-a-click), the click also opens the card, and resting opens none.
 
 ### A click on a group's tag collapses or expands it
 
@@ -447,7 +447,7 @@ public static class ViewTasksWindow
     public static IViewTasksWindow Create(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts,
         IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time, IClipboard clipboard,
         IImageFileChooser imageFiles, IFileSystem files, Func<IDescriptionWebView> createWebView, IDefaultBrowser browser,
-        ISyncService sync, CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer,
+        ISyncService sync, CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IHoverCardMode mode,
         IKeepAwakeStatus keepAwake, string deviceFolder, ILogger logger);
 }
 

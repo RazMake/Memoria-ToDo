@@ -59,6 +59,7 @@ public sealed class TaskNoticeFailureTests
         Row("SetSaveShortcut", Notice.Settings, false, s => ShortcutSetting.Save.Set(s.Settings, "Ctrl+K")),
         Row("SetConfigureShortcut", Notice.Settings, false, s => ShortcutSetting.Configure.Set(s.Settings, "Ctrl+K")),
         Row("SetContactsShortcut", Notice.Settings, false, s => ShortcutSetting.Contacts.Set(s.Settings, "Ctrl+K")),
+        Row("SetMentionCardsOnHover", Notice.Settings, false, s => s.Settings.SetMentionCardsOnHover(false)),
         Row("TagColors.SetColor", Notice.TagColors, false, s => s.TagColors.SetColor("work", "red")),
         Row("TagOrder.Move", Notice.TagOrder, false, s => s.TagOrder.Move("work", null, "home")),
     ];

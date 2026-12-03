@@ -51,6 +51,11 @@ internal static class JsonFields
     public static int Int32(JsonElement obj, string name) =>
         Field(obj, name, JsonValueKind.Number).TryGetInt32(out var value) ? value : throw new InvalidDataException($"'{name}' isn't a whole number.");
 
+    public static bool Boolean(JsonElement obj, string name) =>
+        obj.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean()
+            : throw new InvalidDataException($"Missing or invalid '{name}'.");
+
     /// <summary>A string, or null when the field is <c>null</c>. The field must be there.</summary>
     public static string? OptionalString(JsonElement obj, string name) =>
         obj.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Null ? null : String(obj, name);

@@ -23,8 +23,9 @@ public class AppUpdatesCreateTests
         argument == 5 ? null! : () => new FakeDescriptionWebView(),
         argument == 6 ? null! : new FakeDefaultBrowser(),
         argument == 7 ? null! : new CloseWindowKeys(),
-        argument == 9 ? null! : new FakeDragPointer(),
-        argument == 8 ? null! : Logger.None);
+        argument == 8 ? null! : new FakeDragPointer(),
+        argument == 9 ? null! : new FakeHoverCardMode(),
+        argument == 10 ? null! : Logger.None);
 
     [Theory]
     [InlineData(0)]
@@ -37,6 +38,7 @@ public class AppUpdatesCreateTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
+    [InlineData(10)]
     public void Rejects_a_null_argument(int argument) =>
         Assert.ThrowsAny<ArgumentException>(() => CreateWithNull(argument));
 
@@ -44,7 +46,7 @@ public class AppUpdatesCreateTests
     public void Rejects_a_device_folder_that_is_not_a_full_path() =>
         Assert.ThrowsAny<ArgumentException>(() => AppUpdates.Create(
             new FakeAppInstall(), new FakeFileSystem(), @"device\folder", new FakeTimeProvider(), new FakeTheme(),
-            () => new FakeDescriptionWebView(), new FakeDefaultBrowser(), new CloseWindowKeys(), new FakeDragPointer(), Logger.None));
+            () => new FakeDescriptionWebView(), new FakeDefaultBrowser(), new CloseWindowKeys(), new FakeDragPointer(), new FakeHoverCardMode(), Logger.None));
 
     [Fact]
     public void Checks_nothing_until_it_starts()
@@ -52,7 +54,7 @@ public class AppUpdatesCreateTests
         var install = new FakeAppInstall();
 
         AppUpdates.Create(install, new FakeFileSystem(), DeviceFolder, new FakeTimeProvider(), new FakeTheme(),
-            () => new FakeDescriptionWebView(), new FakeDefaultBrowser(), new CloseWindowKeys(), new FakeDragPointer(), Logger.None);
+            () => new FakeDescriptionWebView(), new FakeDefaultBrowser(), new CloseWindowKeys(), new FakeDragPointer(), new FakeHoverCardMode(), Logger.None);
 
         Assert.Equal(0, install.CheckCount);
     }

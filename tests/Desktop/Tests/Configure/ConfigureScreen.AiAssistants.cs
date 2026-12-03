@@ -71,6 +71,16 @@ internal sealed partial class ConfigureScreen
     /// <summary>The shared fake of Keep awake's status the window shows; set its state before <see cref="Open"/>, or publish while open.</summary>
     public FakeKeepAwakeStatus KeepAwake => services.KeepAwake;
 
+    public CheckBox MentionCardsBox =>
+        OpenWindows.Descendants(Window).OfType<CheckBox>().Single(box => box.Content as string == "Show @ mention tooltip on hover");
+
+    public void SwitchMentionCards()
+    {
+        Reveal(MentionCardsBox);
+        ((IToggleProvider)new CheckBoxAutomationPeer(MentionCardsBox).GetPattern(PatternInterface.Toggle)).Toggle();
+        Settle();
+    }
+
     /// <summary>Switches the Prevent screen saver check box as a click does.</summary>
     public void SwitchKeepAwake()
     {

@@ -27,7 +27,7 @@ internal sealed class DescriptionScreen : IDisposable
         Theme = new FakeTheme { IsDark = dark };
         Browser = new FakeDefaultBrowser();
         WebView = new FakeDescriptionWebView(browserStarted);
-        Description = new DescriptionControl(WebView, Theme, Browser, new FakeDragPointer(), Serilog.Core.Logger.None);
+        Description = new DescriptionControl(WebView, Theme, Browser, new FakeDragPointer(), new FakeHoverCardMode(), Serilog.Core.Logger.None);
         Description.OtherLinkClicked += (_, address) => OtherLinks.Add(address);
         Description.OpenFailed += (_, failure) => OpenFailures.Add(failure);
         Description.ImageResized += (_, resize) => Resizes.Add(resize);

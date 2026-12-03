@@ -45,6 +45,8 @@ internal sealed class ListServices : ListTasks
     /// <summary>The mouse Task View drags with: the real one, as Task View used before it was passed in.</summary>
     public IDragPointer Pointer { get; } = new MousePointer();
 
+    public FakeHoverCardMode HoverMode { get; } = new();
+
     private static SaveKeys CtrlEnter()
     {
         var keys = new SaveKeys();
@@ -64,7 +66,7 @@ internal sealed class ListServices : ListTasks
             webViews.Add(view);
             return view;
         },
-        Browser, Sync, CloseWindowKeys, Updates, SaveKeys, Pointer, KeepAwake, DeviceFolder, Log.CreateLogger());
+        Browser, Sync, CloseWindowKeys, Updates, SaveKeys, Pointer, HoverMode, KeepAwake, DeviceFolder, Log.CreateLogger());
 
     /// <summary>The entries the window made by <see cref="CreateWindow"/> logged, through the logger it was given.</summary>
     public InMemoryLogSink Log { get; } = new();

@@ -49,6 +49,7 @@ internal static class Program
 
         CloneReloads? reloads = null;
         HandEditSyncWait? handEdits = null;
+        SharedHoverCardMode? hoverMode = null;
         var exitCode = AppRunner.Run(() =>
         {
             var files = new LocalFileSystem(new WindowsDirectoryIdentity());
@@ -73,9 +74,10 @@ internal static class Program
             Func<IDescriptionWebView> createWebView = () => new WpfDescriptionWebView(
                 repository.Folder, tasks.EditImagesFolder, BrowserDataFolder(), files, tasks.Synchronization.Files, appLog);
             var pointer = new MousePointer();
+            hoverMode = new SharedHoverCardMode(tasks.Settings, appLog);
             var updates = AppUpdates.Create(
                 new VelopackUpdates(ReleaseRule.RepositoryUrl), files, deviceFolder, TimeProvider.System, theme, createWebView, browser, closeWindowKeys,
-                pointer, log.ForModule("Updates"));
+                pointer, hoverMode, log.ForModule("Updates"));
             var saveKeys = new SaveKeys();
             var sync = SyncService.Create(
                 repository,
@@ -109,6 +111,7 @@ internal static class Program
                 updates,
                 saveKeys,
                 pointer,
+                hoverMode,
                 keepAwake,
                 deviceFolder,
                 log.ForModule("Task editor"),
@@ -150,6 +153,7 @@ internal static class Program
         }, TimeSpan.FromSeconds(40), log.ForModule("Platform"));
         reloads?.Dispose();
         handEdits?.Dispose();
+        hoverMode?.Dispose();
         return exitCode;
     }
 

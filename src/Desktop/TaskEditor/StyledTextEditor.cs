@@ -32,10 +32,11 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
     private bool _caretInViewQueued;
     private bool _showAfterStyling;
 
-    public StyledTextEditor(string automationId, MarkdownField field, ITheme theme, IContacts contacts, IPointerPosition pointer, Serilog.ILogger logger)
+    public StyledTextEditor(string automationId, MarkdownField field, ITheme theme, IContacts contacts, IPointerPosition pointer, IHoverCardMode mode, Serilog.ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(logger);
         _contacts = contacts;
         _theme = theme;
@@ -77,7 +78,7 @@ internal sealed class StyledTextEditor : TextEditor, ITextField, IPopupPlace
         TextArea.LostKeyboardFocus += (_, _) => FocusLost?.Invoke();
         TextArea.TextView.ScrollOffsetChanged += (_, _) => Scrolled?.Invoke();
         _ = new ThemeFollower(this, theme, QueueStyling);
-        _ = new HoverCard(this, PartAt, pointer, logger);
+        _ = new HoverCard(this, PartAt, pointer, mode, logger);
     }
 
     /// <summary>The field's mentions, shown as chips.</summary>

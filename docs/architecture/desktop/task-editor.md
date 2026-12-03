@@ -194,6 +194,7 @@ The user asked that resting the mouse pointer on any mention show a card with th
 
 - **Each chip in the Title and the Description shows the card** of the contact its address names, in Add and in Task View's edits alike.
 - **A mention shown as Markdown, across a line break, shows no card**, as it's no chip.
+- **With the hover switch [off](README.md#a-switch-in-configure-makes-cards-open-on-a-click), a click on a chip shows its card instead**, and the click still places the cursor.
 
 ### Closing without saving keeps a draft on this device
 
@@ -391,7 +392,7 @@ The user decided that the Task editor may use [Updates](updates.md), for Add's [
 ```csharp
 public static IAddWindow Create(ITasks tasks, ITagColors tagColors, IReadOnlyList<PaletteColor> palette,
     ITheme theme, TimeProvider time, IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
-    CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IPointerPosition pointer);
+    CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IPointerPosition pointer, IHoverCardMode mode);
 ```
 
 With the [mention list and chips](#typing-an-at-sign-mentions-a-contact), the user decided that the Task editor uses [Contacts](../contacts.md#contacts-is-a-shared-module-of-its-own). Proposed, a decision to confirm: Contacts' [`IContacts contacts`](../contacts.md#public-interface) joins `AddWindow.Create` right after `tagColors`, and the Title and Description editors' constructors right after `tasks`, so the "@" list searches them and the chips show live text. No other member changes.
@@ -439,7 +440,7 @@ public interface IAddWindow
 public sealed class TitleEditor : UserControl
 {
     public TitleEditor(ITasks tasks, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
-        IClipboard clipboard, SaveKeys saveKeys, IPointerPosition pointer, ILogger logger);
+        IClipboard clipboard, SaveKeys saveKeys, IPointerPosition pointer, IHoverCardMode mode, ILogger logger);
 
     /// The title's Markdown. Setting it replaces the text and starts HasChanges over.
     public string Value { get; set; }
@@ -463,7 +464,7 @@ public sealed class DescriptionEditor : UserControl
 {
     public DescriptionEditor(ITasks tasks, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
         IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files, SaveKeys saveKeys,
-        IPointerPosition pointer, ILogger logger);
+        IPointerPosition pointer, IHoverCardMode mode, ILogger logger);
 
     /// The task the description belongs to; an added image is kept for it.
     public string TaskId { get; set; }
@@ -557,7 +558,7 @@ public interface IImageFileChooser
 public static IAddWindow Create(ITasks tasks, ITagColors tagColors, IContacts contacts, IReadOnlyList<PaletteColor> palette,
     ITheme theme, TimeProvider time, IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files,
     CloseWindowKeys closeWindowKeys, IUpdateStatus updates, SaveKeys saveKeys, IMessageBox messageBox,
-    IPointerPosition pointer, ILogger logger);
+    IPointerPosition pointer, IHoverCardMode mode, ILogger logger);
 ```
 
 Proposed, a decision to confirm: `messageBox` goes right before `pointer`, so the pointer stays immediately before the logger, as [above](#public-interface) says, and `Create` rejects a null one before wiring events. Ctrl+Shift+Enter, which saves and keeps Add open for another task, shows the same box, so one rule covers both; proposed, a decision to confirm. Two other places were considered: Add's own message line at its next open, which the user wouldn't see now; and a tray notification, which only Shell can show, and Shell uses the Task editor, so the Task editor can't use Shell.

@@ -53,6 +53,7 @@ internal sealed class TaskListWindow : Window
     private readonly TagChanges _tagChanges;
     private readonly SaveKeys _saveKeys;
     private readonly IDragPointer _pointer;
+    private readonly IHoverCardMode _mode;
     private readonly ListSelection _selection = new();
     private readonly ListEditing _editing;
     private readonly LeaveDecision _decision;
@@ -71,7 +72,7 @@ internal sealed class TaskListWindow : Window
 
     public TaskListWindow(ITasks tasks, ITagColors tagColors, ITagOrder tagOrder, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, TimeProvider time,
         IClipboard clipboard, IImageFileChooser imageFiles, IFileSystem files, IDescriptionWebView webView,
-        IDefaultBrowser browser, ListSync sync, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer,         IKeepAwakeStatus keepAwake,
+        IDefaultBrowser browser, ListSync sync, IUpdateStatus updates, SaveKeys saveKeys, IDragPointer pointer, IHoverCardMode mode, IKeepAwakeStatus keepAwake,
                 string? message, Action<string> carry, SavedSplit split, ILogger logger)
     {
                 _split = split;
@@ -79,6 +80,7 @@ internal sealed class TaskListWindow : Window
         _contacts = contacts;
         _filter = new ListFilter(contacts);
         _pointer = pointer;
+        _mode = mode;
         _tagOrder = tagOrder;
         _statusBar = new UpdateStatusBar(updates, new ListStatusStart(sync, keepAwake));
         _saveKeys = saveKeys;
@@ -106,7 +108,7 @@ internal sealed class TaskListWindow : Window
         Height = 720;
         MinWidth = 680;
 
-        _description = new FormattedDescription(webView, theme, browser, pointer, logger) { MentionCard = CardOf };
+        _description = new FormattedDescription(webView, theme, browser, pointer, mode, logger) { MentionCard = CardOf };
         _description.OtherLinkClicked += (_, address) => FollowLink(address);
         _description.OpenFailed += (_, failure) =>
         {
@@ -126,7 +128,7 @@ internal sealed class TaskListWindow : Window
         _deletion = new TaskDeletion(tasks, _content, _pending, Report, Refresh, logger);
         _cleanup = new EditCleanup(tasks, _pending, Report, logger);
         _tagChanges = new TagChanges(tasks, _pending, _cleanup, Report, logger);
-        _editing = new ListEditing(tasks, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, _cleanup, RestoreEdit, Report, pointer, logger);
+        _editing = new ListEditing(tasks, contacts, palette, theme, time, clipboard, imageFiles, files, saveKeys, _cleanup, RestoreEdit, Report, pointer, mode, logger);
         _rows = new GroupedRows(tagColors, theme, tagOrder, CreateRow, task => LiveMentions.Of(contacts, task.Title, title: true), pointer);
         _groupActions = new GroupActions(tagOrder, Report, logger);
         _header.ShowMessage(message);
@@ -387,7 +389,7 @@ internal sealed class TaskListWindow : Window
 
     private TaskRow CreateRow(TaskItem task)
     {
-        var row = new TaskRow(task, _theme, _browser, _pointer, _logger);
+        var row = new TaskRow(task, _theme, _browser, _pointer, _mode, _logger);
         row.SelectRequested += (_, _) => SelectTask(row.Task.Id);
         row.EditRequested += (_, _) => BeginEditOf(row.Task, row);
         row.EditTitleRequested += (_, _) => BeginTitleEditOf(row.Task, row);

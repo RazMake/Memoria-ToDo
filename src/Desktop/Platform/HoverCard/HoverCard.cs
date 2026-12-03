@@ -30,6 +30,7 @@ public sealed class HoverCard
     // Transparent around the card, so a card with rounded corners shows no square edges.
     private readonly Popup _popup = new() { StaysOpen = true, Placement = PlacementMode.Bottom, AllowsTransparency = true };
     private (int Token, HoverPart? Part) _answer;
+    private (Cursor? Cursor, bool Force)? _cursorBefore;
     private Window? _window;
 
     /// <summary>
@@ -38,15 +39,16 @@ public sealed class HoverCard
     /// Use it on the UI thread.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public HoverCard(FrameworkElement owner, Func<Point, Task<HoverPart?>> partAt, IPointerPosition pointer, Serilog.ILogger logger)
+    public HoverCard(FrameworkElement owner, Func<Point, Task<HoverPart?>> partAt, IPointerPosition pointer, IHoverCardMode mode, Serilog.ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(partAt);
         ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(logger);
         _owner = owner;
         _partAt = partAt;
-        _rest = new HoverRest(TimeProvider.System, SystemParameters.MouseHoverTime, Slot, new Output(this), windowActive: false, owner.GetType().Name, logger);
+        _rest = new HoverRest(TimeProvider.System, SystemParameters.MouseHoverTime, Slot, new Output(this), mode, windowActive: false, owner.GetType().Name, logger);
         _popup.PlacementTarget = owner;
         _popup.Child = _scroller;
         _scroller.MouseEnter += (_, _) => _rest.CardEntered();
@@ -54,6 +56,8 @@ public sealed class HoverCard
         _scroller.PreviewMouseDown += (_, _) => _rest.ButtonPressed(onCard: true);
         _scroller.PreviewMouseWheel += (_, _) => _rest.WheelTurned(onCard: true);
         owner.PreviewMouseMove += (_, _) => _rest.PointerMoved(pointer.PositionIn(owner));
+        owner.PreviewMouseLeftButtonDown += (_, _) => _rest.LeftButtonPressed(pointer.PositionIn(owner));
+        owner.PreviewMouseLeftButtonUp += (_, _) => _rest.LeftButtonReleased(pointer.PositionIn(owner));
         // The popup's enter and the owner's leave can arrive in either order.
         owner.MouseLeave += (_, _) => _rest.OwnerLeft();
         owner.IsVisibleChanged += HiddenWhenInvisible;
@@ -132,6 +136,23 @@ public sealed class HoverCard
 
         public void Post(Action action) => card._owner.Dispatcher.BeginInvoke(action);
 
+        public void ShowHand(bool over)
+        {
+            var owner = card._owner;
+            if (over && card._cursorBefore is null)
+            {
+                card._cursorBefore = (owner.Cursor, owner.ForceCursor);
+                owner.Cursor = Cursors.Hand;
+                owner.ForceCursor = true;
+            }
+            else if (!over && card._cursorBefore is { } before)
+            {
+                owner.Cursor = before.Cursor;
+                owner.ForceCursor = before.Force;
+                card._cursorBefore = null;
+            }
+        }
+
         public void Show(int token)
         {
             if (card._answer is not (var answered, { } part) || answered != token)
@@ -155,8 +176,20 @@ public sealed class HoverCard
         // Async void so a failure of the caller's part finder reaches the app's UI-thread error handling, not a dropped task.
         private async void Answer(Point at, int token)
         {
-            var part = await card._partAt(at);
-            card._answer = (token, part);
+            HoverPart? part;
+            try
+            {
+                part = await card._partAt(at);
+            }
+            catch
+            {
+                card._rest.PartFailed(token);
+                throw;
+            }
+            if (token >= card._answer.Token)
+            {
+                card._answer = (token, part);
+            }
             card._rest.PartAnswered(token, part?.Box);
         }
     }

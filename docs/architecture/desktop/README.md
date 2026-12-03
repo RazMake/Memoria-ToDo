@@ -851,6 +851,51 @@ Two other ways to reach the card were ruled out:
 - **The wheel scrolls the card from wherever the pointer is**, with the card still closing when the pointer leaves the part: the pointer must stay on a small mention, and the list under the pointer couldn't scroll while a card shows.
 - **No grace: the card opens touching its part, so the pointer crosses no gap**: a pointer moved slightly sideways, or a card moved left at the screen's edge, would still close it on the way.
 
+### A switch in Configure makes cards open on a click
+
+The user asked for a switch in Configure's [Behavior section](configure.md#the-behavior-section-holds-the-apps-switches), "Show @ mention tooltip on hover". On, the default, cards open exactly as the sections above say. Off, resting the pointer never opens a card: the pointer shows the hand over a part, and a click on the part opens the same card. Ctrl changes the card the same way in both, as the [Contact list](contact-list.md#a-contact-card-shows-a-mentioned-contacts-details) says. Every card opens through the hover card, so the switch holds for chips, titles, and descriptions at once.
+
+The user decided:
+
+- **The switch syncs across all devices**, as a setting in `settings.json` that [Tasks](../tasks.md#an-eighth-setting-says-whether-the-desktops-mention-cards-open-on-hover) keeps. The Android app keeps it without using it, since its cards open by a long press.
+- **Each part that makes a hover card is passed the setting**, with no state shared through the platform.
+- **Every open window uses a changed setting on its next mouse or keyboard interaction**, whether the change was made in Configure or arrived by sync. A stationary pointer does not trigger a change, and a card already showing stays until it closes by the rules above.
+
+Decided by the session, each a decision to confirm:
+
+- **Off, a click is a left-button press and release on the same current part.** Each press checks the part again, even without an earlier mouse move, so an edit or sync cannot leave the click using an old mention. The card opens when the release and the fresh lookup agree, with no hover wait, placed as above. The press still closes any card showing, so a second click on the part shows its card again.
+- **The click keeps its own job.** In Task View it still selects the row, and in an editor it still places the cursor. The hover card only watches the press and release on their way down to the element; it never handles them. This holds on hover too, as the [Task list](task-list.md#resting-the-pointer-on-a-mention-shows-the-contacts-card) says.
+- **Off, an open card closes by the same rules as on hover**: the pointer off both the part and the card once the grace ends, a press or the wheel elsewhere, a key other than a modifier, or the window deactivated, moved, or hidden.
+- **Off, the hand shows as soon as the pointer is over a part**, over the element's own pointer, such as an editor's text cursor. The usual pointer shows elsewhere. Pointer moves make at most one lookup at a time and none while the pointer stays in the part it found; a press rechecks that part, so a description's lookups don't pile up or reuse stale content.
+- **The hover card alone decides when a card opens and which pointer shows.** The title, the description, and the editors only pass the setting on, so the rule has one home.
+- **While `settings.json` can't be read, cards keep the way they opened before**, or open on hover when the app started that way. With no clone selected, they open on hover, the setting's default. Configure's row says why, as [Configure](configure.md#the-behavior-section-holds-the-apps-switches) says.
+- **Logging**: Configure logs each change the user makes at Information. The composition root logs at Debug each way of opening it starts using, and at Warning a setting it can't read. The hover card logs at Debug that a click opened a card.
+
+The input reaches the hover card in every part. Titles and editor chips are WPF elements, whose presses and releases pass through their owner first. The description's browser is a [`WebView2CompositionControl`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.wpf.webview2compositioncontrol.onmousemove), which draws inside WPF and passes WPF's mouse events on to the browser, so the owner sees them first too; hover already relies on this for moves. To show the hand over the browser's own pointer, the hover card sets the owner's [`Cursor` with `ForceCursor`](https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.forcecursor), which WPF documents as overriding the cursors of the element's children. The [native-browser integration test](../../../tests/Desktop/Tests/App/ViewTasksWithRealWebViewTests.cs) checks the actual Windows hand pointer over a mention before clicking it.
+
+The platform publishes one read-only interface for the setting, and `HoverCard`'s constructor takes it after `pointer`, before the logger:
+
+```csharp
+namespace Memoria.ToDo.Desktop.Platform;
+
+/// How hover cards open: while the pointer rests on their part, or when the part is clicked.
+public interface IHoverCardMode
+{
+    /// True while cards open on hover; false while they open on a click. Never throws, and does no I/O,
+    /// so a hover card can ask at every pointer move. Shows a change, local or synced, once its notice has run.
+    bool OpensOnHover { get; }
+}
+```
+
+The parts that make a hover card, and the create methods that pass it on, take `IHoverCardMode mode` after their pointer: `FormattedTitle` and `FormattedDescription`; the Task editor's `AddWindow.Create`, `TitleEditor`, and `DescriptionEditor`; the Task list's `ViewTasksWindow.Create`; and Updates' `AppUpdates.Create`, whose What is new shows a description. Configure's `Create` doesn't change: it reads and saves the setting through the `ISharedTaskSettings` it already takes.
+
+The composition root implements the interface over Tasks' `ISharedTaskSettings`, beside its other implementations, since the platform can't name a module. It reads the setting once at start and again after each settings notice, and keeps the value for the hover cards. It never throws from the notice, so a setting it can't read doesn't make a saved change look unsaved.
+
+Three other ways to pass the setting were ruled out:
+
+- **Each part takes `ISharedTaskSettings` itself**: the platform can't name Tasks, and the Formatted view and Updates may not use it.
+- **The interface raises a notice when the setting changes**: each hover card would subscribe, so rows that Task View drops would stay in memory, and a card asking at each move needs no notice.
+- **One setting the composition root hands the platform once**: hidden shared state, which the user ruled out.
 ## The search band publishes its box for the alias list
 
 The user decided that the [search band](#split-panes-search-band-and-drag-parts-serve-every-window-that-needs-them) publishes its box, so the Task list can attach the Task editor's ["@" list for aliases](task-editor.md#a-plain-text-box-can-offer-contacts-by-alias) to it, and that its Down and Up select the top or bottom row only when no handler before the band's, such as an open list, used the key. The band stays the one search box for every window.

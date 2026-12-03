@@ -3,7 +3,7 @@ using Memoria.ToDo.Shared.Platform;
 
 namespace Memoria.ToDo.Shared.Tasks;
 
-/// <summary>The JSON of <c>settings.json</c>: a version and seven settings, each a value and the time it changed.</summary>
+/// <summary>The JSON of <c>settings.json</c>: a version and eight settings, each a value and the time it changed.</summary>
 internal static class SettingsFileFormat
 {
     public static byte[] Write(SharedSettings settings) => JsonFields.Write(writer =>
@@ -16,6 +16,7 @@ internal static class SettingsFileFormat
         WriteSetting(writer, "saveShortcut", settings.SaveShortcut, WriteText);
         WriteSetting(writer, "configureShortcut", settings.ConfigureShortcut, WriteText);
         WriteSetting(writer, "contactsShortcut", settings.ContactsShortcut, WriteText);
+        WriteSetting(writer, "mentionCardsOnHover", settings.MentionCardsOnHover, (w, onHover) => w.WriteBoolean("value", onHover));
     });
 
     /// <summary>Throws <see cref="InvalidDataException"/> when the file isn't settings this app can read.</summary>
@@ -33,12 +34,16 @@ internal static class SettingsFileFormat
             ReadLaterShortcut(root, "closeWindowShortcut", SharedSettings.Defaults.CloseWindowShortcut),
             ReadLaterShortcut(root, "saveShortcut", SharedSettings.Defaults.SaveShortcut),
             ReadLaterShortcut(root, "configureShortcut", SharedSettings.Defaults.ConfigureShortcut),
-            ReadLaterShortcut(root, "contactsShortcut", SharedSettings.Defaults.ContactsShortcut));
+            ReadLaterShortcut(root, "contactsShortcut", SharedSettings.Defaults.ContactsShortcut),
+            ReadLaterSetting(root, "mentionCardsOnHover", JsonFields.Boolean, SharedSettings.Defaults.MentionCardsOnHover));
     }
 
-    /// <summary>A shortcut added after the first version: a file without it gets <paramref name="missing"/>.</summary>
     private static Setting<string?> ReadLaterShortcut(JsonElement root, string name, Setting<string?> missing) =>
-        root.TryGetProperty(name, out _) ? ReadSetting(root, name, JsonFields.OptionalString) : missing;
+        ReadLaterSetting(root, name, JsonFields.OptionalString, missing);
+
+    /// <summary>A setting added after the first version: a file without it gets <paramref name="missing"/>.</summary>
+    private static Setting<T> ReadLaterSetting<T>(JsonElement root, string name, Func<JsonElement, string, T> value, Setting<T> missing) =>
+        root.TryGetProperty(name, out _) ? ReadSetting(root, name, value) : missing;
 
     private static void WriteSetting<T>(Utf8JsonWriter writer, string name, Setting<T> setting, Action<Utf8JsonWriter, T> value)
     {
