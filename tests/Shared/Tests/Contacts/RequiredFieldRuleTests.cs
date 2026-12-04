@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Memoria.ToDo.Shared.Contacts.Tests;
 
-/// <summary>The fields every file and contact must have: position, id, and fullName.</summary>
+/// <summary>The fields every file and contact must have: position, alias, and fullName.</summary>
 [Unit]
 public sealed class RequiredFieldRuleTests
 {
@@ -12,7 +12,7 @@ public sealed class RequiredFieldRuleTests
     [Fact]
     public void Skips_a_group_file_without_a_position()
     {
-        f.Seed(ContactsFixture.TeamFile, """{ "version": 1, "members": [ { "id": "1", "fullName": "Ana" } ] }""");
+        f.Seed(ContactsFixture.TeamFile, """{ "version": 1, "members": [ { "alias": "1", "fullName": "Ana" } ] }""");
 
         f.Load();
 
@@ -23,7 +23,7 @@ public sealed class RequiredFieldRuleTests
     [Fact]
     public void Skips_me_json_without_a_position()
     {
-        f.Seed(ContactsFixture.MeFile, """{ "version": 1, "details": { "id": "1", "fullName": "Ana" } }""");
+        f.Seed(ContactsFixture.MeFile, """{ "version": 1, "details": { "alias": "1", "fullName": "Ana" } }""");
 
         f.Load();
 
@@ -33,10 +33,12 @@ public sealed class RequiredFieldRuleTests
 
     [Theory]
     [InlineData("""{ "fullName": "Ana" }""")]
-    [InlineData("""{ "id": "", "fullName": "Ana" }""")]
-    [InlineData("""{ "id": "1" }""")]
-    [InlineData("""{ "id": "1", "fullName": "" }""")]
-    public void Skips_a_group_file_with_a_contact_missing_its_id_or_full_name(string member)
+    [InlineData("""{ "id": "1", "fullName": "Ana" }""")]
+    [InlineData("""{ "employeeId": "E-1", "fullName": "Ana" }""")]
+    [InlineData("""{ "alias": "", "fullName": "Ana" }""")]
+    [InlineData("""{ "alias": "1" }""")]
+    [InlineData("""{ "alias": "1", "fullName": "" }""")]
+    public void Skips_a_group_file_with_a_contact_missing_its_alias_or_full_name_even_when_it_has_an_old_id_or_an_employee_ID(string member)
     {
         f.SeedGroup("team", 1000, ContactFiles.Person("2", "Bo"), member);
 
@@ -48,10 +50,12 @@ public sealed class RequiredFieldRuleTests
 
     [Theory]
     [InlineData("""{ "fullName": "Ana" }""")]
-    [InlineData("""{ "id": "", "fullName": "Ana" }""")]
-    [InlineData("""{ "id": "1" }""")]
-    [InlineData("""{ "id": "1", "fullName": "" }""")]
-    public void Skips_me_json_whose_details_miss_the_id_or_full_name(string details)
+    [InlineData("""{ "id": "1", "fullName": "Ana" }""")]
+    [InlineData("""{ "employeeId": "E-1", "fullName": "Ana" }""")]
+    [InlineData("""{ "alias": "", "fullName": "Ana" }""")]
+    [InlineData("""{ "alias": "1" }""")]
+    [InlineData("""{ "alias": "1", "fullName": "" }""")]
+    public void Skips_me_json_whose_details_miss_the_alias_or_full_name_even_when_they_have_an_old_id_or_an_employee_ID(string details)
     {
         f.SeedMe(100, details);
 

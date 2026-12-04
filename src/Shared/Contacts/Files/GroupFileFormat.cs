@@ -16,10 +16,10 @@ internal static class GroupFileFormat
         var top = ObjectFields.Read(document.RootElement);
         var membersName = GroupNames.IsMe(name) ? "details" : "members";
         var members = GroupNames.IsMe(name) ? ReadDetails(top.Get(membersName)) : ReadMembers(top.Get(membersName));
-        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var member in members)
-            if (!ids.Add(member.Contact.Id))
-                throw new InvalidDataException($"The id '{member.Contact.Id}' is in the file twice.");
+            if (!aliases.Add(member.Contact.Alias))
+                throw new InvalidDataException($"The alias '{member.Contact.Alias}' is in the file twice.");
 
         return GroupFile.Of(name, ObjectFields.Of(top.Pairs.Where(pair => pair.Key != "version" && pair.Key != membersName)), members);
     }

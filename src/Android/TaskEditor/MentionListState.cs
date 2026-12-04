@@ -75,7 +75,7 @@ internal sealed class MentionListState(MentionChoices choices, ILogger logger)
 
         var contact = _shown[position];
         var at = _at;
-        Close($"contact {contact.Id} was chosen");
+        Close($"contact {contact.Alias} was chosen");
         return (contact, at);
     }
 

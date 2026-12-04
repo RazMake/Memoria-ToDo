@@ -10,13 +10,13 @@ internal static class ContactSeeds
     public const string AlumniFile = TestContactStore.Folder + "/alumni.json";
 
     /// <summary>
-    /// The groups me (position 100, holding contact 42), team (1000: 1 Ana Popa, alias "ana", and 2 Bob Rus), and alumni (2000: 3 Cris Ionescu),
+    /// The groups me (position 100, holding contact 42), team (1000: 1 Ana Popa with employee ID "E-1", and 2 Bob Rus), and alumni (2000: 3 Cris Ionescu),
     /// then the clone is selected.
     /// </summary>
     public static void SeedStandard(this ApiHarness api)
     {
         api.Files.SeedGroup(api.Clone, "team", 1000,
-            ContactFiles.Person("1", "Ana Popa", ("alias", "ana"), ("title", "Engineer")),
+            ContactFiles.Person("1", "Ana Popa", ("employeeId", "E-1"), ("title", "Engineer")),
             ContactFiles.Person("2", "Bob Rus", ("title", "Engineer Lead")));
         api.Files.SeedGroup(api.Clone, "alumni", 2000, ContactFiles.Person("3", "Cris Ionescu"));
         api.Files.SeedMe(api.Clone, 100, ContactFiles.Person("42", "Me Myself", ("title", "Owner")));
@@ -43,6 +43,6 @@ internal static class ContactSeeds
     /// <summary>The names of the groups in the list, in order.</summary>
     public static List<string> Names(this V1.GroupList list) => [.. list.Groups.Select(group => group.Name)];
 
-    /// <summary>The IDs of the contacts in the list, in order.</summary>
-    public static List<string> Ids(this V1.ContactList list) => [.. list.Contacts.Select(contact => contact.Fields["id"])];
+    /// <summary>The aliases of the contacts in the list, in order.</summary>
+    public static List<string> Ids(this V1.ContactList list) => [.. list.Contacts.Select(contact => contact.Fields["alias"])];
 }

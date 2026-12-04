@@ -25,12 +25,12 @@ public class LocalApiContactChangeTests
         await using var api = new ApiHarness();
         api.SeedStandard();
 
-        var saved = await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "1"), ("fullName", "Ana P."))));
+        var saved = await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "1"), ("fullName", "Ana P."))));
 
-        Assert.Equal(ContactSeeds.Map(("id", "1"), ("fullName", "Ana P.")), saved.Map());
+        Assert.Equal(ContactSeeds.Map(("alias", "1"), ("fullName", "Ana P.")), saved.Map());
         var stored = api.ParsedContactFile(TestContactStore.TeamFile);
-        Assert.Equal(ContactSeeds.Map(("id", "1"), ("fullName", "Ana P.")), new Dictionary<string, string>(stored.WithId("1")));
-        Assert.Equal(["1", "2"], stored.Ids);
+        Assert.Equal(ContactSeeds.Map(("alias", "1"), ("fullName", "Ana P.")), new Dictionary<string, string>(stored.WithAlias("1")));
+        Assert.Equal(["1", "2"], stored.Aliases);
     }
 
     [Fact]
@@ -39,11 +39,11 @@ public class LocalApiContactChangeTests
         await using var api = new ApiHarness();
         api.SeedStandard();
 
-        await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "9"), ("fullName", "Eva Ilie"), ("title", "Tester"))));
+        await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "9"), ("fullName", "Eva Ilie"), ("title", "Tester"))));
 
         var found = await api.ContactCalls.GetContactAsync("9");
-        Assert.Equal(ContactSeeds.Map(("id", "9"), ("fullName", "Eva Ilie"), ("title", "Tester")), found.Map());
-        Assert.Contains("9", api.ParsedContactFile(TestContactStore.TeamFile).Ids);
+        Assert.Equal(ContactSeeds.Map(("alias", "9"), ("fullName", "Eva Ilie"), ("title", "Tester")), found.Map());
+        Assert.Contains("9", api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class LocalApiContactChangeTests
         await using var api = new ApiHarness();
         api.Files.SeedDataTypes(api.Clone);
         api.Files.SeedGroup(api.Clone, "team", 1000, ContactFiles.Person("7", "Dan Pop",
-            ("alias", "dan"), ("firstName", "Dan"), ("nickname", ""), ("title", "Lead"), ("location", "Cluj"),
+            ("employeeId", "E-7"), ("firstName", "Dan"), ("nickname", ""), ("title", "Lead"), ("location", "Cluj"),
             ("levelId", "L5"), ("workingType", "remote"), ("pronounsKey", "she"), ("careerPathKey", "em"), ("reportsTo", "1"),
             ("dayStartTime", "09:30"), ("levelStartDate", "2024-01-31"), ("teamMemberSince", "2023-05-01"), ("exitDate", "2026-12-31")));
         api.LoadContacts();
@@ -62,7 +62,7 @@ public class LocalApiContactChangeTests
         await api.ContactCalls.SaveContactAsync(Save("team", read));
 
         Assert.Equal(before, api.Contacts.Find("7"));
-        Assert.NotEqual("Dan", api.ParsedContactFile(TestContactStore.TeamFile).WithId("7").GetValueOrDefault("nickname"));
+        Assert.NotEqual("Dan", api.ParsedContactFile(TestContactStore.TeamFile).WithAlias("7").GetValueOrDefault("nickname"));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class LocalApiContactChangeTests
         await using var api = new ApiHarness();
         api.SeedStandard();
 
-        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("nowhere", ContactSeeds.Contact(("id", "9"), ("fullName", "Eva")))));
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("nowhere", ContactSeeds.Contact(("alias", "9"), ("fullName", "Eva")))));
 
         Assert.Equal(StatusCode.InvalidArgument, failure.StatusCode);
     }
@@ -83,10 +83,36 @@ public class LocalApiContactChangeTests
         api.SeedStandard();
         var before = api.Contacts.Find("1");
 
-        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "1")))));
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "1")))));
 
         Assert.Equal(StatusCode.InvalidArgument, failure.StatusCode);
         Assert.Equal(before, api.Contacts.Find("1"));
+    }
+
+    [Fact]
+    public async Task SaveContact_without_an_alias_fails_with_INVALID_ARGUMENT_even_when_it_holds_an_old_id_and_an_employee_ID()
+    {
+        await using var api = new ApiHarness();
+        api.SeedStandard();
+        var before = api.Contacts.Find("1");
+
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(
+            Save("team", ContactSeeds.Contact(("id", "1"), ("employeeId", "E-1"), ("fullName", "Ana Popa")))));
+
+        Assert.Equal(StatusCode.InvalidArgument, failure.StatusCode);
+        Assert.Equal(before, api.Contacts.Find("1"));
+    }
+
+    [Fact]
+    public async Task SaveContact_keeps_the_alias_and_stores_a_changed_employee_ID()
+    {
+        await using var api = new ApiHarness();
+        api.SeedStandard();
+
+        await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "1"), ("employeeId", "E-99"), ("fullName", "Ana Popa"))));
+
+        Assert.Equal("E-99", api.Contacts.Find("1")?.EmployeeId);
+        Assert.Equal(["1", "2"], api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
     }
 
     [Fact]
@@ -96,7 +122,7 @@ public class LocalApiContactChangeTests
         api.SeedStandard();
 
         var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(
-            Save("team", ContactSeeds.Contact(("id", "1"), ("fullName", "Ana Popa"), ("dayStartTime", "9am")))));
+            Save("team", ContactSeeds.Contact(("alias", "1"), ("fullName", "Ana Popa"), ("dayStartTime", "9am")))));
 
         Assert.Equal(StatusCode.InvalidArgument, failure.StatusCode);
     }
@@ -109,7 +135,7 @@ public class LocalApiContactChangeTests
         var before = api.Contacts.Find("1");
 
         var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(
-            Save("team", ContactSeeds.Contact(("id", "1"), ("fullName", "Ana Popa"), ("favoriteColor", "blue")))));
+            Save("team", ContactSeeds.Contact(("alias", "1"), ("fullName", "Ana Popa"), ("favoriteColor", "blue")))));
 
         Assert.Equal(StatusCode.InvalidArgument, failure.StatusCode);
         Assert.Equal(before, api.Contacts.Find("1"));
@@ -133,7 +159,7 @@ public class LocalApiContactChangeTests
         api.Files.Seed(api.Clone, BrokenFile, "{ not json");
         api.LoadContacts();
 
-        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("broken", ContactSeeds.Contact(("id", "1"), ("fullName", "Ana")))));
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("broken", ContactSeeds.Contact(("alias", "1"), ("fullName", "Ana")))));
 
         Assert.Equal(StatusCode.FailedPrecondition, failure.StatusCode);
     }
@@ -145,7 +171,7 @@ public class LocalApiContactChangeTests
         api.Files.Seed(api.Clone, TestContactStore.MeFile, "{ not json");
         api.LoadContacts();
 
-        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("me", ContactSeeds.Contact(("id", "42"), ("fullName", "Me")))));
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("me", ContactSeeds.Contact(("alias", "42"), ("fullName", "Me")))));
 
         Assert.Equal(StatusCode.FailedPrecondition, failure.StatusCode);
     }
@@ -155,7 +181,7 @@ public class LocalApiContactChangeTests
     {
         await using var api = new ApiHarness();
 
-        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "1"), ("fullName", "Ana")))));
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "1"), ("fullName", "Ana")))));
 
         Assert.Equal(StatusCode.FailedPrecondition, failure.StatusCode);
     }
@@ -168,13 +194,13 @@ public class LocalApiContactChangeTests
 
         await api.ContactCalls.DeleteContactAsync("team", "2");
 
-        Assert.Equal(["1"], api.ParsedContactFile(TestContactStore.TeamFile).Ids);
+        Assert.Equal(["1"], api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
         var failure = await CallOutcome.FailsAsync(api.ContactCalls.GetContactAsync("2"));
         Assert.Equal(StatusCode.NotFound, failure.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteContact_of_an_ID_the_group_does_not_hold_fails_with_NOT_FOUND()
+    public async Task DeleteContact_of_an_alias_the_group_does_not_hold_fails_with_NOT_FOUND()
     {
         await using var api = new ApiHarness();
         api.SeedStandard();
@@ -182,7 +208,7 @@ public class LocalApiContactChangeTests
         var failure = await CallOutcome.FailsAsync(api.ContactCalls.DeleteContactAsync("team", "3"));
 
         Assert.Equal(StatusCode.NotFound, failure.StatusCode);
-        Assert.Equal(["1", "2"], api.ParsedContactFile(TestContactStore.TeamFile).Ids);
+        Assert.Equal(["1", "2"], api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
     }
 
     [Fact]
@@ -286,10 +312,10 @@ public class LocalApiContactChangeTests
         var failure = new InvalidOperationException("A subscriber broke.");
         api.Contacts.Changed += (_, _) => throw failure;
 
-        var saved = await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "9"), ("fullName", "Eva Ilie"))));
+        var saved = await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "9"), ("fullName", "Eva Ilie"))));
 
-        Assert.Equal(ContactSeeds.Map(("id", "9"), ("fullName", "Eva Ilie")), saved.Map());
-        Assert.Contains("9", api.ParsedContactFile(TestContactStore.TeamFile).Ids);
+        Assert.Equal(ContactSeeds.Map(("alias", "9"), ("fullName", "Eva Ilie")), saved.Map());
+        Assert.Contains("9", api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
         var entry = await api.Log.EntryAsync(LogEventLevel.Error, "SaveContact");
         Assert.IsAssignableFrom<NoticeFailedException>(entry.Exception);
     }
@@ -303,7 +329,7 @@ public class LocalApiContactChangeTests
 
         await api.ContactCalls.DeleteContactAsync("team", "2");
 
-        Assert.DoesNotContain("2", api.ParsedContactFile(TestContactStore.TeamFile).Ids);
+        Assert.DoesNotContain("2", api.ParsedContactFile(TestContactStore.TeamFile).Aliases);
         var entry = await api.Log.EntryAsync(LogEventLevel.Error, "DeleteContact");
         Assert.IsAssignableFrom<NoticeFailedException>(entry.Exception);
     }
@@ -314,7 +340,7 @@ public class LocalApiContactChangeTests
         await using var api = new ApiHarness();
         api.SeedStandard();
 
-        await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("id", "cd-8812"), ("fullName", "Dana Hidden"), ("title", "Secret Title"))));
+        await api.ContactCalls.SaveContactAsync(Save("team", ContactSeeds.Contact(("alias", "cd-8812"), ("fullName", "Dana Hidden"), ("title", "Secret Title"))));
 
         var entry = api.Log.Events.SingleAt(LogEventLevel.Information, "SaveContact", "cd-8812");
         Assert.DoesNotContain("Dana Hidden", entry.EverythingIn());

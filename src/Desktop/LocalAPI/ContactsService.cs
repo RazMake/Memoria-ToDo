@@ -33,7 +33,7 @@ internal sealed class ContactsService : V1.Contacts.ContactsBase
 
     /// <inheritdoc />
     public override Task<V1.Contact> GetContact(V1.GetContactRequest request, ServerCallContext context) =>
-        Task.FromResult(ContactMessages.Of(Named(request.Name)));
+        Task.FromResult(ContactMessages.Of(WithAlias(request.Name)));
 
     /// <inheritdoc />
     public override Task<V1.Contact> SaveContact(V1.SaveContactRequest request, ServerCallContext context)
@@ -50,11 +50,11 @@ internal sealed class ContactsService : V1.Contacts.ContactsBase
     /// <inheritdoc />
     public override Task<V1.DeleteContactResponse> DeleteContact(V1.DeleteContactRequest request, ServerCallContext context)
     {
-        // Contacts throws ArgumentException for an unknown ID, which is INVALID_ARGUMENT; the contract says NOT_FOUND.
+        // Contacts throws ArgumentException for an unknown alias, which is INVALID_ARGUMENT; the contract says NOT_FOUND.
         // A skipped group isn't loaded, so it reaches Delete, which throws SkippedFileException.
         var group = contacts.Groups.FirstOrDefault(found => found.Name == request.Group);
-        if (group is not null && !group.Members.Any(member => member.Id.Equals(request.Id, StringComparison.OrdinalIgnoreCase)))
-            throw NotFound($"The group '{request.Group}' has no contact '{request.Id}'.");
+        if (group is not null && !group.Members.Any(member => member.Alias.Equals(request.Id, StringComparison.OrdinalIgnoreCase)))
+            throw NotFound($"The group '{request.Group}' has no contact with the alias '{request.Id}'.");
 
         NoticeFailures.Saved(() => contacts.Delete(request.Group, request.Id));
         return Task.FromResult(new V1.DeleteContactResponse());
@@ -70,13 +70,13 @@ internal sealed class ContactsService : V1.Contacts.ContactsBase
 
     /// <inheritdoc />
     public override Task<V1.Mention> MentionOf(V1.MentionOfRequest request, ServerCallContext context) =>
-        Task.FromResult(new V1.Mention { Markdown = contacts.MentionOf(Named(request.ContactId), request.Template) });
+        Task.FromResult(new V1.Mention { Markdown = contacts.MentionOf(WithAlias(request.ContactId), request.Template) });
 
     /// <inheritdoc />
     public override Task WatchContacts(V1.WatchContactsRequest request, IServerStreamWriter<V1.ChangeNotice> responseStream, ServerCallContext context) =>
         ChangeStream.SendNoticesAsync(handler => contacts.Changed += handler, handler => contacts.Changed -= handler, responseStream, context.CancellationToken);
 
-    private Contact Named(string name) => contacts.Find(name) ?? throw NotFound($"There is no contact '{name}'.");
+    private Contact WithAlias(string alias) => contacts.Find(alias) ?? throw NotFound($"There is no contact with the alias '{alias}'.");
 
     private static RpcException NotFound(string message) => RpcFailure.Of(StatusCode.NotFound, message);
 

@@ -7,10 +7,10 @@ internal sealed record GroupFile(string Name, int Position, IReadOnlyList<Stored
 {
     public bool IsMe => GroupNames.IsMe(Name);
 
-    /// <summary>The group with its members sorted by full name, then ID, ignoring case.</summary>
+    /// <summary>The group with its members sorted by full name, then alias, ignoring case.</summary>
     public static GroupFile Of(string name, int position, IEnumerable<StoredContact> members, ObjectFields extras) =>
         new(name, position, [.. members.OrderBy(member => member.Contact.FullName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(member => member.Contact.Id, StringComparer.OrdinalIgnoreCase)], extras);
+            .ThenBy(member => member.Contact.Alias, StringComparer.OrdinalIgnoreCase)], extras);
 
     /// <summary>The group from its top-level fields, where "position" is required. Throws <see cref="InvalidDataException"/> for a bad one.</summary>
     public static GroupFile Of(string name, ObjectFields top, IEnumerable<StoredContact> members)

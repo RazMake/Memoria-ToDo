@@ -29,9 +29,9 @@ public sealed class ContactDetailsOfMentionTests
     [Fact]
     public void Gives_the_same_fields_as_the_details_of_that_contact()
     {
-        var expected = f.DetailsOf("team", "ana");
+        var expected = f.DetailsOf("team", "anap");
 
-        var details = ContactDetails.OfMention(f.Contacts, ContactAddress.Of("ana"))!;
+        var details = ContactDetails.OfMention(f.Contacts, ContactAddress.Of("anap"))!;
 
         Assert.Equal(
             expected.Fields.Select(field => (field.Label, field.IsCommon, string.Join("|", field.Values.Select(value => value.Text)))),
@@ -39,25 +39,25 @@ public sealed class ContactDetailsOfMentionTests
     }
 
     [Fact]
-    public void Finds_the_contact_by_the_ID_ignoring_case()
+    public void Finds_the_contact_by_the_alias_ignoring_case()
     {
         Assert.Equal("Bob Stan", ContactDetails.OfMention(f.Contacts, ContactAddress.Of("BOB"))?.Heading);
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_no_contact_holds()
+    public void Gives_null_for_an_alias_no_contact_holds()
     {
         Assert.Null(ContactDetails.OfMention(f.Contacts, ContactAddress.Of("ghost")));
     }
 
     [Fact]
-    public void Gives_null_for_an_alias()
+    public void Gives_null_for_an_employee_ID_since_it_names_no_contact()
     {
-        Assert.Null(ContactDetails.OfMention(f.Contacts, ContactAddress.Of("anap")));
+        Assert.Null(ContactDetails.OfMention(f.Contacts, ContactAddress.Of("E-17")));
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_two_contacts_hold()
+    public void Gives_null_for_an_alias_two_contacts_hold()
     {
         f.SeedGroup("ex-team", 2000, ContactFiles.Person("sam", "Sam Alpha"));
         f.SeedGroup("friends", 3000, ContactFiles.Person("sam", "Sam Beta"));
@@ -68,9 +68,9 @@ public sealed class ContactDetailsOfMentionTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("ana")]
-    [InlineData("task:ana")]
-    [InlineData("https://example.com/ana")]
+    [InlineData("anap")]
+    [InlineData("task:anap")]
+    [InlineData("https://example.com/anap")]
     public void Gives_null_for_an_address_that_is_not_a_contact_address(string address)
     {
         Assert.Null(ContactDetails.OfMention(f.Contacts, address));
@@ -81,7 +81,7 @@ public sealed class ContactDetailsOfMentionTests
     {
         var empty = new ContactsFixture();
 
-        Assert.Null(ContactDetails.OfMention(empty.Contacts, ContactAddress.Of("ana")));
+        Assert.Null(ContactDetails.OfMention(empty.Contacts, ContactAddress.Of("anap")));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class ContactDetailsOfMentionTests
     [Fact]
     public void Rejects_a_null_argument()
     {
-        Assert.Throws<ArgumentNullException>(() => ContactDetails.OfMention(null!, ContactAddress.Of("ana")));
+        Assert.Throws<ArgumentNullException>(() => ContactDetails.OfMention(null!, ContactAddress.Of("anap")));
         Assert.Throws<ArgumentNullException>(() => ContactDetails.OfMention(f.Contacts, null!));
     }
 }

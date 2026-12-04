@@ -12,7 +12,7 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 [Unit]
 public class LiveMentionsTests
 {
-    private const string AnaOld = "[Old Name](contact:ana \"{fullName}\")";
+    private const string AnaOld = "[Old Name](contact:anap \"{fullName}\")";
 
     private readonly ContactsFixture f = new();
 
@@ -20,12 +20,12 @@ public class LiveMentionsTests
     {
         f.Seed(ContactsFixture.TemplatesFile, ContactFiles.Templates("{fullName}", "{firstName}"));
         f.SeedGroup("team", 1000,
-            ContactFiles.Person("ana", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer"), ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan"));
         f.Load();
     }
 
-    private static Mention Chip(string address = "contact:ana", string template = "{fullName}", string stored = "Old Name") =>
+    private static Mention Chip(string address = "contact:anap", string template = "{fullName}", string stored = "Old Name") =>
         new(0, 1, address, template, stored);
 
     // TextOf
@@ -77,7 +77,7 @@ public class LiveMentionsTests
     [Fact]
     public void Gives_the_live_text_as_Markdown_with_each_value_escaped_and_the_stored_text_as_written()
     {
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana *QA*", ("alias", "anap"))));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("anap", "Ana *QA*")));
 
         var live = LiveMentions.TextOf(f.Contacts, Chip(template: "{fullName} (_{alias}_)"));
         var stored = LiveMentions.TextOf(f.Contacts, Chip(address: "contact:zed", stored: "Zed \\*QA\\* (_zz_)"));
@@ -107,7 +107,7 @@ public class LiveMentionsTests
     [Fact]
     public void Swaps_a_titles_mention_for_the_contacts_current_text()
     {
-        Assert.Equal("Call [Ana Pop](contact:ana \"{fullName}\") today", LiveMentions.Of(f.Contacts, $"Call {AnaOld} today", title: true));
+        Assert.Equal("Call [Ana Pop](contact:anap \"{fullName}\") today", LiveMentions.Of(f.Contacts, $"Call {AnaOld} today", title: true));
     }
 
     [Fact]
@@ -115,21 +115,21 @@ public class LiveMentionsTests
     {
         var shown = LiveMentions.Of(f.Contacts, $"Ask {AnaOld}.\n\nThen {AnaOld}.", title: false);
 
-        Assert.Equal("Ask [Ana Pop](contact:ana \"{fullName}\").\n\nThen [Ana Pop](contact:ana \"{fullName}\").", shown);
+        Assert.Equal("Ask [Ana Pop](contact:anap \"{fullName}\").\n\nThen [Ana Pop](contact:anap \"{fullName}\").", shown);
     }
 
     [Fact]
     public void Gives_each_mention_the_text_of_its_own_template()
     {
-        var shown = LiveMentions.Of(f.Contacts, "[x](contact:ana \"{firstName}\") and [y](contact:bob \"{fullName}\")", title: true);
+        var shown = LiveMentions.Of(f.Contacts, "[x](contact:anap \"{firstName}\") and [y](contact:bob \"{fullName}\")", title: true);
 
-        Assert.Equal("[Ana](contact:ana \"{firstName}\") and [Bob Stan](contact:bob \"{fullName}\")", shown);
+        Assert.Equal("[Ana](contact:anap \"{firstName}\") and [Bob Stan](contact:bob \"{fullName}\")", shown);
     }
 
     [Fact]
     public void Keeps_the_stored_text_of_a_mention_Contacts_has_no_text_for()
     {
-        const string text = "Call [Old Name](contact:gone \"{fullName}\") today and [Bad](contact:ana \"{nope}\")";
+        const string text = "Call [Old Name](contact:gone \"{fullName}\") today and [Bad](contact:anap \"{nope}\")";
 
         Assert.Equal(text, LiveMentions.Of(f.Contacts, text, title: true));
     }
@@ -148,25 +148,25 @@ public class LiveMentionsTests
     {
         var indented = $"    {AnaOld}";
 
-        Assert.Equal("    [Ana Pop](contact:ana \"{fullName}\")", LiveMentions.Of(f.Contacts, indented, title: true));
+        Assert.Equal("    [Ana Pop](contact:anap \"{fullName}\")", LiveMentions.Of(f.Contacts, indented, title: true));
         Assert.Equal(indented, LiveMentions.Of(f.Contacts, indented, title: false));
     }
 
     [Fact]
     public void Gives_the_text_a_contact_has_after_it_changes()
     {
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana Maria Pop")));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("anap", "Ana Maria Pop")));
 
-        Assert.Equal("[Ana Maria Pop](contact:ana \"{fullName}\")", LiveMentions.Of(f.Contacts, AnaOld, title: true));
+        Assert.Equal("[Ana Maria Pop](contact:anap \"{fullName}\")", LiveMentions.Of(f.Contacts, AnaOld, title: true));
     }
 
     [Fact]
     public void Puts_the_contacts_text_in_as_Markdown_with_nothing_added_to_it()
     {
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana *QA*", ("firstName", "Ana"))));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("anap", "Ana *QA*", ("firstName", "Ana"))));
 
-        var shown = LiveMentions.Of(f.Contacts, "[Old](contact:ana \"{fullName} (_{firstName}_)\")", title: false);
+        var shown = LiveMentions.Of(f.Contacts, "[Old](contact:anap \"{fullName} (_{firstName}_)\")", title: false);
 
-        Assert.Equal("[Ana \\*QA\\* (_Ana_)](contact:ana \"{fullName} (_{firstName}_)\")", shown);
+        Assert.Equal("[Ana \\*QA\\* (_Ana_)](contact:anap \"{fullName} (_{firstName}_)\")", shown);
     }
 }

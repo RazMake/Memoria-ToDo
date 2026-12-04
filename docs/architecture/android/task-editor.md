@@ -183,7 +183,7 @@ The user decided that typing "@" in Task View's [search box](task-list.md#search
 
 - **The Task editor publishes the list for any plain text field**, as `ContactAliasList` [below](#public-interface), as the desktop's Task editor does. So the dropdown, its rows, and its opening and closing rules have one home on the phone, shared with the editor's "@" list.
 - **It opens and closes as the editor's "@" list does**, by Editing's rule, including after an erase, with the same rows, but no template button, since what it inserts isn't a mention.
-- **A tap on a contact replaces the "@" and the text typed after it with Contacts' [search word](../contacts.md#both-apps-share-their-mention-rules-through-contacts) for it**, "@" and its alias, or its ID when it has none, through Editing's mention picker, with the cursor right after it and no space added. It moves no template.
+- **A tap on a contact replaces the "@" and the text typed after it with Contacts' [search word](../contacts.md#both-apps-share-their-mention-rules-through-contacts) for it**, "@" and its alias, through Editing's mention picker, with the cursor right after it and no space added. It moves no template.
 - **While it's open, Back closes it first**, so the field's screen sees Back only while the list is closed. A phone has no Tab, Down, or Up to take.
 - **It logs at Debug** when it opens, including after an erase, when it closes because nothing matches, and the ID of a contact chosen. It writes no Information entry, since a pick only changes the box's text, and nothing in it can fail: Contacts' search reads the loaded contacts.
 - **Its rules sit in the plain classes the editor's "@" list uses**, which the PC tests run with a fake field. The one [UX test](task-list.md#search-narrows-the-list) is Task View's.
@@ -374,7 +374,7 @@ public static class ContactAliasList
 {
     /// Typing "@" in field lists contacts from contacts in a dropdown under it, each as its full name and alias,
     /// narrowing as the user types, with no template button. A tap on a contact leaves Contacts' search word
-    /// for it, "@" and its alias or ID, in place of the "@" and what was typed after it, with the cursor after
+    /// for it, "@" and its alias, in place of the "@" and what was typed after it, with the cursor after
     /// it. Back closes the open list before screen sees it. The list closes when nothing matches, and when
     /// field loses the focus. Logs to logger. Call once per field, on the UI thread; the list lives as long as
     /// the field. Throws ArgumentNullException when an argument is null.

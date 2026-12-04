@@ -61,8 +61,8 @@ public sealed class MeGroupTests
     [Theory]
     [InlineData("me", "Me", "{ not json")]
     [InlineData("Me", "me", "{ not json")]
-    [InlineData("me", "Me", """{ "version": 2, "position": 200, "details": { "id": "43", "fullName": "Me Too" } }""")]
-    [InlineData("Me", "me", """{ "version": 2, "position": 200, "details": { "id": "43", "fullName": "Me Too" } }""")]
+    [InlineData("me", "Me", """{ "version": 2, "position": 200, "details": { "alias": "43", "fullName": "Me Too" } }""")]
+    [InlineData("Me", "me", """{ "version": 2, "position": 200, "details": { "alias": "43", "fullName": "Me Too" } }""")]
     public void Skips_both_files_and_has_no_Me_when_one_own_group_file_is_valid_and_the_other_cannot_be_read(string valid, string unreadable, string unreadableText)
     {
         f.Seed($"{ContactsFixture.Folder}/{valid}.json", ContactFiles.Me(100, ContactFiles.Person("42", "Me Myself")));
@@ -96,7 +96,7 @@ public sealed class MeGroupTests
     public void Has_no_Me_when_me_json_holds_a_lone_surrogate_and_reports_it()
     {
         f.SeedDataTypes();
-        f.Seed(ContactsFixture.MeFile, ContactFiles.Me(100, """{ "id": "42", "fullName": "Me\uD800" }"""));
+        f.Seed(ContactsFixture.MeFile, ContactFiles.Me(100, """{ "alias": "42", "fullName": "Me\uD800" }"""));
 
         f.Load();
 
@@ -110,7 +110,7 @@ public sealed class MeGroupTests
     {
         f.SeedDataTypes();
 
-        f.Seed(ContactsFixture.MeFile, ContactFiles.Me(100, """{ "fullName": "No id" }"""));
+        f.Seed(ContactsFixture.MeFile, ContactFiles.Me(100, """{ "fullName": "No alias" }"""));
 
         f.Load();
 

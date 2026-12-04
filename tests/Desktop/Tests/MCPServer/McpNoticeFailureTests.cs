@@ -169,8 +169,8 @@ public class McpNoticeFailureTests
     {
         var app = new McpHarness();
         app.UseContacts(
-            ContactFiles.Person("1", "Ana Pop", ("alias", "ana")),
-            ContactFiles.Person("2", "Bob Ionescu", ("alias", "bob")));
+            ContactFiles.Person("ana", "Ana Pop"),
+            ContactFiles.Person("bob", "Bob Ionescu"));
         app.Files.SeedDataTypes(McpHarness.Clone);
         seedMore?.Invoke(app);
         app.Contacts.UseRepositoryFolder(McpHarness.Clone);
@@ -183,7 +183,7 @@ public class McpNoticeFailureTests
     {
         await using var app = WithTeamAndFailingContactNotice();
 
-        var result = await SavedAsync(app, "save_contact", new { group = "team", id = "3", fullName = "Cara Dan", alias = "cara" });
+        var result = await SavedAsync(app, "save_contact", new { group = "team", alias = "cara", fullName = "Cara Dan" });
 
         Assert.Contains("Cara Dan", result.Text());
         Assert.Equal("Cara Dan", app.Contacts.Find("cara")?.FullName);
@@ -194,7 +194,7 @@ public class McpNoticeFailureTests
     {
         await using var app = WithTeamAndFailingContactNotice();
 
-        await SavedAsync(app, "delete_contact", new { group = "team", id = "2" });
+        await SavedAsync(app, "delete_contact", new { group = "team", alias = "bob" });
 
         Assert.Null(app.Contacts.Find("bob"));
     }

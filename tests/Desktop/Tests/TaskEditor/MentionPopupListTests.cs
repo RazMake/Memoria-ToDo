@@ -36,7 +36,7 @@ public class MentionPopupListTests
 
     private void Open(params string[] templates)
     {
-        _services.UseContacts(templates, ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
+        _services.UseContacts(templates, ContactFiles.Person("anap", "Ana Pop"));
         _field.Type("@");
         Layout();
     }

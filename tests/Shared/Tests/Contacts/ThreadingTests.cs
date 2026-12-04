@@ -18,7 +18,7 @@ public sealed class ThreadingTests
         f.SeedDataTypes();
         f.Load();
 
-        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => ContactsFixture.Ids(f.Contacts.Search("")), TestContext.Current.CancellationToken)))
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => ContactsFixture.Aliases(f.Contacts.Search("")), TestContext.Current.CancellationToken)))
             .WaitAsync(Bound, TestContext.Current.CancellationToken);
 
         Assert.All(results, ids => Assert.Equal(["1", "2"], ids));

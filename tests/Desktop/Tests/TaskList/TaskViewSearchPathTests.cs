@@ -20,9 +20,9 @@ public class TaskViewSearchPathTests
         var services = new ListServices();
         services.UseContacts(
             ["{fullName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("title", "Engineer")),
+            ContactFiles.Person("anap", "Ana Pop", ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan"));
-        services.Add("Call [Old Name](contact:ana \"{fullName}\") today");
+        services.Add("Call [Old Name](contact:anap \"{fullName}\") today");
         services.Add("Call [Bob Stan](contact:bob \"{fullName}\") today");
         services.Add("Buy milk");
         services.Add("Wash car", "", "home", "errand");

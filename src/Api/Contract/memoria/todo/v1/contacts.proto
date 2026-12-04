@@ -20,7 +20,8 @@ service Contacts {
 }
 
 // Each entry is a contact file field's name, such as "reportsTo", and the text the file holds.
-// The contract never lists the fields; Contacts does.
+// The contract never lists the fields; Contacts does. The "alias" entry is the contact's one identity and is required to save;
+// "employeeId" is an ordinary optional entry.
 message Contact {
   map<string, string> fields = 1;
 }
@@ -47,7 +48,7 @@ message SearchContactsRequest {
   string text = 1;
 }
 
-// The name is a contact's ID or alias.
+// The name is a contact's alias, and only its alias.
 message GetContactRequest {
   string name = 1;
 }
@@ -60,7 +61,7 @@ message SaveContactRequest {
 
 message DeleteContactRequest {
   string group = 1;
-  string id = 2;
+  string id = 2; // The contact's alias; the field keeps its version 1 name and number.
 }
 
 message DeleteContactResponse {}
@@ -72,7 +73,7 @@ message MoveGroupRequest {
 }
 
 message MentionOfRequest {
-  string contact_id = 1;
+  string contact_id = 1; // The contact's alias; the field keeps its version 1 name and number.
   string template = 2;
 }
 

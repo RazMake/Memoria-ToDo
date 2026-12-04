@@ -24,7 +24,7 @@ public sealed class TaskViewModel_showing_mentions
         var task = _services.Add($"Call {TaskViewTestServices.OldAna} today");
         using var model = StartedModel();
 
-        Assert.Equal("Call [Ana Pop](contact:ana \"{fullName}\") today", model.TitleOf(task));
+        Assert.Equal("Call [Ana Pop](contact:anap \"{fullName}\") today", model.TitleOf(task));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class TaskViewModel_showing_mentions
         model.Expand(task.Id);
 
         var page = Assert.Single(Assert.Single(_services.Views).Pages);
-        var markdown = "Ask [Ana Pop](contact:ana \"{fullName}\") first, then **Bob**";
+        var markdown = "Ask [Ana Pop](contact:anap \"{fullName}\") first, then **Bob**";
         Assert.Equal(DescriptionPage.WithMentionLinks(markdown, dark, FakeDescriptionView.Clone), page);
         Assert.NotEqual(DescriptionPage.Of(markdown, dark, FakeDescriptionView.Clone), page);
     }
@@ -112,7 +112,7 @@ public sealed class TaskViewModel_showing_mentions
 
         _services.ChangeContacts(TaskViewTestServices.Ana("Ana Maria Pop"));
 
-        Assert.Equal(DescriptionPage.WithMentionLinks("Ask [Ana Maria Pop](contact:ana \"{fullName}\") first", false, FakeDescriptionView.Clone),
+        Assert.Equal(DescriptionPage.WithMentionLinks("Ask [Ana Maria Pop](contact:anap \"{fullName}\") first", false, FakeDescriptionView.Clone),
             Assert.Single(_services.Views).Pages[^1]);
     }
 
@@ -128,7 +128,7 @@ public sealed class TaskViewModel_showing_mentions
         _services.ChangeContacts(TaskViewTestServices.Ana("Ana Maria Pop"));
 
         Assert.True(changes > 0);
-        Assert.Equal("Call [Ana Maria Pop](contact:ana \"{fullName}\") today", model.TitleOf(task));
+        Assert.Equal("Call [Ana Maria Pop](contact:anap \"{fullName}\") today", model.TitleOf(task));
     }
 
     [Fact]

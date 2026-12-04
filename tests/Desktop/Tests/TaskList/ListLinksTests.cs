@@ -61,8 +61,8 @@ public class ListLinksTests
     [Fact]
     public void A_link_to_a_task_an_at_search_shows_clears_nothing()
     {
-        _tasks.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
-        var shown = _tasks.Add("Call [Old Name](contact:ana \"{fullName}\")");
+        _tasks.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana Pop"));
+        var shown = _tasks.Add("Call [Old Name](contact:anap \"{fullName}\")");
         _tasks.Add("Other");
         _filter.SearchText = "@anap";
 
@@ -75,8 +75,8 @@ public class ListLinksTests
     [Fact]
     public void A_link_to_a_task_an_at_search_hides_clears_the_search()
     {
-        _tasks.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
-        _tasks.Add("Call [Old Name](contact:ana \"{fullName}\")");
+        _tasks.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana Pop"));
+        _tasks.Add("Call [Old Name](contact:anap \"{fullName}\")");
         var hidden = _tasks.Add("Other");
         _filter.SearchText = "@anap";
 

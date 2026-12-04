@@ -9,7 +9,7 @@ public sealed class SearchTests
 {
     private readonly ContactsFixture f = new();
 
-    private List<string> Found(string text) => ContactsFixture.Ids(f.Contacts.Search(text));
+    private List<string> Found(string text) => ContactsFixture.Aliases(f.Contacts.Search(text));
 
     private void Seed(params string[] members)
     {
@@ -67,7 +67,7 @@ public sealed class SearchTests
     }
 
     [Theory]
-    [InlineData("alias", "zippy")]
+    [InlineData("employeeId", "zippy")]
     [InlineData("firstName", "Zippy")]
     [InlineData("title", "Zippy")]
     [InlineData("location", "Zippy")]
@@ -81,6 +81,14 @@ public sealed class SearchTests
         Seed(ContactFiles.Person("1", "Ana", (field, value)), ContactFiles.Person("2", "Bo"));
 
         Assert.Equal(["1"], Found("zippy"));
+    }
+
+    [Fact]
+    public void Searches_the_alias()
+    {
+        Seed(ContactFiles.Person("zippy", "Ana"), ContactFiles.Person("bo", "Bo"));
+
+        Assert.Equal(["zippy"], Found("zippy"));
     }
 
     [Fact]
@@ -109,7 +117,7 @@ public sealed class SearchTests
     }
 
     [Fact]
-    public void Searches_the_id_and_the_full_name()
+    public void Searches_the_alias_and_the_full_name()
     {
         Seed(ContactFiles.Person("77123", "Ana"), ContactFiles.Person("2", "Zoe"));
 
@@ -170,13 +178,13 @@ public sealed class SearchTests
     [Fact]
     public void Does_not_search_unknown_fields()
     {
-        Seed("""{ "id": "1", "fullName": "Ana", "nick": "Zippy", "notes": [ "zippy" ] }""");
+        Seed("""{ "alias": "1", "fullName": "Ana", "nick": "Zippy", "notes": [ "zippy" ] }""");
 
         Assert.Empty(Found("zippy"));
     }
 
     [Fact]
-    public void Sorts_matches_by_full_name_then_ID_ignoring_case()
+    public void Sorts_matches_by_full_name_then_alias_ignoring_case()
     {
         Seed(
             ContactFiles.Person("5", "bob"),
@@ -196,47 +204,56 @@ public sealed class SearchTests
         Seed(
             ContactFiles.Person("1", "Abe Fox", ("reportsTo", "aleeming")),
             ContactFiles.Person("2", "Beth Ray", ("reportsTo", "aleeming")),
-            ContactFiles.Person("3", "Aaron Zed", ("alias", "aleeming")),
+            ContactFiles.Person("aleeming", "Aaron Zed"),
             ContactFiles.Person("4", "Zoe Minh"),
             ContactFiles.Person("5", "Min Lu"),
             ContactFiles.Person("6", "Cy Nobody"));
 
-        Assert.Equal(["5", "4", "3", "1", "2"], Found("min"));
+        Assert.Equal(["5", "4", "aleeming", "1", "2"], Found("min"));
     }
 
     [Theory]
     [InlineData("MIN", "Zed", "firstName", "Minnie")]
     [InlineData("min", "Zed", "nickname", "Minty Fresh")]
     [InlineData("min", "Zed", "alias", "min7")]
-    [InlineData("min", "Zed", "id", "min7")]
     [InlineData("min", "Zed Minor", "title", "")]
     [InlineData("min", "Minor Zed", "title", "")]
-    public void Ranks_a_word_that_starts_the_first_name_nickname_alias_ID_or_a_full_name_word_before_the_rest(string typed, string fullName, string field, string value)
+    public void Ranks_a_word_that_starts_the_first_name_nickname_alias_or_a_full_name_word_before_the_rest(string typed, string fullName, string field, string value)
     {
-        var id = field == "id" ? value : "9";
-        (string, string)[] fields = field == "id" ? [] : [(field, value)];
+        var alias = field == "alias" ? value : "9";
+        (string, string)[] fields = field == "alias" ? [] : [(field, value)];
         Seed(
-            ContactFiles.Person("1", "Abe Fox", ("alias", "xmin")),
+            ContactFiles.Person("1", "Abe Fox", ("employeeId", "xmin")),
             ContactFiles.Person("2", "Ben Ray", ("location", "min")),
-            ContactFiles.Person(id, fullName, fields));
+            ContactFiles.Person(alias, fullName, fields));
 
-        Assert.Equal([id, "1", "2"], Found(typed));
+        Assert.Equal([alias, "1", "2"], Found(typed));
     }
 
     [Theory]
     [InlineData("firstName", "xminnie")]
     [InlineData("nickname", "big minty")]
     [InlineData("alias", "aleeming")]
-    [InlineData("id", "xmin7")]
-    public void Ranks_a_word_found_elsewhere_in_the_first_name_nickname_alias_or_ID_before_one_found_only_in_another_field(string field, string value)
+    public void Ranks_a_word_found_elsewhere_in_the_first_name_nickname_or_alias_before_one_found_only_in_another_field(string field, string value)
     {
-        var id = field == "id" ? value : "9";
-        (string, string)[] fields = field == "id" ? [] : [(field, value)];
+        var alias = field == "alias" ? value : "9";
+        (string, string)[] fields = field == "alias" ? [] : [(field, value)];
         Seed(
             ContactFiles.Person("1", "Abe Fox", ("location", "min")),
-            ContactFiles.Person(id, "Zed Ray", fields));
+            ContactFiles.Person(alias, "Zed Ray", fields));
 
-        Assert.Equal([id, "1"], Found("min"));
+        Assert.Equal([alias, "1"], Found("min"));
+    }
+
+    [Fact]
+    public void Ranks_a_word_found_only_in_the_employee_ID_with_the_other_fields()
+    {
+        Seed(
+            ContactFiles.Person("1", "Abe Fox", ("location", "min")),
+            ContactFiles.Person("2", "Zed Ray", ("employeeId", "xmin7")),
+            ContactFiles.Person("3", "Min Lu"));
+
+        Assert.Equal(["3", "1", "2"], Found("min"));
     }
 
     [Fact]
@@ -253,15 +270,15 @@ public sealed class SearchTests
     public void Gives_a_contact_the_worst_rank_among_the_typed_words()
     {
         Seed(
-            ContactFiles.Person("1", "Amy", ("alias", "aleeming")),
+            ContactFiles.Person("aleeming", "Amy"),
             ContactFiles.Person("2", "Min Lu", ("reportsTo", "aleeming")),
-            ContactFiles.Person("3", "Zed Minh", ("alias", "alex")));
+            ContactFiles.Person("alex", "Zed Minh"));
 
-        Assert.Equal(["3", "1", "2"], Found("min ale"));
+        Assert.Equal(["alex", "aleeming", "2"], Found("min ale"));
     }
 
     [Fact]
-    public void Sorts_matches_of_one_rank_by_full_name_then_ID_ignoring_case()
+    public void Sorts_matches_of_one_rank_by_full_name_then_alias_ignoring_case()
     {
         Seed(
             ContactFiles.Person("5", "min lu"),
@@ -280,10 +297,10 @@ public sealed class SearchTests
         Seed(
             ContactFiles.Person("1", "Abe Fox", ("reportsTo", "aleeming")),
             ContactFiles.Person("2", "Zoe Minh"),
-            ContactFiles.Person("3", "Aaron Zed", ("alias", "aleeming")),
+            ContactFiles.Person("aleeming", "Aaron Zed"),
             ContactFiles.Person("4", "Cy Nobody"));
 
-        Assert.Equal(["1", "2", "3"], Found("min").Order().ToList());
+        Assert.Equal(["1", "2", "aleeming"], Found("min").Order().ToList());
     }
 
     [Fact]

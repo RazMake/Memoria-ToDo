@@ -58,7 +58,7 @@ public sealed class ContactField
 
     /// <summary>
     /// The contact with this field set from text written as the file writes it. Null or empty makes the field missing;
-    /// the ID and full name become empty, which Save rejects. Throws <see cref="FormatException"/> for a time or date written in another form.
+    /// the alias and full name become empty, which Save rejects. Throws <see cref="FormatException"/> for a time or date written in another form.
     /// </summary>
     public Contact With(Contact contact, string? text)
     {
@@ -74,8 +74,8 @@ public static class ContactFields
 
     public static IReadOnlyList<ContactField> All { get; } =
     [
-        Text("id", "ID", false, c => c.Id, (c, v) => c with { Id = v ?? "" }),
-        Text("alias", "Alias", false, c => c.Alias, (c, v) => c with { Alias = v }, isCommon: true),
+        Text("alias", "Alias", false, c => c.Alias, (c, v) => c with { Alias = v ?? "" }, isCommon: true),
+        Text("employeeId", "Employee ID", false, c => c.EmployeeId, (c, v) => c with { EmployeeId = v }),
         Text("fullName", "Full name", false, c => c.FullName, (c, v) => c with { FullName = v ?? "" }),
         Text("firstName", "First name", false, c => c.FirstName, (c, v) => c with { FirstName = v }),
         Text("nickname", "Nickname", false, c => c.StoredNickname, (c, v) => c with { Nickname = v }, c => c.Nickname),

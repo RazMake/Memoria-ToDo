@@ -132,7 +132,7 @@ internal sealed class ContactListView : ScrollViewer
         }
     }
 
-    private static bool Same(ListedContact a, ListedContact b) => a.GroupName == b.GroupName && a.Contact.Id == b.Contact.Id;
+    private static bool Same(ListedContact a, ListedContact b) => a.GroupName == b.GroupName && a.Contact.Alias == b.Contact.Alias;
 
     private ContactRow NewRow(ListedContact listed)
     {
@@ -172,7 +172,7 @@ internal sealed class ContactListView : ScrollViewer
         {
             if (row.IsKeyboardFocused && !IsSelected(row))
             {
-                var moved = _model.Select(row.Listed.GroupName, row.Listed.Contact.Id);
+                var moved = _model.Select(row.Listed.GroupName, row.Listed.Contact.Alias);
                 _changed();
                 if (!moved && _model.Selected is { } kept && ShownRowOf(kept) is { } keptRow)
                 {
@@ -194,7 +194,7 @@ internal sealed class ContactListView : ScrollViewer
     // Focuses the row only when the selection moved to it: a cancelled leave-form prompt keeps the focus where it was.
     private void SelectAndFocus(ContactRow row)
     {
-        var moved = _model.Select(row.Listed.GroupName, row.Listed.Contact.Id);
+        var moved = _model.Select(row.Listed.GroupName, row.Listed.Contact.Alias);
         _changed();
         if (moved && ShownRowOf(row.Listed) is { } shown)
         {

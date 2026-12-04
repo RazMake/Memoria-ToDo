@@ -21,7 +21,7 @@ public class ContactAliasPickingInTextBoxTests
     public void Backspace_after_Esc_closed_the_list_back_into_a_partial_word_opens_it_for_the_shortened_query()
     {
         _services.UseContacts(["{fullName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Rus"));
         var box = new TextBox();
         _ = new ContactAliasPicking(new TextBoxField(box), _list, new PopupLists(_list), _services.Contacts);

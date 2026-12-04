@@ -22,7 +22,7 @@ public class LocalApiContactReadTests
         var reply = await api.ContactCalls.ListGroupsAsync();
 
         Assert.Equal(["me", "team", "alumni"], reply.Names());
-        Assert.Equal(["1", "2"], reply.Groups[1].Contacts.Select(contact => contact.Fields["id"]));
+        Assert.Equal(["1", "2"], reply.Groups[1].Contacts.Select(contact => contact.Fields["alias"]));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class LocalApiContactReadTests
         var reply = await api.ContactCalls.ListGroupsAsync();
 
         var ana = reply.Groups.Single(group => group.Name == "team").Contacts[0];
-        Assert.Equal(ContactSeeds.Map(("id", "1"), ("fullName", "Ana Popa"), ("alias", "ana"), ("title", "Engineer")), ana.Map());
+        Assert.Equal(ContactSeeds.Map(("alias", "1"), ("employeeId", "E-1"), ("fullName", "Ana Popa"), ("title", "Engineer")), ana.Map());
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class LocalApiContactReadTests
 
         var me = await api.ContactCalls.GetMeAsync();
 
-        Assert.Equal(ContactSeeds.Map(("id", "42"), ("fullName", "Me Myself"), ("title", "Owner")), me.Map());
+        Assert.Equal(ContactSeeds.Map(("alias", "42"), ("fullName", "Me Myself"), ("title", "Owner")), me.Map());
     }
 
     [Fact]
@@ -128,8 +128,8 @@ public class LocalApiContactReadTests
 
     [Theory]
     [InlineData("2", "Bob Rus")]
-    [InlineData("ana", "Ana Popa")]
-    public async Task GetContact_finds_a_contact_by_its_ID_or_its_alias(string name, string fullName)
+    [InlineData("1", "Ana Popa")]
+    public async Task GetContact_finds_a_contact_by_its_alias(string name, string fullName)
     {
         await using var api = new ApiHarness();
         api.SeedStandard();
@@ -140,7 +140,18 @@ public class LocalApiContactReadTests
     }
 
     [Fact]
-    public async Task A_successful_GetContact_logs_the_ID_the_caller_named_and_no_other_contact_data()
+    public async Task GetContact_of_an_employee_ID_fails_with_NOT_FOUND()
+    {
+        await using var api = new ApiHarness();
+        api.SeedStandard();
+
+        var failure = await CallOutcome.FailsAsync(api.ContactCalls.GetContactAsync("E-1"));
+
+        Assert.Equal(StatusCode.NotFound, failure.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_successful_GetContact_logs_the_alias_the_caller_named_and_no_other_contact_data()
     {
         await using var api = new ApiHarness();
         api.Files.SeedGroup(api.Clone, "team", 1000, ContactFiles.Person("ab-4711", "Ana Hidden", ("title", "Secret Title")));
@@ -159,7 +170,7 @@ public class LocalApiContactReadTests
         await using var api = new ApiHarness();
         api.Files.SeedDataTypes(api.Clone);
         api.Files.SeedGroup(api.Clone, "team", 1000, ContactFiles.Person("7", "Dan Pop",
-            ("alias", "dan"), ("firstName", "Dan"), ("nickname", "Danny"), ("title", "Lead"), ("location", "Cluj"),
+            ("employeeId", "E-7"), ("firstName", "Dan"), ("nickname", "Danny"), ("title", "Lead"), ("location", "Cluj"),
             ("levelId", "L5"), ("workingType", "remote"), ("pronounsKey", "she"), ("careerPathKey", "em"), ("reportsTo", "1"),
             ("dayStartTime", "09:30"), ("levelStartDate", "2024-01-31"), ("teamMemberSince", "2023-05-01"), ("exitDate", "2026-12-31")));
         api.LoadContacts();
@@ -167,7 +178,7 @@ public class LocalApiContactReadTests
         var contact = await api.ContactCalls.GetContactAsync("7");
 
         Assert.Equal(ContactSeeds.Map(
-            ("id", "7"), ("alias", "dan"), ("fullName", "Dan Pop"), ("firstName", "Dan"), ("nickname", "Danny"), ("title", "Lead"),
+            ("alias", "7"), ("employeeId", "E-7"), ("fullName", "Dan Pop"), ("firstName", "Dan"), ("nickname", "Danny"), ("title", "Lead"),
             ("location", "Cluj"), ("levelId", "L5"), ("workingType", "remote"), ("pronounsKey", "she"), ("careerPathKey", "em"),
             ("reportsTo", "1"), ("dayStartTime", "09:30"), ("levelStartDate", "2024-01-31"), ("teamMemberSince", "2023-05-01"),
             ("exitDate", "2026-12-31")), contact.Map());
@@ -182,7 +193,7 @@ public class LocalApiContactReadTests
 
         var contact = await api.ContactCalls.GetContactAsync("1");
 
-        Assert.Equal(ContactSeeds.Map(("id", "1"), ("fullName", "Ana Popa"), ("firstName", "Ana")), contact.Map());
+        Assert.Equal(ContactSeeds.Map(("alias", "1"), ("fullName", "Ana Popa"), ("firstName", "Ana")), contact.Map());
     }
 
     [Fact]
@@ -200,10 +211,11 @@ public class LocalApiContactReadTests
     public async Task GetContact_of_an_alias_two_contacts_hold_fails_with_NOT_FOUND()
     {
         await using var api = new ApiHarness();
-        api.Files.SeedGroup(api.Clone, "team", 1000,
-            ContactFiles.Person("1", "Ana Popa", ("alias", "pop")), ContactFiles.Person("2", "Bob Pop", ("alias", "pop")));
+        api.Files.SeedGroup(api.Clone, "team", 1000, ContactFiles.Person("pop", "Ana Popa"));
+        api.Files.SeedGroup(api.Clone, "alumni", 2000, ContactFiles.Person("pop", "Bob Pop"));
         api.LoadContacts();
 
+        Assert.Equal(2, (await api.ContactCalls.ListGroupsAsync()).Groups.Sum(group => group.Contacts.Count));
         var failure = await CallOutcome.FailsAsync(api.ContactCalls.GetContactAsync("pop"));
 
         Assert.Equal(StatusCode.NotFound, failure.StatusCode);

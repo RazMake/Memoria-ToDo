@@ -17,7 +17,7 @@ public sealed class TemplateTextTests
         f.Load();
     }
 
-    private static Contact Ana { get; } = new("1", "Ana Pop", FirstName: "Ana", Title: "Lead", Alias: "apop");
+    private static Contact Ana { get; } = new("apop", "Ana Pop", FirstName: "Ana", Title: "Lead");
 
     [Fact]
     public void Fills_a_field_in_the_template()
@@ -58,9 +58,9 @@ public sealed class TemplateTextTests
     }
 
     [Fact]
-    public void Fills_the_ID_and_the_full_name()
+    public void Fills_the_alias_and_the_full_name()
     {
-        Assert.Equal("1:Ana Pop", f.Contacts.TextOf(Ana, "{id}:{fullName}"));
+        Assert.Equal("apop:Ana Pop", f.Contacts.TextOf(Ana, "{alias}:{fullName}"));
     }
 
     [Fact]
@@ -217,12 +217,12 @@ public sealed class TemplateTextTests
     public void Gives_null_for_a_stored_address_whose_template_breaks_a_new_rule()
     {
         var loaded = new ContactsFixture();
-        loaded.SeedGroup("team", 1000, ContactFiles.Person("12", "Ana Pop", ("alias", "apop")));
+        loaded.SeedGroup("team", 1000, ContactFiles.Person("apop", "Ana Pop"));
         loaded.SeedDataTypes();
         loaded.Load();
 
-        Assert.Null(loaded.Contacts.TextOf(ContactAddress.Of("12"), "[{alias}"));
-        Assert.Null(loaded.Contacts.TextOf(ContactAddress.Of("12"), "{alias}\\"));
+        Assert.Null(loaded.Contacts.TextOf(ContactAddress.Of("apop"), "[{alias}"));
+        Assert.Null(loaded.Contacts.TextOf(ContactAddress.Of("apop"), "{alias}\\"));
     }
 }
 
@@ -240,15 +240,16 @@ public sealed class AddressTextTests
     }
 
     [Fact]
-    public void Gives_the_live_text_of_the_single_contact_holding_the_ID()
+    public void Gives_the_live_text_of_the_single_contact_holding_the_alias()
     {
-        Load(ContactFiles.Person("12", "Ana Pop", ("firstName", "Ana"), ("alias", "apop")));
+        Load(ContactFiles.Person("apop", "Ana Pop", ("firstName", "Ana"), ("employeeId", "E12")));
 
-        Assert.Equal("Ana", f.Contacts.TextOf(ContactAddress.Of("12"), "{firstName}"));
+        Assert.Equal("Ana", f.Contacts.TextOf(ContactAddress.Of("apop"), "{firstName}"));
+        Assert.Equal("E12", f.Contacts.TextOf(ContactAddress.Of("apop"), "{employeeId}"));
     }
 
     [Fact]
-    public void Finds_the_contact_ignoring_case_of_the_ID()
+    public void Finds_the_contact_ignoring_case_of_the_alias()
     {
         Load(ContactFiles.Person("ab1", "Ana Pop", ("firstName", "Ana")));
 
@@ -266,7 +267,7 @@ public sealed class AddressTextTests
     }
 
     [Fact]
-    public void Gives_the_live_nickname_of_the_contact_holding_the_ID_and_the_first_name_when_it_has_none()
+    public void Gives_the_live_nickname_of_the_contact_holding_the_alias_and_the_first_name_when_it_has_none()
     {
         Load(ContactFiles.Person("12", "Ana Pop", ("firstName", "Ana"), ("nickname", "Nia")), ContactFiles.Person("13", "Bob Ion", ("firstName", "Bob")));
 
@@ -275,7 +276,7 @@ public sealed class AddressTextTests
     }
 
     [Fact]
-    public void Gives_null_for_an_unknown_ID()
+    public void Gives_null_for_an_unknown_alias()
     {
         Load(ContactFiles.Person("12", "Ana Pop"));
 
@@ -283,19 +284,21 @@ public sealed class AddressTextTests
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_that_two_contacts_hold()
+    public void Gives_null_for_an_alias_that_two_contacts_hold()
     {
-        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("alias", "12")));
+        f.SeedGroup("alumni", 2000, ContactFiles.Person("12", "Bob Ion"));
+        Load(ContactFiles.Person("12", "Ana Pop"));
 
+        Assert.Equal(2, f.Contacts.Search("12").Count);
         Assert.Null(f.Contacts.TextOf(ContactAddress.Of("12"), "{fullName}"));
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_that_is_only_an_alias()
+    public void Gives_null_for_an_employee_ID()
     {
-        Load(ContactFiles.Person("12", "Ana Pop", ("alias", "apop")));
+        Load(ContactFiles.Person("apop", "Ana Pop", ("employeeId", "E-12")));
 
-        Assert.Null(f.Contacts.TextOf(ContactAddress.Of("apop"), "{fullName}"));
+        Assert.Null(f.Contacts.TextOf(ContactAddress.Of("E-12"), "{fullName}"));
     }
 
     [Fact]
@@ -343,19 +346,19 @@ public sealed class MentionTests
     }
 
     [Fact]
-    public void Uses_the_ID_and_never_the_alias()
+    public void Uses_the_alias_and_never_the_employee_ID()
     {
-        var link = f.Contacts.MentionOf(new Contact("12", "Ana Pop", Alias: "apop"), "{fullName}");
+        var link = f.Contacts.MentionOf(new Contact("apop", "Ana Pop", EmployeeId: "E-12"), "{fullName}");
 
-        Assert.Equal("[Ana Pop](contact:12 \"{fullName}\")", link);
+        Assert.Equal("[Ana Pop](contact:apop \"{fullName}\")", link);
     }
 
     [Fact]
     public void Stores_the_text_as_the_Markdown_the_template_makes_with_one_backslash_per_escape()
     {
-        var link = f.Contacts.MentionOf(new Contact("12", "Ana Pop", Alias: "ana_pop"), "{alias}");
+        var link = f.Contacts.MentionOf(new Contact("ana_pop", "Ana Pop"), "{alias}");
 
-        Assert.Equal(@"[ana\_pop](contact:12 ""{alias}"")", link);
+        Assert.Equal(@"[ana\_pop](contact:ana_pop ""{alias}"")", link);
     }
 
     [Fact]
@@ -369,9 +372,9 @@ public sealed class MentionTests
     [Fact]
     public void Stores_the_templates_own_Markdown_and_the_escaped_values_in_the_text()
     {
-        var link = f.Contacts.MentionOf(new Contact("12", "Ana *QA*", Alias: "ana_pop"), "{fullName} (_{alias}_)");
+        var link = f.Contacts.MentionOf(new Contact("ana_pop", "Ana *QA*"), "{fullName} (_{alias}_)");
 
-        Assert.Equal(@"[Ana \*QA\* (_ana\_pop_)](contact:12 ""{fullName} (_{alias}_)"")", link);
+        Assert.Equal(@"[Ana \*QA\* (_ana\_pop_)](contact:ana_pop ""{fullName} (_{alias}_)"")", link);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Memoria.ToDo.Shared.Contacts.Tests;
 
-/// <summary>Three-way merge of a group file, by contact ID and field.</summary>
+/// <summary>Three-way merge of a group file, by contact alias and field.</summary>
 [Unit]
 public sealed class GroupMergeTests
 {
@@ -11,8 +11,8 @@ public sealed class GroupMergeTests
 
     private readonly ContactsFixture f = new();
 
-    private static string Person(string id, string name, params (string Key, string Value)[] fields) =>
-        ContactFiles.Person(id, name, fields);
+    private static string Person(string alias, string name, params (string Key, string Value)[] fields) =>
+        ContactFiles.Person(alias, name, fields);
 
     private static byte[] Group(params string[] members) => ContactFiles.Utf8(ContactFiles.Group(1000, members));
 
@@ -28,8 +28,8 @@ public sealed class GroupMergeTests
 
         var merged = Merge(basis, local, remote);
 
-        Assert.Equal("Lead", merged.WithId("1")["title"]);
-        Assert.Equal("PM", merged.WithId("2")["title"]);
+        Assert.Equal("Lead", merged.WithAlias("1")["title"]);
+        Assert.Equal("PM", merged.WithAlias("2")["title"]);
     }
 
     [Fact]
@@ -41,8 +41,8 @@ public sealed class GroupMergeTests
 
         var merged = Merge(basis, local, remote);
 
-        Assert.Equal("Ani", merged.WithId("1")["nickname"]);
-        Assert.Equal("B", merged.WithId("2")["nickname"]);
+        Assert.Equal("Ani", merged.WithAlias("1")["nickname"]);
+        Assert.Equal("B", merged.WithAlias("2")["nickname"]);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana", ("nickname", "Ani")));
         var remote = Group(Person("1", "Ana", ("nickname", "Ann")));
 
-        Assert.Equal("Ann", Merge(basis, local, remote).WithId("1")["nickname"]);
+        Assert.Equal("Ann", Merge(basis, local, remote).WithAlias("1")["nickname"]);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana", ("title", "Lead")));
         var remote = Group(Person("1", "Ana", ("title", "PM")));
 
-        Assert.Equal("PM", Merge(basis, local, remote).WithId("1")["title"]);
+        Assert.Equal("PM", Merge(basis, local, remote).WithAlias("1")["title"]);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana", ("title", "Lead")));
         var remote = Group(Person("1", "Ana", ("title", "Dev"), ("location", "Cluj")));
 
-        var contact = Merge(basis, local, remote).WithId("1");
+        var contact = Merge(basis, local, remote).WithAlias("1");
 
         Assert.Equal("Lead", contact["title"]);
         Assert.Equal("Cluj", contact["location"]);
@@ -85,7 +85,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana", ("title", "Lead")));
         var remote = Group(Person("1", "Ana"));
 
-        Assert.False(Merge(basis, local, remote).WithId("1").ContainsKey("title"));
+        Assert.False(Merge(basis, local, remote).WithAlias("1").ContainsKey("title"));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana"));
         var remote = Group(Person("1", "Ana", ("title", "Dev")));
 
-        Assert.False(Merge(basis, local, remote).WithId("1").ContainsKey("title"));
+        Assert.False(Merge(basis, local, remote).WithAlias("1").ContainsKey("title"));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana"), Person("2", "Bob"));
         var remote = Group(Person("1", "Ana"), Person("3", "Cy"));
 
-        Assert.Equal(["1", "2", "3"], Merge(basis, local, remote).Ids.Order());
+        Assert.Equal(["1", "2", "3"], Merge(basis, local, remote).Aliases.Order());
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public sealed class GroupMergeTests
         var local = Group(Person("1", "Ana"));
         var remote = Group(Person("1", "Ana"), Person("2", "Bob"));
 
-        Assert.Equal(["1"], Merge(basis, local, remote).Ids);
-        Assert.Equal(["1"], Merge(basis, remote, local).Ids);
+        Assert.Equal(["1"], Merge(basis, local, remote).Aliases);
+        Assert.Equal(["1"], Merge(basis, remote, local).Aliases);
     }
 
     [Fact]
@@ -128,8 +128,8 @@ public sealed class GroupMergeTests
 
         var merged = Merge(basis, local, remote);
 
-        Assert.Equal("PM", merged.WithId("2")["title"]);
-        Assert.Equal("PM", Merge(basis, remote, local).WithId("2")["title"]);
+        Assert.Equal("PM", merged.WithAlias("2")["title"]);
+        Assert.Equal("PM", Merge(basis, remote, local).WithAlias("2")["title"]);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class GroupMergeTests
         var basis = Group(Person("1", "Ana"), Person("2", "Bob"));
         var both = Group(Person("1", "Ana"));
 
-        Assert.Equal(["1"], Merge(basis, both, both).Ids);
+        Assert.Equal(["1"], Merge(basis, both, both).Aliases);
     }
 
     [Fact]
@@ -178,9 +178,9 @@ public sealed class GroupMergeTests
 
         var merged = Merge(null, local, remote);
 
-        Assert.Equal(["1", "2", "3"], merged.Ids.Order());
-        Assert.Equal("PM", merged.WithId("1")["title"]);
-        Assert.Equal("Cluj", merged.WithId("1")["location"]);
+        Assert.Equal(["1", "2", "3"], merged.Aliases.Order());
+        Assert.Equal("PM", merged.WithAlias("1")["title"]);
+        Assert.Equal("Cluj", merged.WithAlias("1")["location"]);
     }
 
     [Fact]
@@ -189,8 +189,8 @@ public sealed class GroupMergeTests
         var basis = Group(Person("1", "Ana"));
         var changed = Group(Person("1", "Ana", ("title", "Lead")));
 
-        Assert.Equal("Lead", Merge(basis, changed, null).WithId("1")["title"]);
-        Assert.Equal("Lead", Merge(basis, null, changed).WithId("1")["title"]);
+        Assert.Equal("Lead", Merge(basis, changed, null).WithAlias("1")["title"]);
+        Assert.Equal("Lead", Merge(basis, null, changed).WithAlias("1")["title"]);
     }
 
     [Fact]
@@ -209,10 +209,55 @@ public sealed class GroupMergeTests
     public void Rejects_a_side_holding_a_lone_surrogate_as_unreadable(string side)
     {
         var good = Group(Person("1", "Ana"));
-        var bad = ContactFiles.Utf8(ContactFiles.Group(1000, """{ "id": "1", "fullName": "Ana\uD800" }"""));
+        var bad = ContactFiles.Utf8(ContactFiles.Group(1000, """{ "alias": "1", "fullName": "Ana\uD800" }"""));
 
         Assert.Throws<InvalidDataException>(() => f.Rules.Merge(Path,
             side == "basis" ? bad : good, side == "local" ? bad : good, side == "remote" ? bad : good));
+    }
+
+    [Fact]
+    public void Merges_the_employee_ID_like_any_other_field()
+    {
+        var basis = Group(Person("ana", "Ana", ("employeeId", "E-1"), ("title", "Dev")));
+        var local = Group(Person("ana", "Ana", ("employeeId", "E-2"), ("title", "Dev")));
+        var remote = Group(Person("ana", "Ana", ("employeeId", "E-1"), ("title", "Lead")));
+
+        var merged = Merge(basis, local, remote).WithAlias("ana");
+
+        Assert.Equal(("E-2", "Lead"), (merged["employeeId"], merged["title"]));
+    }
+
+    [Fact]
+    public void Keeps_two_contacts_that_share_an_employee_ID_as_two_contacts()
+    {
+        var basis = Group(Person("ana", "Ana", ("employeeId", "E-1")));
+        var remote = Group(Person("ana", "Ana", ("employeeId", "E-1")), Person("bob", "Bob", ("employeeId", "E-1")));
+
+        Assert.Equal(["ana", "bob"], Merge(basis, basis, remote).Aliases.Order());
+    }
+
+    [Fact]
+    public void Writes_the_alias_first_and_the_employee_ID_second()
+    {
+        var basis = Group(Person("ana", "Ana"));
+        var local = Group(Person("ana", "Ana", ("title", "Dev"), ("employeeId", "E-1")));
+
+        var text = System.Text.Encoding.UTF8.GetString(f.Rules.Merge(Path, basis, local, basis)!);
+
+        Assert.Matches(@"""alias"": ""ana"",\s+""employeeId"": ""E-1"",\s+""fullName"": ""Ana"",\s+""title"": ""Dev""", text);
+    }
+
+    [Theory]
+    [InlineData("basis")]
+    [InlineData("local")]
+    [InlineData("remote")]
+    public void Rejects_a_side_whose_contact_has_only_an_old_id_as_unreadable(string side)
+    {
+        var good = Group(Person("1", "Ana"));
+        var old = ContactFiles.Utf8(ContactFiles.Group(1000, """{ "id": "1", "fullName": "Ana" }"""));
+
+        Assert.Throws<InvalidDataException>(() => f.Rules.Merge(Path,
+            side == "basis" ? old : good, side == "local" ? old : good, side == "remote" ? old : good));
     }
 
     [Fact]
@@ -231,17 +276,17 @@ public sealed class GroupMergeTests
 
         Assert.Equal(
             "{\n  \"version\": 1,\n  \"position\": 1000,\n  \"members\": [\n"
-            + "    {\n      \"id\": \"1\",\n      \"fullName\": \"Ana\",\n      \"location\": \"Cluj\",\n      \"id2\": \"kept\"\n    },\n"
-            + "    {\n      \"id\": \"2\",\n      \"fullName\": \"Zed\",\n      \"title\": \"Dev\"\n    }\n  ]\n}",
+            + "    {\n      \"alias\": \"1\",\n      \"fullName\": \"Ana\",\n      \"location\": \"Cluj\",\n      \"id2\": \"kept\"\n    },\n"
+            + "    {\n      \"alias\": \"2\",\n      \"fullName\": \"Zed\",\n      \"title\": \"Dev\"\n    }\n  ]\n}",
             text);
     }
 
     [Fact]
-    public void Writes_the_members_sorted_by_full_name_then_ID()
+    public void Writes_the_members_sorted_by_full_name_then_alias()
     {
         var basis = Group();
         var local = Group(Person("5", "Bob"), Person("2", "bob"), Person("9", "Ana"));
 
-        Assert.Equal(["9", "2", "5"], Merge(basis, local, basis).Ids);
+        Assert.Equal(["9", "2", "5"], Merge(basis, local, basis).Aliases);
     }
 }

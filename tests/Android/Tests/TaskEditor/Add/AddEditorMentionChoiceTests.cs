@@ -184,7 +184,7 @@ public sealed class AddEditor_choosing_a_contact_from_the_mention_list : AddEdit
 
         Editor.ChooseMention(0);
 
-        Assert.Equal("see [Ana](contact:ana \"{firstName}\")", Editor.Description.Text);
+        Assert.Equal("see [Ana](contact:anap \"{firstName}\")", Editor.Description.Text);
         Assert.StartsWith("The mention format wasn't moved first: ", Editor.Message);
         Assert.Contains(Services.Log.Events, entry => entry.Level == LogEventLevel.Error);
         Assert.Equal([FullName, FirstName, WithTitle], Services.Contacts.MentionTemplates);
@@ -199,7 +199,7 @@ public sealed class AddEditor_choosing_a_contact_from_the_mention_list : AddEdit
 
         Editor.ChooseMention(0);
 
-        Assert.Equal("[Ana](contact:ana \"{firstName}\")", Editor.Description.Text);
+        Assert.Equal("[Ana](contact:anap \"{firstName}\")", Editor.Description.Text);
         Assert.StartsWith("The mention format wasn't moved first: ", Editor.Message);
         Assert.Contains(Services.Log.Events, entry => entry.Level == LogEventLevel.Error);
         Assert.Equal([FullName, FirstName, WithTitle], Services.Contacts.MentionTemplates);
@@ -214,7 +214,7 @@ public sealed class AddEditor_choosing_a_contact_from_the_mention_list : AddEdit
 
         Editor.ChooseMention(0);
 
-        Assert.Equal("[Ana](contact:ana \"{firstName}\")", Editor.Description.Text);
+        Assert.Equal("[Ana](contact:anap \"{firstName}\")", Editor.Description.Text);
         Assert.Equal("Saved, but the app couldn't finish updating: Changed failed.", Editor.Message);
         Assert.Equal([FirstName, FullName, WithTitle], TemplatesInFile);
         Assert.Single(Services.Log.Events, entry => entry.Level == LogEventLevel.Error);

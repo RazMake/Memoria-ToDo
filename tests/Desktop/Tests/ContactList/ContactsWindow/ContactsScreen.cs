@@ -69,7 +69,7 @@ internal sealed class ContactsScreen : IDisposable
     /// <summary>What the search box holds.</summary>
     public string SearchText => TextFields.TextOf(Find(element => AutomationProperties.GetName(element) == "Search"));
 
-    /// <summary>The text a row shows, such as "Ana Pop (anap)".</summary>
+    /// <summary>The text a row shows, such as "Ana Pop (ana)".</summary>
     public string RowText(string fullName) => OpenWindows.TextOf(RowBlock(fullName));
 
     /// <summary>The italic text of a row, or null when the row has none.</summary>

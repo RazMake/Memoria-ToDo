@@ -20,6 +20,8 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 - When you edit a task, the cursor now stays in view after you press Enter at the end of a long line and after a formatting command, a snippet, or a suggestion. The Description field and the right side of Task View scroll to the cursor's line. Before, the cursor could end up below the visible text.
 
+- Each contact is now known by its alias, which every contact must have and which can't change once the contact is added. Mentions, "Reports to", searches such as `@anap`, AI assistants, and programs that use the app's local API all name a contact by its alias. In the Contacts window, Employee ID is now an ordinary detail you can change at any time. A contacts file with someone who has no alias isn't read: the sync status lists it until you add the alias. A mention that still names someone by an older ID shows the text it was saved with. Update the app on each of your devices, since older versions can't read contacts saved this way.
+
 ## 1.6.0
 
 - On the desktop, when you clone an empty repository in Configure, the app now adds a small set of example tasks and contacts to it. Change or delete them as you like. If they can't be added, Configure says why and doesn't finish the clone.

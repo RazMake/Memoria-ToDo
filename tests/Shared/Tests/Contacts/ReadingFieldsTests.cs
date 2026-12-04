@@ -8,7 +8,7 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 public sealed class ReadingFieldsTests
 {
     private static readonly string[] OptionalFields =
-        ["alias", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate"];
+        ["employeeId", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate"];
 
     private readonly ContactsFixture f = new();
 
@@ -37,18 +37,30 @@ public sealed class ReadingFieldsTests
     }
 
     [Fact]
+    public void Loads_a_contact_with_only_an_alias_and_a_full_name_having_no_employee_ID()
+    {
+        f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana"));
+
+        f.Load();
+
+        Assert.Null(Assert.Single(f.Group("team").Members).EmployeeId);
+    }
+
+    [Fact]
     public void Loads_every_known_field()
     {
-        f.SeedGroup("team", 1000, ContactFiles.Person("1", "Ana Popa",
-            ("alias", "anap"),             ("firstName", "Ana"), ("nickname", "Nia"), ("title", "Lead"), ("pronounsKey", "she"), ("careerPathKey", "em"),
+        f.SeedGroup("team", 1000, ContactFiles.Person("anap", "Ana Popa",
+            ("employeeId", "E-17"), ("firstName", "Ana"), ("nickname", "Nia"), ("title", "Lead"), ("pronounsKey", "she"), ("careerPathKey", "em"),
             ("levelId", "l62"), ("workingType", "Remote"), ("location", "Oslo"), ("reportsTo", "boss"),
             ("dayStartTime", "9:30"), ("levelStartDate", "2025-03-01"), ("teamMemberSince", "2020-01-02"), ("exitDate", "2026-02-03")));
 
         f.Load();
 
         Assert.Equal(
-            [new Contact("1", "Ana Popa", "anap", "Ana", "Lead", "she", "em", "l62", "Remote", "Oslo", "boss",
-                            new TimeOnly(9, 30), new DateOnly(2025, 3, 1), new DateOnly(2020, 1, 2), new DateOnly(2026, 2, 3), "Nia")],
+            [new Contact(Alias: "anap", FullName: "Ana Popa", FirstName: "Ana", Title: "Lead", PronounsKey: "she", CareerPathKey: "em",
+                LevelId: "l62", WorkingType: "Remote", Location: "Oslo", ReportsTo: "boss", DayStartTime: new TimeOnly(9, 30),
+                LevelStartDate: new DateOnly(2025, 3, 1), TeamMemberSince: new DateOnly(2020, 1, 2), ExitDate: new DateOnly(2026, 2, 3),
+                Nickname: "Nia", EmployeeId: "E-17")],
             f.Group("team").Members);
     }
 
@@ -68,7 +80,7 @@ public sealed class ReadingFieldsTests
                 [Fact]
                 public void Skips_a_file_whose_nickname_is_null()
                 {
-                    f.Seed(ContactsFixture.TeamFile, """{ "version": 1, "position": 1000, "members": [ { "id": "1", "fullName": "Ana", "nickname": null } ] }""");
+                    f.Seed(ContactsFixture.TeamFile, """{ "version": 1, "position": 1000, "members": [ { "alias": "1", "fullName": "Ana", "nickname": null } ] }""");
 
                     f.Load();
 
@@ -90,7 +102,7 @@ public sealed class ReadingFieldsTests
     public void Loads_a_contact_with_unknown_fields_of_any_kind()
     {
         f.Seed(ContactsFixture.TeamFile,
-            """{ "version": 1, "position": 1000, "extra": 5, "members": [ { "id": "1", "fullName": "Ana", "nick": "A", "score": 7, "tags": [ "x" ], "more": { "a": null } } ] }""");
+            """{ "version": 1, "position": 1000, "extra": 5, "members": [ { "alias": "1", "fullName": "Ana", "nick": "A", "score": 7, "tags": [ "x" ], "more": { "a": null } } ] }""");
 
         f.Load();
 

@@ -81,7 +81,7 @@ The user asked that a long press on a contact's name show the contact's card, as
 Decided by the session, each a decision to confirm:
 
 - **The card is a Material bottom sheet**, sliding up from the screen's bottom, Android's usual way to show details on a phone ([bottom sheets](https://m3.material.io/components/bottom-sheets/overview)). Back, a tap outside it, or a swipe down closes it. A popup beside the mention, as on the desktop, would be cramped on a phone, and a mention near the screen's edge would leave it little room.
-- **Task View logs each card it shows at Debug**, with the contact's ID, and a long-pressed mention whose contact isn't found. Showing a card changes nothing, so it writes no Information entry.
+- **Task View logs each card it shows at Debug**, with the contact's alias, and a long-pressed mention whose contact isn't found. Showing a card changes nothing, so it writes no Information entry.
 
 ### One web view starts the first time a task expands
 
@@ -558,7 +558,7 @@ The Android-only `View`'s comment becomes "The view that shows the page: as tall
 - **No app can open a web link, or the app picker can't start**: the message line shows the browser's reason, Task View logs the failure at Error, and the list stays as it is.
 - **A sync started from Task View fails**: the status line shows the error.
 - **`tags.json` can't be read, or has a newer version**: the groups come in alphabetical order, as [Tasks](../tasks.md#failure-modes) says, and the list still loads.
-- **A long-pressed mention's contact isn't found**, such as when it was deleted or two contacts share its ID: no card shows, as on the desktop, and Task View logs it at Debug. The mention already shows its stored text.
+- **A long-pressed mention's contact isn't found**, such as when it was deleted or two contacts share its alias: no card shows, as on the desktop, and Task View logs it at Debug. The mention already shows its stored text.
 - **The image viewer's web view fails, or its page doesn't load**, proposed for [step 12](README.md#delivery-backlog): the viewer closes, and the message line says "The image can't show: " and the reason, as for a failed description. Task View logs it at Error. The description stays as it was. Decided by the session, a decision to confirm.
 - **A tapped image is missing from the clone**, such as when a sync removed it meanwhile: the viewer opens on its black background with nothing in it, and Back closes it. Only the page's own load counts as a failure, as for a description. Decided by the session, a decision to confirm.
 

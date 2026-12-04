@@ -21,18 +21,19 @@ public sealed class ReloadTests
             f.SeedMe(100, ContactFiles.Person("9", "Me"));
         });
 
-        Assert.Equal(["1", "2"], ContactsFixture.Ids(f.Group("team").Members));
-        Assert.Equal("9", f.Contacts.Me?.Id);
+        Assert.Equal(["1", "2"], ContactsFixture.Aliases(f.Group("team").Members));
+        Assert.Equal("9", f.Contacts.Me?.Alias);
     }
 
     [Fact]
     public void Updates_the_shared_names()
     {
-        f.SeedGroup("team", 1000, ContactFiles.Person("1", "Ana"), ContactFiles.Person("2", "Bo"));
+        f.SeedGroup("team", 1000, ContactFiles.Person("1", "Ana"));
+        f.SeedGroup("friends", 2000, ContactFiles.Person("2", "Bo"));
         f.Load();
         Assert.Empty(f.Contacts.SharedNames);
 
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("1", "Ana"), ContactFiles.Person("2", "Bo", ("alias", "1"))));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("friends", 2000, ContactFiles.Person("1", "Bo")));
 
         Assert.Equal(["1"], f.Contacts.SharedNames);
     }
@@ -71,7 +72,7 @@ public sealed class ReloadTests
         f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("1", "Ana")));
 
         Assert.Empty(f.Contacts.SkippedFiles);
-        Assert.Equal(["1"], ContactsFixture.Ids(f.Group("team").Members));
+        Assert.Equal(["1"], ContactsFixture.Aliases(f.Group("team").Members));
     }
 
     [Fact]

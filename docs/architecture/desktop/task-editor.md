@@ -122,7 +122,7 @@ The user decided that the "@" list shows each contact through a [mention templat
 The user then asked for three changes: the list opens at the cursor, in a popup as menus do, not at the bottom of the field; the template shows once, in a header at the top, which a click moves to the next template as Tab does; and each row reads "**Full Name** (_alias_)". The user decided:
 
 - **The header shows the contact moved to, in the current template**, such as "Ana Pop (EM)", so the user sees exactly what Enter inserts.
-- **Each row shows the contact's full name in bold, then its alias in italics in parentheses**: "**Ana Pop** (_anap_)". A contact with no alias shows its ID in the alias's place, so every row names something the user can type.
+- **Each row shows the contact's full name in bold, then its alias in italics in parentheses**: "**Ana Pop** (_anap_)". Every contact has an [alias](../contacts.md#a-required-alias-names-each-contact-and-never-changes), so every row names something the user can type.
 - **Only the "@" list moves to a popup.** The color, snippet, and task lists stay under the Description, as [above](#every-formatting-command-and-snippet-has-a-key).
 
 The user then decided how the list uses the theme, so it looks like the text it inserts:
@@ -185,7 +185,7 @@ The user asked that "@" in Task View's [search box](task-list.md#search-narrows-
 
 - **It opens and closes as in the Title**: by Editing's rule for where "@" opens and what it searches with, at the "@", in a popup, with the same rows, keys, and closing rules. It opens when "@" is typed, and when an erase leaves the cursor at the end of a partial word such as `@ana`, [as in the Title](#typing-an-at-sign-mentions-a-contact). Moving the cursor back into a word such as `@anap` opens nothing. The erase rule is proposed, a decision to confirm.
 - **It has no header and no templates**, since what it inserts isn't a mention. Tab, while it's open, closes it and then moves the focus as it would with no list.
-- **Choosing a contact replaces the "@" and the text typed after it with "@" and the contact's alias**, or its ID when it has none, through Editing's [mention picker](../editing.md#public-interface), with the cursor right after it and no space added. An alias and an ID hold no spaces, so the result is one search word.
+- **Choosing a contact replaces the "@" and the text typed after it with "@" and the contact's alias**, through Editing's [mention picker](../editing.md#public-interface), with the cursor right after it and no space added. An alias holds no spaces, so the result is one search word.
 - **While it's open, it takes Down, Up, Enter, and Esc first**, so the box's owner sees them only while it's closed: in the search box, Down and Up then move through contacts, not to the [top or bottom row](task-list.md#search-narrows-the-list), and Esc closes the list before it [empties the search](task-list.md#esc-goes-back-one-step-then-closes-task-view). While it's closed, it takes none of them, so the box and its owner work exactly as with no list.
 
 ### Resting the pointer on a chip shows the contact's card

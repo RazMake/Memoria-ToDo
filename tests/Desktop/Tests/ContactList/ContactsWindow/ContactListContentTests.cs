@@ -114,7 +114,7 @@ public class ContactListContentTests
         var selected = model.Select("team", "bob");
 
         Assert.True(selected);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
         Assert.Equal("team", model.Selected.GroupName);
         Assert.Equal("Bob Stan", model.Details!.Heading);
         Assert.Null(model.DetailsText);
@@ -128,7 +128,7 @@ public class ContactListContentTests
 
         model.Select("friends", "dan");
 
-        Assert.Equal("dan", model.Selected!.Contact.Id);
+        Assert.Equal("dan", model.Selected!.Contact.Alias);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public class ContactListContentTests
         model.Refresh();
 
         Assert.Equal(["Dan Rus", "Eva Marin"], model.Groups.Single(group => group.Name == "friends").Contacts.Select(row => row.Contact.FullName));
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
     }
 
     [Fact]

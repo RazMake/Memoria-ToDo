@@ -2,7 +2,8 @@
   "version": 1,
   "position": 100,
   "details": {
-    "id": "example-me",
+    "alias": "alex",
+    "employeeId": "E-1000",
     "fullName": "Alex Placeholder",
     "firstName": "Alex",
     "title": "Example: replace these details with your own",

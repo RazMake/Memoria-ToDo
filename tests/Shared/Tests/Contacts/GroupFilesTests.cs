@@ -20,8 +20,8 @@ public sealed class GroupFilesTests
         f.Load();
 
         Assert.Equal(["team", "friends"], f.Contacts.Groups.Select(group => group.Name));
-        Assert.Equal(["1"], ContactsFixture.Ids(f.Group("team").Members));
-        Assert.Equal(["2"], ContactsFixture.Ids(f.Group("friends").Members));
+        Assert.Equal(["1"], ContactsFixture.Aliases(f.Group("team").Members));
+        Assert.Equal(["2"], ContactsFixture.Aliases(f.Group("friends").Members));
     }
 
     [Fact]

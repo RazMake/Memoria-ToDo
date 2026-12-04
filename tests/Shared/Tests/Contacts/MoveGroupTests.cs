@@ -176,7 +176,7 @@ public sealed class MoveGroupTests
     public void Changes_only_the_position_and_keeps_members_and_unknown_fields()
     {
         var original =
-            "{\n  \"version\": 1,\n  \"position\": 5000,\n  \"members\": [\n    {\n      \"id\": \"1\",\n      \"fullName\": \"Ana\",\n      \"extra\": \"x\"\n    }\n  ],\n  \"note\": 7\n}";
+            "{\n  \"version\": 1,\n  \"position\": 5000,\n  \"members\": [\n    {\n      \"alias\": \"1\",\n      \"fullName\": \"Ana\",\n      \"extra\": \"x\"\n    }\n  ],\n  \"note\": 7\n}";
         f.SeedGroup("a", 1000);
         f.SeedGroup("b", 2000);
         f.Seed(FileOf("c"), original);

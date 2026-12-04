@@ -151,7 +151,7 @@ public sealed class AddEditor_mention_chips : AddEditorMentionTestBase
     [Fact]
     public void a_mention_across_a_line_break_shows_no_chip_and_the_cursor_may_sit_inside_it()
     {
-        var broken = "call [Ana\nPop](contact:ana \"{fullName}\") now";
+        var broken = "call [Ana\nPop](contact:anap \"{fullName}\") now";
         SetDescription(broken, 0);
 
         Assert.Empty(Editor.MentionChipsOf(EditorField.Description));
@@ -163,7 +163,7 @@ public sealed class AddEditor_mention_chips : AddEditorMentionTestBase
     [Fact]
     public void a_deletion_that_touches_a_mention_across_a_line_break_removes_only_what_was_deleted()
     {
-        var broken = "call [Ana\nPop](contact:ana \"{fullName}\") now";
+        var broken = "call [Ana\nPop](contact:anap \"{fullName}\") now";
         SetDescription(broken, 0);
         MoveCursor(8);
 
@@ -176,7 +176,7 @@ public sealed class AddEditor_mention_chips : AddEditorMentionTestBase
     [Fact]
     public void saving_keeps_each_mention_s_markdown_as_it_was_even_when_the_contact_s_name_changed()
     {
-        var stored = "Call [Old Name](contact:ana \"{fullName}\")";
+        var stored = "Call [Old Name](contact:anap \"{fullName}\")";
         Editor.Edit(EditorField.Title, new TextAndSelection(stored, stored.Length, 0));
 
         Assert.True(Editor.Save());
@@ -200,7 +200,7 @@ public sealed class AddEditor_mention_chips : AddEditorMentionTestBase
 [Unit]
 public sealed class AddEditor_mention_chip_text : AddEditorMentionTestBase
 {
-    private const string Old = "[Old Name](contact:ana \"{fullName}\")";
+    private const string Old = "[Old Name](contact:anap \"{fullName}\")";
 
     public AddEditor_mention_chip_text() => UseContacts();
 
@@ -220,7 +220,7 @@ public sealed class AddEditor_mention_chip_text : AddEditorMentionTestBase
     {
         SetDescription(Old, 0);
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal("Ana Rus", Assert.Single(Editor.MentionChipsOf(EditorField.Description)).Text);
     }

@@ -131,9 +131,9 @@ public class McpLoggingTests
         app.UseContacts(ContactFilesPerson());
         const string Secret = "SECRET-TITLE-TEXT";
 
-        await app.OkAsync("save_contact", new { group = "team", id = "5", fullName = "Eve Secret-Name", alias = "eve", title = Secret });
-        await app.OkAsync("find_contact", new { name = "eve" });
-        await app.ErrorAsync("save_contact", new { group = "no-such-group", id = "6", fullName = "Frank Secret-Name", title = Secret });
+        await app.OkAsync("save_contact", new { group = "team", alias = "eve", fullName = "Eve Secret-Name", title = Secret });
+        await app.OkAsync("find_contact", new { alias = "eve" });
+        await app.ErrorAsync("save_contact", new { group = "no-such-group", alias = "frank", fullName = "Frank Secret-Name", title = Secret });
 
         Assert.DoesNotContain(app.Log.Events, entry => entry.EverythingIn().Contains(Secret, StringComparison.Ordinal));
         Assert.DoesNotContain(app.Log.Events, entry => entry.EverythingIn().Contains("Secret-Name", StringComparison.Ordinal));
@@ -153,16 +153,17 @@ public class McpLoggingTests
         Assert.DoesNotContain(app.Log.Events, entry => entry.EverythingIn().Contains(image, StringComparison.Ordinal));
     }
 
-    private static string ContactFilesPerson() => Shared.Fakes.ContactFiles.Person("1", "Ana Pop", ("alias", "ana"));
+    private static string ContactFilesPerson() => Shared.Fakes.ContactFiles.Person("ana", "Ana Pop");
 
     [Fact]
     public async Task A_contact_refused_for_an_alias_another_contact_holds_logs_a_Warning_without_the_alias_while_the_assistant_gets_the_message()
     {
         await using var app = new McpHarness();
         const string Alias = "held-alias-4711";
-        app.UseContacts(Shared.Fakes.ContactFiles.Person("1", "Ana Pop", ("alias", Alias)));
+        app.Files.SeedGroup(McpHarness.Clone, "other", 2000, Shared.Fakes.ContactFiles.Person("zed", "Zed One"));
+        app.UseContacts(Shared.Fakes.ContactFiles.Person(Alias, "Ana Pop"));
 
-        var error = await app.ErrorAsync("save_contact", new { group = "team", id = "2", fullName = "Bob Ionescu", alias = Alias });
+        var error = await app.ErrorAsync("save_contact", new { group = "other", alias = Alias, fullName = "Bob Ionescu" });
 
         Assert.Contains(Alias, error);
         app.Log.Events.SingleAt(LogEventLevel.Warning, "save_contact");
@@ -176,7 +177,7 @@ public class McpLoggingTests
         const string BadDate = "not-a-date-4711";
         app.UseContacts(ContactFilesPerson());
 
-        var error = await app.ErrorAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Pop", levelStartDate = BadDate });
+        var error = await app.ErrorAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Pop", levelStartDate = BadDate });
 
         Assert.Contains("yyyy-MM-dd", error);
         app.Log.Events.SingleAt(LogEventLevel.Warning, "save_contact");

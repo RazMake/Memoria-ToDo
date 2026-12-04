@@ -5,14 +5,14 @@ using Xunit;
 namespace Memoria.ToDo.Desktop.TaskList.Tests;
 
 /// <summary>
-/// What a search word that starts with "@" finds: when the rest of it finds one contact, through Contacts' alias-then-ID lookup, the tasks whose
+/// What a search word that starts with "@" finds: when the rest of it finds one contact, through Contacts' alias lookup, the tasks whose
 /// title or description mention that contact, whatever the mention's stored text; otherwise a plain word. Every word must still match, and the search
 /// matches again when contacts change. The words without "@" are Tasks' search and are tested there.
 /// </summary>
 [Unit]
 public class ListFilterContactTests
 {
-    private const string Ana = "[Old Name](contact:ana \"{fullName}\")";
+    private const string Ana = "[Old Name](contact:anap \"{fullName}\")";
     private const string Bob = "[Bob Stan](contact:bob \"{fullName}\")";
 
     private readonly ListTasks _tasks = new();
@@ -23,11 +23,9 @@ public class ListFilterContactTests
     {
         _tasks.UseContacts(
             ["{fullName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
-            ContactFiles.Person("ana2", "Ana Pop", ("alias", "anap2")),
-            ContactFiles.Person("bob", "Bob Stan"),
-            ContactFiles.Person("cy", "Cy One", ("alias", "twin")),
-            ContactFiles.Person("dee", "Dee Two", ("alias", "twin")));
+            ContactFiles.Person("anap", "Ana Pop"),
+            ContactFiles.Person("anap2", "Ana Pop"),
+            ContactFiles.Person("bob", "Bob Stan"));
         _filter = new ListFilter(_tasks.Contacts);
         _filter.Changed += (_, _) => _changed++;
     }
@@ -121,34 +119,34 @@ public class ListFilterContactTests
         _filter.SearchText = "@anap";
         var before = _changed;
 
-        _tasks.ChangeContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
+        _tasks.ChangeContacts(ContactFiles.Person("anap", "Ana Pop"));
 
         Assert.True(_changed > before, "The filter didn't tell the list to refresh.");
     }
 
     [Fact]
-    public void An_alias_that_changes_makes_the_old_one_a_plain_word_and_the_new_one_a_contact()
+    public void A_contact_that_is_removed_makes_its_alias_a_plain_word()
     {
         _tasks.Add($"Call {Ana}");
-        _tasks.Add("Mail @anap and @anita");
+        _tasks.Add("Mail @anap");
         _filter.SearchText = "@anap";
         Assert.Equal([$"Call {Ana}"], Titles("@anap"));
 
-        _tasks.ChangeContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "anita")));
+        _tasks.ChangeContacts(ContactFiles.Person("bob", "Bob Stan"));
 
-        Assert.Equal(["Mail @anap and @anita"], Titles("@anap"));
-        Assert.Equal([$"Call {Ana}"], Titles("@anita"));
+        Assert.Equal(["Mail @anap"], Titles("@anap"));
     }
 
     [Fact]
     public void A_word_that_found_no_contact_finds_one_after_the_contact_is_added()
     {
-        _tasks.Add($"Call {Ana}");
+        const string Newbie = "[New Bie](contact:newbie \"{fullName}\")";
+        _tasks.Add($"Call {Newbie}");
         _tasks.Add("Mail @newbie");
         Assert.Equal(["Mail @newbie"], Titles("@newbie"));
 
-        _tasks.ChangeContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "newbie")));
+        _tasks.ChangeContacts(ContactFiles.Person("newbie", "New Bie"));
 
-        Assert.Equal([$"Call {Ana}"], Titles("@newbie"));
+        Assert.Equal([$"Call {Newbie}"], Titles("@newbie"));
     }
 }

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Memoria.ToDo.Shared.Contacts.Tests;
 
-/// <summary>The contact a stored mention's address names, found by ID only.</summary>
+/// <summary>The contact a stored mention's address names, found by alias only, never by employee ID.</summary>
 [Unit]
 public sealed class ContactOfTests
 {
@@ -17,7 +17,7 @@ public sealed class ContactOfTests
     }
 
     [Fact]
-    public void Gives_the_single_contact_holding_the_ID()
+    public void Gives_the_single_contact_holding_the_alias()
     {
         Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion"));
 
@@ -43,7 +43,7 @@ public sealed class ContactOfTests
     }
 
     [Fact]
-    public void Finds_the_contact_ignoring_case_of_the_ID()
+    public void Finds_the_contact_ignoring_case_of_the_alias()
     {
         Load(ContactFiles.Person("ab1", "Ana Pop"));
 
@@ -51,7 +51,7 @@ public sealed class ContactOfTests
     }
 
     [Fact]
-    public void Gives_null_for_an_unknown_ID()
+    public void Gives_null_for_an_unknown_alias()
     {
         Load(ContactFiles.Person("12", "Ana Pop"));
 
@@ -59,23 +59,31 @@ public sealed class ContactOfTests
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_that_is_only_an_alias()
+    public void Gives_null_for_an_employee_ID_since_it_names_no_contact()
     {
-        Load(ContactFiles.Person("12", "Ana Pop", ("alias", "apop")));
+        Load(ContactFiles.Person("apop", "Ana Pop", ("employeeId", "E-12")));
 
-        Assert.Null(f.Contacts.ContactOf(ContactAddress.Of("apop")));
+        Assert.Null(f.Contacts.ContactOf(ContactAddress.Of("E-12")));
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_another_contacts_alias_shares()
+    public void Gives_the_contact_holding_the_alias_even_when_another_contacts_employee_ID_is_the_same_text()
     {
-        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("alias", "12")));
+        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("employeeId", "12")));
+
+        Assert.Equal("Ana Pop", f.Contacts.ContactOf(ContactAddress.Of("12"))?.FullName);
+    }
+
+    [Fact]
+    public void Gives_null_for_an_old_id_a_contact_file_still_holds_as_an_unknown_field()
+    {
+        Load(ContactFiles.Person("apop", "Ana Pop", ("id", "12")));
 
         Assert.Null(f.Contacts.ContactOf(ContactAddress.Of("12")));
     }
 
     [Fact]
-    public void Gives_null_for_an_ID_two_groups_hold()
+    public void Gives_null_for_an_alias_two_groups_hold()
     {
         f.SeedGroup("team", 1000, ContactFiles.Person("12", "Ana Pop"));
         f.SeedGroup("friends", 2000, ContactFiles.Person("12", "Cat Dan"));
@@ -145,11 +153,11 @@ public sealed class ContactOfTests
     }
 
     [Fact]
-    public void Gives_null_once_a_reload_makes_the_ID_shared()
+    public void Gives_null_once_a_reload_makes_the_alias_shared()
     {
         Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion"));
 
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("alias", "12"))));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("friends", 2000, ContactFiles.Person("12", "Cat Dan")));
 
         Assert.Null(f.Contacts.ContactOf(ContactAddress.Of("12")));
     }
@@ -157,10 +165,11 @@ public sealed class ContactOfTests
     [Fact]
     public void Finds_the_contact_again_once_a_reload_ends_the_sharing()
     {
-        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("alias", "12")));
+        f.SeedGroup("friends", 2000, ContactFiles.Person("12", "Cat Dan"));
+        Load(ContactFiles.Person("12", "Ana Pop"));
         Assert.Null(f.Contacts.ContactOf(ContactAddress.Of("12")));
 
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion")));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("friends", 2000, ContactFiles.Person("13", "Cat Dan")));
 
         Assert.Same(f.Member("team", "12"), f.Contacts.ContactOf(ContactAddress.Of("12")));
     }
@@ -168,7 +177,8 @@ public sealed class ContactOfTests
     [Fact]
     public void Agrees_with_the_live_text_of_the_same_address()
     {
-        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("13", "Bob Ion", ("alias", "12")), ContactFiles.Person("14", "Cy Lee"));
+        f.SeedGroup("friends", 2000, ContactFiles.Person("12", "Cat Dan"));
+        Load(ContactFiles.Person("12", "Ana Pop"), ContactFiles.Person("14", "Cy Lee"));
         foreach (var address in new[] { "contact:12", "contact:14", "contact:CY", "contact:99", "task:14" })
         {
             Assert.Equal(f.Contacts.TextOf(address, "{fullName}") is not null, f.Contacts.ContactOf(address) is not null);

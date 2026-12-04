@@ -9,7 +9,7 @@ internal sealed class ContactIndex
     private const int NoMatch = 0;
 
     // A word at the start of one of these fields ranks best.
-    private static readonly string[] StartFieldNames = ["firstName", "nickname", "alias", "id"];
+    private static readonly string[] StartFieldNames = ["firstName", "nickname", "alias"];
 
     private readonly Entry[] entries;
 

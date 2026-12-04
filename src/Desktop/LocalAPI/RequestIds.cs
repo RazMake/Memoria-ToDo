@@ -13,12 +13,12 @@ internal static class RequestIds
 {
     private static readonly ConcurrentDictionary<MessageDescriptor, FieldDescriptor[]> IdFields = new();
 
-    // Requests whose ID isn't in an id field: GetContact's key is an ID or an alias, as sent; SaveContact's is the contact's own id.
+    // Requests whose ID isn't in an id field: GetContact's key is the alias it names, as sent; SaveContact's is the contact's own alias.
     private static readonly Dictionary<Type, Func<IMessage, string>> Extra = new()
     {
         [typeof(V1.GetContactRequest)] = request => ((V1.GetContactRequest)request).Name,
         [typeof(V1.SaveContactRequest)] = request =>
-            ((V1.SaveContactRequest)request).Contact?.Fields.GetValueOrDefault("id") ?? "",
+            ((V1.SaveContactRequest)request).Contact?.Fields.GetValueOrDefault("alias") ?? "",
     };
 
     /// <summary>The IDs the request sets, comma-separated; empty when it names none.</summary>

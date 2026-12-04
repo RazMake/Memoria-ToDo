@@ -70,7 +70,7 @@ internal sealed class ContactServices
     public FakePrompts Prompts { get; } = new();
 
     /// <summary>
-    /// Me (position 100: Razvan Popov, Director), team (1000: Ana Pop with alias anap, Bob Stan reporting to anap), ex-team (2000: Cris Ilie),
+    /// Me (position 100: Razvan Popov, Director), team (1000: Ana Pop, Bob Stan reporting to ana), ex-team (2000: Cris Ilie),
     /// friends (3000: Dan Rus with a location), empty (4000, no members), and the pronoun and career path data types. Loaded.
     /// Ana: Engineer, pronouns she, career path se, reports to razvanp, location Cluj, day start 9:30, level start 2024-03-14.
     /// </summary>
@@ -112,9 +112,9 @@ internal sealed class ContactServices
     {
         Disk.SeedMe(Clone, 100, ContactFiles.Person("razvanp", "Razvan Popov", ("title", "Director")));
         Disk.SeedGroup(Clone, "team", 1000,
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("title", "Engineer"), ("pronounsKey", "she"), ("careerPathKey", "se"),
+            ContactFiles.Person("ana", "Ana Pop", ("title", "Engineer"), ("pronounsKey", "she"), ("careerPathKey", "se"),
                 ("reportsTo", "razvanp"), ("location", "Cluj"), ("dayStartTime", "9:30"), ("levelStartDate", "2024-03-14")),
-            ContactFiles.Person("bob", "Bob Stan", ("title", "Designer"), ("reportsTo", "anap")));
+            ContactFiles.Person("bob", "Bob Stan", ("title", "Designer"), ("reportsTo", "ana")));
         Disk.SeedGroup(Clone, "ex-team", 2000, ContactFiles.Person("cris", "Cris Ilie"));
         Disk.SeedGroup(Clone, "friends", 3000, ContactFiles.Person("dan", "Dan Rus", ("title", "Neighbor"), ("location", "Oradea")));
         Disk.SeedGroup(Clone, "empty", 4000);
@@ -126,7 +126,7 @@ internal sealed class ContactServices
 
     public ContactGroup Group(string name) => Contacts.Groups.Single(group => group.Name == name);
 
-    public Contact Member(string group, string id) => Group(group).Members.Single(member => member.Id == id);
+    public Contact Member(string group, string id) => Group(group).Members.Single(member => member.Alias == id);
 
     public byte[] Bytes(string relative) => Disk.ReadFile(TestContactStore.PathOf(Clone, relative));
 

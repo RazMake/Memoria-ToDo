@@ -111,8 +111,8 @@ Memoria.ToDo.Shared.Platform.SkippedFileException.SkippedFileException(Memoria.T
 override Memoria.ToDo.Shared.Platform.FileLoad<T>.Equals(object? obj) -> bool
 override Memoria.ToDo.Shared.Platform.FileLoad<T>.GetHashCode() -> int
 override Memoria.ToDo.Shared.Platform.FileLoad<T>.ToString() -> string!
-static Memoria.ToDo.Shared.Platform.ContactAddress.IdOf(string! address) -> string?
-static Memoria.ToDo.Shared.Platform.ContactAddress.Of(string! id) -> string!
+static Memoria.ToDo.Shared.Platform.ContactAddress.AliasOf(string! address) -> string?
+static Memoria.ToDo.Shared.Platform.ContactAddress.Of(string! alias) -> string!
 static Memoria.ToDo.Shared.Platform.FileLoad<T>.operator !=(Memoria.ToDo.Shared.Platform.FileLoad<T>? left, Memoria.ToDo.Shared.Platform.FileLoad<T>? right) -> bool
 static Memoria.ToDo.Shared.Platform.FileLoad<T>.operator ==(Memoria.ToDo.Shared.Platform.FileLoad<T>? left, Memoria.ToDo.Shared.Platform.FileLoad<T>? right) -> bool
 static Memoria.ToDo.Shared.Platform.FileLoad<T>.Read(Memoria.ToDo.Shared.Platform.IFileSystem! files, string! path, System.Func<byte[]!, T>! parse, T absent) -> Memoria.ToDo.Shared.Platform.FileLoad<T>!

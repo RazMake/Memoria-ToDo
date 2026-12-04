@@ -29,7 +29,7 @@ public sealed class ContactLoggingTests
     }
 
     [Fact]
-    public void Logs_saving_a_contact_naming_its_id_name_and_group_file()
+    public void Logs_saving_a_contact_naming_its_alias_name_and_group_file()
     {
         var entries = During(() => f.Contacts.Save("team", new Contact("1", "Ana Renamed")));
 
@@ -37,7 +37,7 @@ public sealed class ContactLoggingTests
     }
 
     [Fact]
-    public void Logs_deleting_a_contact_naming_its_id_name_and_group_file()
+    public void Logs_deleting_a_contact_naming_its_alias_name_and_group_file()
     {
         var entries = During(() => f.Contacts.Delete("team", "2"));
 

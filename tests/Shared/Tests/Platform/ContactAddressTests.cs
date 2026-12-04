@@ -20,21 +20,21 @@ public sealed class ContactAddressTests
     }
 
     [Fact]
-    public void Rejects_a_null_ID()
+    public void Rejects_a_null_alias()
     {
         Assert.Throws<ArgumentNullException>(() => ContactAddress.Of(null!));
     }
 
     [Fact]
-    public void Reads_the_ID_in_a_contact_address()
+    public void Reads_the_alias_in_a_contact_address()
     {
-        Assert.Equal("razvanp", ContactAddress.IdOf("contact:razvanp"));
+        Assert.Equal("razvanp", ContactAddress.AliasOf("contact:razvanp"));
     }
 
     [Fact]
-    public void Reads_back_the_ID_it_made_an_address_of()
+    public void Reads_back_the_alias_it_made_an_address_of()
     {
-        Assert.Equal("a:b/c", ContactAddress.IdOf(ContactAddress.Of("a:b/c")));
+        Assert.Equal("a:b/c", ContactAddress.AliasOf(ContactAddress.Of("a:b/c")));
     }
 
     [Theory]
@@ -46,8 +46,8 @@ public sealed class ContactAddressTests
     [InlineData("contact")]
     [InlineData(" contact:x")]
     [InlineData("")]
-    public void Gives_no_ID_for_an_address_that_is_not_a_contact_address(string address)
+    public void Gives_no_alias_for_an_address_that_is_not_a_contact_address(string address)
     {
-        Assert.Null(ContactAddress.IdOf(address));
+        Assert.Null(ContactAddress.AliasOf(address));
     }
 }

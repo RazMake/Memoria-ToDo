@@ -20,7 +20,7 @@ public static class ContactAliasList
 
     /// <summary>
     /// Typing "@" in the box lists the contacts under it, each as its full name and alias. The list narrows as the user types;
-    /// Down and Up move in it, Enter chooses the contact moved to and leaves "@" and its alias, or its ID when it has no alias,
+    /// Down and Up move in it, Enter chooses the contact moved to and leaves "@" and its alias,
     /// where "@" and what was typed were, and Esc closes the list. Tab closes the list and moves the focus as usual. The list
     /// closes when the box loses the focus or its window moves, changes size, or is deactivated. The list logs to <paramref name="logger"/>.
     /// </summary>

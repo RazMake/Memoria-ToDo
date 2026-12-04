@@ -26,13 +26,11 @@ internal sealed partial class ContactService
         return repository.Locked(_ => ContactAt(address));
     }
 
-    /// <summary>The one contact whose ID the address names. Call inside the repository lock.</summary>
+    /// <summary>The one contact whose alias the address names. Call inside the repository lock.</summary>
     private Contact? ContactAt(string address) =>
-        ContactAddress.IdOf(address) is { } id && snapshot.Names.Find(id) is { } contact && contact.Id.Equals(id, StringComparison.OrdinalIgnoreCase)
-            ? contact
-            : null;
+        ContactAddress.AliasOf(address) is { } alias ? snapshot.Names.Find(alias) : null;
 
-    public string MentionOf(Contact contact, string template) => MentionLink.Of(TextOf(contact, template), contact.Id, template);
+    public string MentionOf(Contact contact, string template) => MentionLink.Of(TextOf(contact, template), contact.Alias, template);
 
     private static MentionTemplate ParseOrThrow(string template)
     {

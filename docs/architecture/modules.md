@@ -418,18 +418,18 @@ public sealed class SkippedFileException : InvalidOperationException
 
 ### A contact address has one home
 
-A mention's link address names a contact by ID, as `contact:<id>`. [Contacts](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) makes and reads it, and [Rendering](rendering.md#a-mention-shows-on-a-colored-background) recognizes it, so its format lives in the shared platform. The user confirmed this declaration, and the platform implements it:
+A mention's link address names a contact by its alias, as `contact:<alias>`, since the user decided on December 3, 2026 that the alias is a contact's [one identity](contacts.md#a-required-alias-names-each-contact-and-never-changes). [Contacts](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) makes and reads it, and [Rendering](rendering.md#a-mention-shows-on-a-colored-background) recognizes it, so its format lives in the shared platform. The format itself doesn't change. Proposed, a decision to confirm: the parameter and the reader are renamed for the alias, as below; the user confirmed the earlier declaration, `Of(string id)` and `IdOf`:
 
 ```csharp
 namespace Memoria.ToDo.Shared.Platform;
 
 public static class ContactAddress
 {
-    /// "contact:" followed by the ID. Throws ArgumentException for an empty ID.
-    public static string Of(string id);
+    /// "contact:" followed by the alias. Throws ArgumentException for an empty alias.
+    public static string Of(string alias);
 
-    /// The ID in a contact address, or null when the address isn't one.
-    public static string? IdOf(string address);
+    /// The alias in a contact address, or null when the address isn't one.
+    public static string? AliasOf(string address);
 }
 ```
 

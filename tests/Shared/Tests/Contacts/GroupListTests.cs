@@ -55,8 +55,8 @@ public sealed class GroupListTests
 
         Assert.Equal(["team", "Team"], f.Contacts.Groups.Select(group => group.Name));
         Assert.All(f.Contacts.Groups, group => Assert.True(group.IsTeam));
-        Assert.Equal(["1"], ContactsFixture.Ids(f.Group("team").Members));
-        Assert.Equal(["2"], ContactsFixture.Ids(f.Group("Team").Members));
+        Assert.Equal(["1"], ContactsFixture.Aliases(f.Group("team").Members));
+        Assert.Equal(["2"], ContactsFixture.Aliases(f.Group("Team").Members));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class GroupListTests
 
         f.Load();
 
-        Assert.Equal(["3", "4", "5", "9"], ContactsFixture.Ids(f.Group("team").Members));
+        Assert.Equal(["3", "4", "5", "9"], ContactsFixture.Aliases(f.Group("team").Members));
     }
 
     [Theory]

@@ -15,11 +15,11 @@ namespace Memoria.ToDo.Desktop.TaskEditor.Tests;
 /// </summary>
 public class MentionChipsTests
 {
-    private const string Ana = "[Ana Pop](contact:ana \"{fullName}\")";
+    private const string Ana = "[Ana Pop](contact:anap \"{fullName}\")";
 
     private static readonly int AnaLength = Ana.Length;
 
-    private static Mention Chip(int start, string address = "contact:ana", string template = "{fullName}", string stored = "Ana Pop") =>
+    private static Mention Chip(int start, string address = "contact:anap", string template = "{fullName}", string stored = "Ana Pop") =>
         new(start, Ana.Length, address, template, stored);
 
     // "a [Ana Pop](...) b": the chip runs from 2 to 2 + AnaLength.
@@ -37,7 +37,7 @@ public class MentionChipsTests
         public What_an_editor_shows_for_a_mention()
         {
             _services.UseRepository();
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
+            _services.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana Pop"));
         }
 
         // An editor over the services, holding the text and laid out, never shown; its chips are the mention chips in its text view.
@@ -77,7 +77,7 @@ public class MentionChipsTests
         [InlineData(EditorFields.Description)]
         public void A_mention_shows_as_a_chip_of_the_live_text_with_the_alias_in_italic_and_no_underscore(string field)
         {
-            var editor = Editor(field, $"Call [Old](contact:ana \"{Template}\") today");
+            var editor = Editor(field, $"Call [Old](contact:anap \"{Template}\") today");
 
             var chip = Assert.Single(ChipsIn(editor, field));
 
@@ -104,8 +104,8 @@ public class MentionChipsTests
         [InlineData(EditorFields.Description)]
         public void The_chip_shows_a_contacts_escaped_value_as_written_and_the_Markdown_stays_in_the_text(string field)
         {
-            _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana *QA*", ("alias", "anap")));
-            var markdown = $"[Old](contact:ana \"{Template}\")";
+            _services.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana *QA*"));
+            var markdown = $"[Old](contact:anap \"{Template}\")";
             var editor = Editor(field, markdown);
 
             var chip = Assert.Single(ChipsIn(editor, field));
@@ -119,15 +119,15 @@ public class MentionChipsTests
         [InlineData(EditorFields.Description)]
         public void The_chip_shows_the_new_text_after_contacts_change_while_the_editor_is_loaded(string field)
         {
-            var editor = Editor(field, $"[Old](contact:ana \"{Template}\")");
+            var editor = Editor(field, $"[Old](contact:anap \"{Template}\")");
             Assert.Equal("Ana Pop (anap)", ChipRuns.ShownBy(Assert.Single(ChipsIn(editor, field))));
             EditorFields.Field(editor, field).RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
 
-            _services.ChangeContacts(ContactFiles.Person("ana", "Ana Maria Pop", ("alias", "anap")));
+            _services.ChangeContacts(ContactFiles.Person("anap", "Ana Maria Pop"));
             editor.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
 
             Assert.Equal("Ana Maria Pop (anap)", ChipRuns.ShownBy(Assert.Single(ChipsIn(editor, field))));
-            Assert.Equal($"[Old](contact:ana \"{Template}\")", EditorFields.TextOf(editor, field));
+            Assert.Equal($"[Old](contact:anap \"{Template}\")", EditorFields.TextOf(editor, field));
         }
     }
 
@@ -155,7 +155,7 @@ public class MentionChipsTests
             var two = new[] { Chip(0), Chip(AnaLength + 3, address: "contact:bob") };
 
             Assert.Equal("contact:bob", MentionChips.At(two, AnaLength + 4)!.Address);
-            Assert.Equal("contact:ana", MentionChips.At(two, 1)!.Address);
+            Assert.Equal("contact:anap", MentionChips.At(two, 1)!.Address);
             Assert.Null(MentionChips.At(two, AnaLength + 1));
         }
 

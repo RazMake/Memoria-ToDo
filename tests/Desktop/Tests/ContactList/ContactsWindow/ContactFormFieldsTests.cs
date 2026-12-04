@@ -12,19 +12,19 @@ public class ContactFormFieldsTests
     private const string TimeMessage = "Write the time as HH:mm, such as 09:30.";
 
     private static readonly string[] CommonFields =
-        ["id", "alias", "fullName", "firstName", "nickname", "title", "pronounsKey", "careerPathKey", "reportsTo"];
+        ["alias", "employeeId", "fullName", "firstName", "nickname", "title", "pronounsKey", "careerPathKey", "reportsTo"];
 
     private static readonly string[] TeamOnlyFields =
         ["location", "levelId", "workingType", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate"];
 
     private static readonly string[] TeamFormOrder =
     [
-        "id", "alias", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey",
+        "alias", "employeeId", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey",
         "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate",
     ];
 
     private static readonly string[] OtherFormOrder =
-        ["id", "alias", "fullName", "firstName", "nickname", "title", "pronounsKey", "careerPathKey", "reportsTo"];
+        ["alias", "employeeId", "fullName", "firstName", "nickname", "title", "pronounsKey", "careerPathKey", "reportsTo"];
 
     private readonly ContactServices _services = ContactServices.Typical();
 
@@ -75,8 +75,8 @@ public class ContactFormFieldsTests
     {
         var form = Edit("team", "ana");
 
-        Assert.Equal(("ana", "Ana Pop", "anap", "Engineer", "Cluj", "razvanp", "she", "se"),
-            (form["id"], form["fullName"], form["alias"], form["title"], form["location"], form["reportsTo"], form["pronounsKey"], form["careerPathKey"]));
+        Assert.Equal(("ana", "Ana Pop", "", "Engineer", "Cluj", "razvanp", "she", "se"),
+            (form["alias"], form["fullName"], form["employeeId"], form["title"], form["location"], form["reportsTo"], form["pronounsKey"], form["careerPathKey"]));
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class ContactFormFieldsTests
     [Fact]
     public void A_missing_value_starts_as_empty_text()
     {
-        Assert.Equal("", Edit("team", "bob")["alias"]);
+        Assert.Equal("", Edit("team", "bob")["employeeId"]);
     }
 
     [Fact]
@@ -150,24 +150,25 @@ public class ContactFormFieldsTests
     }
 
     [Fact]
-    public void An_existing_contacts_ID_is_read_only_and_its_other_fields_are_not()
+    public void An_existing_contacts_alias_is_read_only_and_its_other_fields_including_the_employee_ID_are_not()
     {
         var form = Edit("team", "ana");
 
-        Assert.True(form.IsReadOnly("id"));
-        Assert.False(form.IsReadOnly("alias"));
+        Assert.True(form.IsReadOnly("alias"));
+        Assert.False(form.IsReadOnly("employeeId"));
         Assert.False(form.IsReadOnly("fullName"));
     }
 
     [Fact]
-    public void A_new_form_starts_empty_for_the_group_and_its_ID_can_be_typed()
+    public void A_new_form_starts_empty_for_the_group_and_its_alias_can_be_typed()
     {
         var form = Add("team");
 
         Assert.True(form.IsNew);
         Assert.Equal("team", form.GroupName);
-        Assert.False(form.IsReadOnly("id"));
-        Assert.Equal("", form["id"]);
+        Assert.False(form.IsReadOnly("alias"));
+        Assert.Equal("", form["alias"]);
+        Assert.Equal("", form["employeeId"]);
         Assert.Equal("", form["fullName"]);
     }
 
@@ -212,18 +213,18 @@ public class ContactFormFieldsTests
     {
         var form = Add("friends");
 
-        form["id"] = "eva";
+        form["alias"] = "eva";
 
         Assert.True(form.HasChanges);
     }
 
     [Fact]
-    public void An_empty_ID_is_a_problem_under_its_field_and_stops_the_form()
+    public void An_empty_alias_is_a_problem_under_its_field_and_stops_the_form()
     {
         var form = Add("friends");
         form["fullName"] = "Eva Marin";
 
-        Assert.Equal("Write an ID.", form.ProblemOf("id"));
+        Assert.Equal("Write an alias.", form.ProblemOf("alias"));
         Assert.True(form.HasProblems);
     }
 
@@ -239,14 +240,14 @@ public class ContactFormFieldsTests
     }
 
     [Fact]
-    public void A_form_with_both_fields_filled_has_no_problems()
+    public void A_form_with_the_alias_and_full_name_filled_has_no_problems()
     {
         var form = Add("friends");
-        form["id"] = "eva";
+        form["alias"] = "eva";
         form["fullName"] = "Eva Marin";
 
         Assert.False(form.HasProblems);
-        Assert.Null(form.ProblemOf("id"));
+        Assert.Null(form.ProblemOf("alias"));
         Assert.Null(form.ProblemOf("fullName"));
     }
 
@@ -256,35 +257,35 @@ public class ContactFormFieldsTests
     [InlineData("ANA")]
     [InlineData("RazvanP")]
     [InlineData(" ana ")]
-    public void A_new_contacts_ID_a_loaded_contact_holds_is_a_problem_under_the_ID_in_any_group_ignoring_case(string typed)
+    public void A_new_contacts_alias_a_loaded_contact_holds_is_a_problem_under_the_alias_in_any_group_ignoring_case(string typed)
     {
         var form = Add("friends");
         form["fullName"] = "Another One";
 
-        form["id"] = typed;
+        form["alias"] = typed;
 
-        Assert.Equal("Another contact has this ID.", form.ProblemOf("id"));
+        Assert.Equal("Another contact has this alias.", form.ProblemOf("alias"));
         Assert.True(form.HasProblems);
     }
 
     [Fact]
-    public void A_new_contacts_ID_nobody_holds_is_no_problem()
+    public void A_new_contacts_alias_nobody_holds_is_no_problem()
     {
         var form = Add("friends");
 
-        form["id"] = "eva";
+        form["alias"] = "eva";
 
-        Assert.Null(form.ProblemOf("id"));
+        Assert.Null(form.ProblemOf("alias"));
     }
 
     [Fact]
-    public void An_existing_contact_keeps_its_own_ID_without_that_problem()
+    public void An_existing_contact_keeps_its_own_alias_without_that_problem()
     {
         var form = Edit("friends", "dan");
 
         form["title"] = "Friend";
 
-        Assert.Null(form.ProblemOf("id"));
+        Assert.Null(form.ProblemOf("alias"));
         Assert.False(form.HasProblems);
     }
 
@@ -361,7 +362,7 @@ public class ContactFormFieldsTests
     {
         var form = Edit("team", "bob");
 
-        form["alias"] = "has spaces, and anything";
+        form["employeeId"] = "has spaces, and anything";
         form["reportsTo"] = "nobody at all";
         form["location"] = "";
 
@@ -475,13 +476,13 @@ public class ContactFormFieldsTests
     {
         var form = Edit("team", "ana");
 
-        form["alias"] = "";
+        form["title"] = "";
         form["dayStartTime"] = "";
         form.SetDate("levelStartDate", null);
 
         var contact = form.ToContact();
 
-        Assert.Null(contact.Alias);
+        Assert.Null(contact.Title);
         Assert.Null(contact.DayStartTime);
         Assert.Null(contact.LevelStartDate);
     }
@@ -501,13 +502,23 @@ public class ContactFormFieldsTests
     }
 
     [Fact]
-    public void A_new_forms_contact_has_the_typed_ID_and_name()
+    public void A_new_forms_contact_has_the_typed_alias_and_name()
     {
         var form = Add("friends");
-        form["id"] = "eva";
+        form["alias"] = "eva";
         form["fullName"] = "Eva Marin";
 
         Assert.Equal(new Contact("eva", "Eva Marin"), form.ToContact());
+    }
+
+    [Fact]
+    public void A_typed_employee_ID_becomes_the_contacts_value_and_an_edit_keeps_the_alias()
+    {
+        var form = Edit("team", "bob");
+
+        form["employeeId"] = "E-42";
+
+        Assert.Equal(_services.Member("team", "bob") with { EmployeeId = "E-42" }, form.ToContact());
     }
 
     [Fact]

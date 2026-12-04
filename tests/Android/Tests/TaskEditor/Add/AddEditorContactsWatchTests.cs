@@ -13,7 +13,7 @@ namespace Memoria.ToDo.Android.TaskEditor.Tests.Add;
 [Unit]
 public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
 {
-    private const string Old = "[Old Name](contact:ana \"{fullName}\")";
+    private const string Old = "[Old Name](contact:anap \"{fullName}\")";
 
     public AddEditor_watching_contacts() => UseContacts();
 
@@ -24,7 +24,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         Editor.ContactsChanged += (_, _) => notices++;
         Editor.WatchContacts();
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal(1, notices);
     }
@@ -37,7 +37,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         string? seenWhenTold = null;
         Editor.ContactsChanged += (_, _) => seenWhenTold = Assert.Single(Editor.MentionChipsOf(EditorField.Description)).Text;
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal("Ana Rus", seenWhenTold);
         Assert.Equal("Ana Rus", Assert.Single(Editor.MentionChipsOf(EditorField.Description)).Text);
@@ -54,7 +54,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         var place = Editor.Place;
         Editor.WatchContacts();
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal((title, description, place), (Editor.Title, Editor.Description, Editor.Place));
     }
@@ -66,7 +66,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         Editor.ContactsChanged += (_, _) => told.TrySetResult();
         Editor.WatchContacts();
 
-        await Task.Run(() => Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus")), TestContext.Current.CancellationToken);
+        await Task.Run(() => Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus")), TestContext.Current.CancellationToken);
 
         await told.Task.WaitAsync(TestWait.ForSignal, TestContext.Current.CancellationToken);
     }
@@ -77,7 +77,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         var notices = 0;
         Editor.ContactsChanged += (_, _) => notices++;
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal(0, notices);
     }
@@ -90,7 +90,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         Editor.WatchContacts();
         Editor.UnwatchContacts();
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal(0, notices);
     }
@@ -139,7 +139,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         Editor.WatchContacts();
         Editor.ContactsChanged += (_, _) => notices++;
 
-        Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Assert.Equal(1, notices);
     }
@@ -164,7 +164,7 @@ public sealed class AddEditor_watching_contacts : AddEditorMentionTestBase
         Editor.ContactsChanged += (_, _) => notices++;
         Editor.WatchContacts();
         Editor.UnwatchContacts();
-        if (contactChangedWhileStopped) Services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        if (contactChangedWhileStopped) Services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
 
         Editor.WatchContacts();
 

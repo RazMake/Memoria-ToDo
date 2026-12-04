@@ -14,13 +14,13 @@ public abstract class AddEditorMentionTestBase : AddEditorTypingTestBase
     protected const string WithTitle = "{fullName} ({title})";
 
     /// <summary>Ana's mention in the full-name template, as it is stored in a field.</summary>
-    protected const string AnaMention = "[Ana Pop](contact:ana \"{fullName}\")";
+    protected const string AnaMention = "[Ana Pop](contact:anap \"{fullName}\")";
 
     private protected void UseContacts(params string[] templates) =>
         Services.UseContacts(templates.Length == 0 ? [FullName, FirstName, WithTitle] : templates,
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("firstName", "Ana"), ("title", "Engineer")),
+            ContactFiles.Person("anap", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan", ("firstName", "Bob")),
-            ContactFiles.Person("cris", "Cris Ilie", ("alias", "ci")),
+            ContactFiles.Person("ci", "Cris Ilie"),
             ContactFiles.Person("dan", "Dan Rus"),
             ContactFiles.Person("eva", "Eva Mic"),
             ContactFiles.Person("fay", "Fay Nan"),

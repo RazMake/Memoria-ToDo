@@ -17,7 +17,7 @@ namespace Memoria.ToDo.Android.TaskEditor.Tests;
 [Integration]
 public sealed class MarkdownText_title_touches
 {
-    private const string Ana = "[Ana Pop](contact:ana \"{fullName}\")";
+    private const string Ana = "[Ana Pop](contact:anap \"{fullName}\")";
     private const string Bob = "[Bob Ionescu](contact:bob \"{fullName}\")";
     private const string Docs = "[the docs](https://example.com/docs)";
     private const string WrappingLinkLabel = "alpha bravo charlie delta echo foxtrot";
@@ -111,7 +111,7 @@ public sealed class MarkdownText_title_touches
 
             LongPress(view, from + 1, LineMiddle(view, 0));
 
-            Assert.Equal(["contact:ana"], _contacts);
+            Assert.Equal(["contact:anap"], _contacts);
             Assert.False(view.HasSelection, "No word gets selected.");
         });
     }
@@ -127,7 +127,7 @@ public sealed class MarkdownText_title_touches
 
             LongPress(view, (from + to) / 2, LineMiddle(view, 0));
 
-            Assert.Equal(["contact:ana"], _contacts);
+            Assert.Equal(["contact:anap"], _contacts);
             Assert.False(view.HasSelection, "No word gets selected.");
         });
     }
@@ -143,7 +143,7 @@ public sealed class MarkdownText_title_touches
 
             LongPress(view, to - 1, LineMiddle(view, 0));
 
-            Assert.Equal(["contact:ana"], _contacts);
+            Assert.Equal(["contact:anap"], _contacts);
             Assert.False(view.HasSelection, "No word gets selected.");
         });
     }
@@ -178,7 +178,7 @@ public sealed class MarkdownText_title_touches
             Assert.True(view.PerformLongClick());
             Dispatch(view, MotionEventActions.Up, x, y);
 
-            Assert.Equal(["contact:ana"], _contacts);
+            Assert.Equal(["contact:anap"], _contacts);
             Assert.Equal([false], selectedAtContact);
             Assert.False(view.HasSelection, "Nothing is selected after the finger lifts.");
             Assert.True(view.IsTextSelectable, "Later long presses can still select ordinary words.");

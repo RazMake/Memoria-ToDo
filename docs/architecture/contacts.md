@@ -2,7 +2,7 @@
 
 Status: Decided
 
-Contacts keeps the people the user works with, in files in the synced repository, so every device has the same list. A task mentions a contact by a link that shows the contact's current details each time it's displayed. This page decides the files, how contacts relate, how they're searched, saved, and merged, and how a mention is stored and shown. The desktop [Contact list](desktop/contact-list.md) is the window that shows and edits them.
+Contacts keeps the people the user works with, in files in the synced repository, so every device has the same list. Each contact is known by its alias, which never changes. A task mentions a contact by a link that shows the contact's current details each time it's displayed. This page decides the files, how contacts relate, how they're searched, saved, and merged, and how a mention is stored and shown. The desktop [Contact list](desktop/contact-list.md) is the window that shows and edits them.
 
 ## Behavior
 
@@ -33,36 +33,36 @@ These modules use it:
 
 - **Every `.json` file directly in `autocomplete/contacts/` is a group**, named by its file name without `.json`. Files in its subfolders, such as `dataTypes/`, aren't groups. `me.json` is the user's own group, named "me", with one contact.
 - **The user decided a group's name is its file name exactly, case included.** On a file system that tells case apart, `team.json` and `Team.json` load as two groups, though their headings may look alike. Every call that names a group, such as Save, Delete, and MoveGroup, finds only the group with exactly that name. Only the [team check](#team-groups-show-more-fields) and the check for the user's own group ignore case. The user decided `Me.json` is the user's own group too, named "Me". Proposed, a decision to confirm: when more than one file is the user's own group, such as `me.json` and `Me.json`, each is skipped and reported as another file that differs only in case, so the user has no own contact until one is renamed.
-- **Group files, data type files, and the templates file hold a required `version`, starting at 1**, the user's choice, as task files do. A newer app reads every older version. A file with a newer version is skipped, left unchanged, and reported as needing a newer app. A file with no version, or one that isn't a whole number from 1 up, is skipped. The platform's [version rule](modules.md#stores-share-one-json-style-and-one-set-of-file-rules) checks it.
+- **Group files, data type files, and the templates file hold a required `version`, starting at 1**, the user's choice, as task files do. The user decided on December 3, 2026 that making the alias the identity keeps every contact file at version 1, since the app [reads only aliases](#the-app-reads-only-aliases-and-converts-nothing) and has no older format to tell apart. A file with a newer version is skipped, left unchanged, and reported as needing a newer app. A file with no version, or one that isn't a whole number from 1 up, is skipped. The platform's [version rule](modules.md#stores-share-one-json-style-and-one-set-of-file-rules) checks it.
 - **The clone has contacts when at least one group file exists**, the user's choice: the desktop app [offers Contacts](desktop/shell.md#four-global-shortcuts-and-the-tray-menu-open-the-apps-four-functions) only then. Proposed, a decision to confirm: a group file that's skipped still counts, so the window can say why it's skipped; data type and templates files alone don't count. Contacts checks again whenever it loads, and raises Changed when the answer changes.
 - **A contact is a JSON object of text fields.** The table lists the known fields, in the order the app writes them. The For column marks the [team fields](#team-groups-show-more-fields), which the Contact list shows only in team groups:
 
   | Field | Holds | Required | For |
   | --- | --- | --- | --- |
-  | `id` | The contact's ID, as [below](#an-id-and-an-optional-alias-name-each-contact) | Yes | Every contact |
-  | `alias` | A short name, such as a sign-in name | No | Every contact |
+  | `alias` | The contact's one identity: a short name, such as a sign-in name, that [never changes](#a-required-alias-names-each-contact-and-never-changes) | Yes | Every contact |
+  | `employeeId` | Text: the contact's employee ID, an [ordinary field](#a-required-alias-names-each-contact-and-never-changes) | No | Every contact |
   | `fullName` | The name shown everywhere | Yes | Every contact |
   | `firstName` | Text | No | Every contact |
   | `nickname` | Text: the name the user calls the contact by. A missing one [falls back to the first name](#a-nickname-falls-back-to-the-first-name) | No | Every contact |
   | `title` | Text | No | Every contact |
   | `location`, `levelId`, `workingType` | Text | No | Team |
   | `pronounsKey`, `careerPathKey` | The `id` of an entry in a [data type file](#key-fields-choose-from-the-users-data-type-files) | No | Every contact |
-  | `reportsTo` | The manager's alias or ID, as [below](#reportsto-names-the-manager) | No | Every contact |
+  | `reportsTo` | The manager's alias, as [below](#reportsto-names-the-manager) | No | Every contact |
   | `dayStartTime` | A time of day, written `HH:mm`, such as `09:30`. The user decided an hour of one digit, such as `9:30`, reads too. | No | Team |
   | `levelStartDate`, `teamMemberSince`, `exitDate` | A date, `yyyy-MM-dd` | No | Team |
 
 - **The user decided every field is allowed in every group**, including the user's own, team fields too.
 - **`position` is a whole number** that orders the groups, as [below](#groups-keep-the-order-of-their-positions).
 - **Every text value is one line.** Empty values count as missing.
-- Proposed, each a decision to confirm:
-  - `id` and `fullName` are required, and `position` is required in each group file.
-  - A file that breaks any rule on this page, such as a missing `fullName`, a date that isn't `yyyy-MM-dd`, or one ID twice in the same file, is skipped and reported, never changed, and its contacts don't load. The rest load.
+- **The user decided `alias` is required, and that a file with a contact that has none is skipped and reported, never changed**, even when that contact has an old `id` or an `employeeId`. Proposed, each a decision to confirm:
+  - `fullName` is required, and `position` is required in each group file.
+  - A file that breaks any rule on this page, such as a missing `fullName`, a date that isn't `yyyy-MM-dd`, or one alias twice in the same file, is skipped and reported, never changed, and its contacts don't load. The rest load.
 
 The user confirmed how the app writes a group file, so a saved file's diff shows only what changed:
 
-- **In the platform's [JSON style](modules.md#stores-share-one-json-style-and-one-set-of-file-rules)**, with the group's members sorted by `fullName`, then `id`, ignoring case.
+- **In the platform's [JSON style](modules.md#stores-share-one-json-style-and-one-set-of-file-rules)**, with the group's members sorted by `fullName`, then `alias`, ignoring case.
 - **Empty fields are left out, and fields Contacts doesn't know are kept as they are**, in a contact or at a file's top.
-- **Fields come in one fixed order**, the user's choice. At a file's top: `version`, `position`, then `members` or `details`, then unknown fields, with `version` first as in `settings.json` and `tags.json`. In a contact: the table's order, then unknown fields in the order the file had them. So the first save of a hand-written file may reorder its fields once.
+- **Fields come in one fixed order**, the user's choice. At a file's top: `version`, `position`, then `members` or `details`, then unknown fields, with `version` first as in `settings.json` and `tags.json`. In a contact: the table's order, `alias` first and `employeeId` second as the user decided, then unknown fields in the order the file had them. So the first save of a hand-written file may reorder its fields once.
 
 ### Team groups show more fields
 
@@ -75,18 +75,23 @@ The user decided there are two kinds of contacts: team contacts, and everyone el
 
 The user decided the team check ignores case, so `Team.json` and `EX-TEAM.json` are team groups too, though group names otherwise [compare exactly](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts).
 
-### An ID and an optional alias name each contact
+### A required alias names each contact, and never changes
 
-The user decided that a contact may have an alias, a real field the user adds to the files, and that `reportsTo` and the rest of the app look a name up by alias first, then by ID. IDs and aliases are one set of names: no name may be another contact's ID or alias.
+The user decided on December 3, 2026 that a contact's alias is its one identity, in both apps. Everything that names a contact names it by alias: a mention's address, `reportsTo`, a search word such as `@anap`, Save, Delete, and the MCP server's and the local API's calls.
 
-Proposed, each a decision to confirm:
+The user decided:
 
-- **The alias is optional**, so today's files load before the user adds aliases.
-- **IDs and aliases compare ignoring case.** `RazvanP` and `razvanp` are the same name.
-- **An ID or alias holds only letters, digits, `-`, `_`, and `.`**, so a mention's address needs no escaping. A file with any other name is skipped and reported.
-- **Letters and digits are ASCII only**, so `é` is not allowed in an ID or alias; such a file is skipped and reported. Proposed, a decision to confirm. The `.json` of a group file and the `contact:` of an address compare exactly, not ignoring case.
+- **Every contact has an alias.** A contact saved without one is refused, and a file with a contact that has none is [skipped and reported](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts), so the user adds the alias by hand.
+- **An alias never changes once saved.** The [Contact list](desktop/contact-list.md#add-and-delete-change-the-contacts) lets the user type it only when adding a contact. A contact with another alias is another contact.
+- **`employeeId` is an ordinary field.** It's optional, it can be edited, and it holds one line of any text, like `title`. It isn't unique, never finds a contact, never appears in a mention's address, and never makes a [shared name](#a-name-two-contacts-share-points-to-nobody). [Search](#search-matches-every-typed-word-in-any-field) reads it as it reads any field.
+- **The alias comes first and `employeeId` second**, in the file, the [field table](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts), and the screens that list fields.
+
+Proposed, each a decision to confirm, kept from the earlier design:
+
+- **Aliases compare ignoring case.** `RazvanP` and `razvanp` are the same alias.
+- **An alias holds only ASCII letters, digits, `-`, `_`, and `.`**, so a mention's address needs no escaping. So `é` isn't allowed. A file with any other alias is skipped and reported. The `.json` of a group file and the `contact:` of an address compare exactly, not ignoring case.
 - **A field that is `null` or not text makes the file unreadable**, rather than counting as missing.
-- **An ID never changes once saved.** The [Contact list](desktop/contact-list.md#add-and-delete-change-the-contacts) lets the user type it only when adding a contact.
+- **A save through a change that returns a contact with another alias is refused** with an `ArgumentException`, before writing, since the change can't rename the contact it was given.
 
 ### A nickname falls back to the first name
 
@@ -96,20 +101,20 @@ The user decided that every contact may have a `nickname`, the name the user cal
 - **The nickname shown is the nickname, else the first name**, the user's choice. With neither, the contact has no nickname, and a [template](#mention-templates-come-from-a-synced-file) that asks for one shows the full name.
 - **The user decided `Contact.Nickname` itself gives the nickname, else the first name**, so a caller can't get the rule wrong. The record keeps the stored value apart, as [Public interface](#public-interface) declares.
 - **The file keeps only what the user wrote.** Saving never writes the first name into a missing nickname: `ContactField.TextOf` gives the stored value, as for every field, and the Contact list's form reads and saves through it.
-- **A nickname isn't a name in the ID and alias sense.** Two contacts may share one, and it may hold spaces and any character, on one line. It's never checked against IDs and aliases, and it never makes a [shared name](#a-name-two-contacts-share-points-to-nobody).
+- **A nickname isn't a name in the alias sense.** Two contacts may share one, and it may hold spaces and any character, on one line. It's never checked against aliases, and it never makes a [shared name](#a-name-two-contacts-share-points-to-nobody).
 - **It's a field for every contact, not a team field**, as the user's request says "all contacts". Proposed, a decision to confirm: it's written right after `firstName`, as the [field table](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts) shows, keeping the names together.
 
 Older app versions keep a `nickname` they don't know, as they keep [every unknown field](#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts), and merge it field by field. They don't search it, and they skip a templates file that names `{nickname}`, as [Failure modes](#failure-modes) says.
 
 ### A name two contacts share points to nobody
 
-The user decided that when two contacts share a name, in one file or two, both still load, the shared name is reported, and it resolves to nobody: a `reportsTo` that names it finds no manager, and a mention of it shows its stored text. Each contact still shows and can be edited and searched. The Contact list and Sync's status list the shared names, so the user can fix the files.
+The user decided that when two contacts share an alias in two files, both still load, the shared alias is reported, and it resolves to nobody: a `reportsTo` that names it finds no manager, and a mention of it shows its stored text. Each contact still shows and can be edited and searched. The Contact list and Sync's status list the shared aliases, so the user can fix the files.
 
-Proposed, a decision to confirm: one ID twice in the same file still makes that file unreadable, since the [merge](#sync-merges-contact-files-contact-by-contact-and-field-by-field) matches contacts in a file by ID.
+Proposed, a decision to confirm: one alias twice in the same file makes that file unreadable, since the [merge](#sync-merges-contact-files-contact-by-contact-and-field-by-field) matches contacts in a file by alias.
 
 ### `reportsTo` names the manager
 
-A contact's `reportsTo` holds its manager's alias or ID. It finds the contact with that alias, or else the one with that ID. A name no contact holds, or a shared one, finds nobody, and the name shows as written. A contact's direct reports are the contacts whose `reportsTo` finds it, sorted by `fullName`.
+A contact's `reportsTo` holds its manager's alias, and finds the contact with that alias. An alias no contact holds, or a shared one, finds nobody, and the value shows as written. A contact's direct reports are the contacts whose `reportsTo` finds it, sorted by `fullName`.
 
 ### Search matches every typed word in any field
 
@@ -125,24 +130,24 @@ Proposed, each a decision to confirm:
 
 Decided by the session, each a decision to confirm, after the user reported that "@min" didn't show a contact whose first name is Min among the seven "@" choices:
 
-- **Matches come best first, then by `fullName`, then `id`, ignoring case.** Which contacts match doesn't change; only their order does. Each typed word gets one of three ranks, and a contact takes the worst rank among its words:
-  1. **The word starts a name**: the start of `fullName` or of any word in it, or of `firstName`, the stored `nickname`, `alias`, or `id`.
+- **Matches come best first, then by `fullName`, then `alias`, ignoring case.** Which contacts match doesn't change; only their order does. Each typed word gets one of three ranks, and a contact takes the worst rank among its words:
+  1. **The word starts a name**: the start of `fullName` or of any word in it, or of `firstName`, the stored `nickname`, or `alias`.
   2. **The word appears inside a name**: anywhere else in one of those fields.
-  3. **The word appears only in another field**, such as `reportsTo` or `location`.
-- **Empty search text lists everyone by `fullName`, then `id`**, as before, since every contact ranks the same.
+  3. **The word appears only in another field**, such as `reportsTo`, `location`, or `employeeId`, which is an [ordinary field](#a-required-alias-names-each-contact-and-never-changes). Proposed, a decision to confirm.
+- **Empty search text lists everyone by `fullName`, then `alias`**, as before, since every contact ranks the same.
 - So for "min", contacts whose first name or last name is Min come first, then one whose alias is `aleeming`, then the people whose `reportsTo` is `aleeming`.
 - **Every caller gets this order**, since it's the one search: the "@" lists, which show its first seven, the MCP server's `search_contacts`, and the Local API's contact search. The Contacts window shows its matches in their groups, by full name, so its order doesn't change.
 
 ### Saving, adding, and deleting change one group file
 
-- **Saving a contact writes only its group's file**, then announces the change. A contact whose ID the group doesn't hold yet is added to it.
-- **Save checks the contact first and writes nothing invalid**: a missing ID or full name, a name with other characters, a multi-line value, a bad date or time, an ID or alias another contact holds, or a key its data type doesn't list. A name the saved contact already shared, or a key it already held, stays allowed, so the user can still fix its other fields.
+- **Saving a contact writes only its group's file**, then announces the change. A contact whose alias the group doesn't hold yet is added to it.
+- **Save checks the contact first and writes nothing invalid**: a missing alias or full name, an alias with other characters, a multi-line value, a bad date or time, an alias another contact holds, or a key its data type doesn't list. An alias the saved contact already shared, or a key it already held, stays allowed, so the user can still fix its other fields.
 - **A caller that changes only some fields saves through a change**, so the other fields keep their latest value, even when a sync or a window saves the contact meanwhile. Proposed, each a decision to confirm:
-  - Contacts hands the change the group's current contact with that ID, ignoring case, or nothing when the group holds none. It then saves the contact the change returns, exactly as Save does, all under the [repository's lock](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload). So no reload or other save lands between the read and the write.
-  - The returned contact gets Save's checks and no extra rule. So the user's own contact still can't get a new ID, and a new contact in "me" is still refused.
+  - Contacts hands the change the group's current contact with that alias, ignoring case, or nothing when the group holds none. It then saves the contact the change returns, exactly as Save does, all under the [repository's lock](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload). So no reload or other save lands between the read and the write.
+  - The returned contact gets Save's checks, and must keep the alias it was asked for, as [above](#a-required-alias-names-each-contact-and-never-changes). So the user's own contact still can't get a new alias, and a new contact in "me" is still refused.
   - A failing change writes nothing, and its exception reaches the caller. A change that returns no contact is refused the same way, with an `ArgumentException`.
   - The [MCP server's `save_contact`](desktop/mcp-server.md#each-tool-is-one-operation-the-user-can-do) uses it.
-- **The user's own contact can be saved but never added or deleted**, and its ID never changes.
+- **The user's own contact can be saved but never added or deleted**, and its alias never changes, as no contact's does.
 - **Deleting a contact removes it from its group's file.** An emptied group file stays, as a group with no members.
 - **After a delete**, a `reportsTo` that named the contact shows its name as written, and a mention of it shows its stored text.
 - **A group file that was skipped can't be saved into**, so the app never overwrites a file it couldn't read.
@@ -184,7 +189,7 @@ Proposed, each a decision to confirm:
 
 The user decided that a mention is a Markdown link that also names a display template, which says which of the contact's fields show, such as `{fullName} ({title})` or `{firstName}`. Its text is rebuilt from the contact's current fields each time it shows; the text stored in the link is shown only when the contact is unknown, such as after a delete.
 
-The user confirmed that **a mention is stored as `[text](contact:<id> "<template>")`**, with the address from the platform's [contact address](modules.md#a-contact-address-has-one-home). The template sits in the link's title, a standard Markdown part, so any Markdown reader still sees a link with its text. A mention always stores the ID, never the alias, since the ID never changes.
+The user confirmed that **a mention is stored as `[text](contact:<alias> "<template>")`**, with the address from the platform's [contact address](modules.md#a-contact-address-has-one-home). The template sits in the link's title, a standard Markdown part, so any Markdown reader still sees a link with its text. The user decided on December 3, 2026 that a mention stores the contact's alias, which [never changes](#a-required-alias-names-each-contact-and-never-changes). The user's mentions saved before then were [converted once, outside the app](#the-app-reads-only-aliases-and-converts-nothing).
 
 Proposed, each a decision to confirm:
 
@@ -229,10 +234,10 @@ Proposed, each a decision to confirm:
 
 Each screen that shows a mention, in a title, a description, or an editor, asks Contacts for its live text, from the address and template the link holds. Contacts answers nothing when:
 
-- the address isn't a contact's, or names an ID no contact or more than one contact holds;
+- the address isn't a contact's, or names an alias no contact or more than one contact holds;
 - the stored template is invalid.
 
-Proposed, a decision to confirm: an address resolves by ID only, never by alias, so a mention never changes meaning when an alias is added. Contacts also raises Changed after every reload, even one that changed nothing.
+The user decided that an address resolves by alias only. Proposed, a decision to confirm: Contacts also raises Changed after every reload, even one that changed nothing.
 
 The screen then shows the stored text, with the mention look. Screens show the new text when contacts change.
 
@@ -240,22 +245,22 @@ The screen then shows the stored text, with the mention look. Screens show the n
 
 The user decided, on the [Android Task editor's](android/task-editor.md#both-apps-share-the-mention-rules-through-contacts-and-rendering) question, that each mention rule both apps need moves to the shared module that owns its data, and that Contacts may use [Rendering](rendering.md#public-interface), which finds the mentions in Markdown. Rendering uses no module, so no loop forms. Contacts publishes the rules below, for [Android delivery step 8](android/README.md#delivery-backlog), as [declared below](#public-interface). The desktop switches to them from its own copies, with its behavior unchanged:
 
-- **A row of the "@" list**: the contact's full name and its alias, or its ID when it has none, shown as "Full Name (alias)".
+- **A row of the "@" list**: the contact's full name and its alias, shown as "Full Name (alias)".
 - **A mention's live text**, or its stored text when Contacts [has none](#a-mentions-text-is-rebuilt-from-the-contact-each-time-it-shows), and a title or description with every mention's live text, for chips, Task View's titles, and the widget.
 - **The "@" list's choices**: up to seven contacts from [search](#search-matches-every-typed-word-in-any-field), the template cycle that starts on the [template used last](#mention-templates-come-from-a-synced-file), the header's text, the mention to insert, and moving the used template first, with the [desktop's words](desktop/task-editor.md#failure-modes) for a failed move.
 
 Decided by the session for step 8, a decision to confirm: **the matching of a search word such as `@anap` moves here too**, as `ContactSearch`. The [desktop's Task list](desktop/task-list.md#search-narrows-the-list) did it itself, and said a second user would move it to a shared home; the Android Task list's [search box](android/task-list.md#search-narrows-the-list) is that second user. Contacts can't use Tasks, so it splits the search and checks a task's mentions, and each Task list passes the other words to Tasks' search. It also makes the word a chosen contact puts in a search box, so writing and reading `@alias` have one home. The rules stay the desktop's:
 
-- **A word that starts with "@" names a contact when the rest of it finds one** through `Find`, by alias, then ID, ignoring case.
-- **Every other word is a plain word**: one whose rest finds no contact, "@" alone, and a name two contacts share.
-- **A task matches the named contacts when its title or description holds a mention of each**, by the ID in the mention's address, ignoring case, whatever its stored text and template.
-- **The word for a contact is "@" and its alias**, or its ID when it has none.
+- **A word that starts with "@" names a contact when the rest of it finds one** through `Find`, by alias, ignoring case.
+- **Every other word is a plain word**: one whose rest finds no contact, "@" alone, and an alias two contacts share.
+- **A task matches the named contacts when its title or description holds a mention of each**, by the alias in the mention's address, ignoring case, whatever its stored text and template.
+- **The word for a contact is "@" and its alias.**
 
 ### Both apps show a contact's details through one rule
 
 The user decided on November 30, 2026, on the [Android Task list's](android/task-list.md#a-long-press-on-a-mention-shows-the-contacts-card) question, that Contacts publishes a contact's details as screens show them, labels included, since the Android Task View's contact card must say what the desktop's says. The rules were the desktop [Contact list's](desktop/contact-list.md#the-details-show-every-field-and-edit-in-place); the phone is their second user, so they moved here. The desktop switched to them with its behavior unchanged. This reverses the earlier rule that each screen keeps its own labels. Proposed for [Android delivery step 10](android/README.md#delivery-backlog), as [declared below](#public-interface), and built. The rules are the desktop's, unchanged:
 
-- **Each field has one label**, in plain words: ID, Alias, Full name, First name, Nickname, Title, Location, Level, Working type, Pronouns, Career path, Reports to, Day start time, Level start date, Team member since, and Exit date. "Direct reports" names the contacts that report to this one; it isn't a stored field.
+- **Each field has one label**, in plain words: Alias, Employee ID, Full name, First name, Nickname, Title, Location, Level, Working type, Pronouns, Career path, Reports to, Day start time, Level start date, Team member since, and Exit date. "Direct reports" names the contacts that report to this one; it isn't a stored field.
 - **The details are the heading, the full name, with the group's heading under it, then every field that has a value**, in the field table's order, with Direct reports right after Reports to, even for a contact with no manager. Team fields show only for a contact in a [team group](#team-groups-show-more-fields). A field with no value is left out.
 - **Each value reads as the details show it**: a key field as its entry's name, or the stored key when its data type doesn't list it; a date in the short date format of the user's culture; "Reports to" as the manager's full name, or the name as written when it finds nobody; Direct reports as each contact's full name, by full name; and every other field as the file writes it.
 - **"Reports to" and each direct report name their contact**, so a screen can select it, as the Contacts window's details do.
@@ -271,7 +276,7 @@ Decided by the session, each a decision to confirm:
 
 Sync commits and merges the contact files, the data type files, and the templates file like task files, through [Contacts' merge rules](#public-interface). The user decided how two versions of a group file merge:
 
-- **Three-way, by contact ID and field.** A field only one side changed takes that side's value. When both sides changed it, the remote wins.
+- **Three-way, by contact alias and field.** A field only one side changed takes that side's value. When both sides changed it, the remote wins.
 - **A contact added on either side is kept.**
 - **A deletion on one side deletes**, unless the other side changed that contact; then the edit is kept.
 
@@ -290,6 +295,10 @@ Proposed, each a decision to confirm:
 - The templates file merges as a whole file, since a template's place in the list is its meaning: the changed side wins, and the remote when both changed, except the edit over a deletion above. The merge returns the winning side's bytes unchanged. An empty file is a file with its own bytes here, not a missing one.
 - Each side's change from the common version is one of four, from least to most: none, when its bytes are the same; only the layout, when, read, it holds the same templates in the same order; only the order, when it holds each of them as many times, in any order; or an edit. A change of layout or order also keeps the same `version` and the same other top-level fields. The side that changed more wins, and the remote when both changed as much. So an edit beats a reorder, whichever side syncs first, and a reorder beats a file left as it was. A side that only reordered or changed the layout counts as unchanged against a deletion, so the deletion wins. With no common version, the remote wins, as before.
 - A file that can't be read on one side follows [Sync's rule](sync.md#sync-manages-contact-files-through-contacts-rules) for contact files: it's kept and reported.
+
+### The app reads only aliases, and converts nothing
+
+The user's own contacts and tasks were converted once, outside the app, on the clone the user chose, before the alias became the identity: each contact got its alias, and each mention and `reportsTo` there came to name an alias. So the app holds no conversion, and no rule for old IDs. A contact with no alias, or a name that holds an old ID, is handled as any other invalid contact or unknown name, as [Failure modes](#failure-modes) says.
 
 ### Contacts stays out of the screens
 
@@ -317,16 +326,16 @@ public interface IContactStore
     IContactFileRules Files { get; }
 }
 
-/// One contact's known fields. Null means the field is missing.
-/// Proposed, a decision to confirm: Nickname comes last, after ExitDate, unlike its place in the file, so calls
-/// that pass every field by position keep their meaning; inserted after FirstName, "Lead" in such a call would
-/// silently become the nickname, since both are text.
+/// One contact's known fields. Null means the field is missing. Alias is the contact's identity.
+/// Proposed, a decision to confirm: Nickname and EmployeeId come last, after ExitDate, unlike their place in the file,
+/// so calls that pass fields by position can't silently shift meaning between text fields. Id is removed and Alias
+/// becomes the first, required parameter, so every positional call changes; the code moves them to named arguments.
 public sealed record Contact(
-    string Id, string FullName, string? Alias = null, string? FirstName = null, string? Title = null,
+    string Alias, string FullName, string? FirstName = null, string? Title = null,
     string? PronounsKey = null, string? CareerPathKey = null, string? LevelId = null, string? WorkingType = null,
     string? Location = null, string? ReportsTo = null, TimeOnly? DayStartTime = null,
     DateOnly? LevelStartDate = null, DateOnly? TeamMemberSince = null, DateOnly? ExitDate = null,
-    string? Nickname = null)
+    string? Nickname = null, string? EmployeeId = null)
 {
     /// The user decided: the nickname, or the first name when the stored nickname is null or empty; null when both are.
     /// The one home of the nickname fallback; {nickname} in a template shows it. Init sets the stored value, which
@@ -371,7 +380,7 @@ public sealed class ContactField
     public string? TextOf(Contact contact);
 
     /// The contact with this field set from text written as the file writes it. Null or empty makes
-    /// the field missing; the ID and full name become empty, which Save rejects.
+    /// the field missing; the alias and full name become empty, which Save rejects.
     /// Throws FormatException for a time or date written in another form.
     public Contact With(Contact contact, string? text);
 }
@@ -424,13 +433,13 @@ public interface IContacts
     /// Whether the clone has at least one group file directly in autocomplete/contacts/, skipped or not. False with no clone.
     bool HasContactFiles { get; }
 
-    /// Every loaded group, in display order; members by full name, then ID. Empty with no clone.
+    /// Every loaded group, in display order; members by full name, then alias. Empty with no clone.
     IReadOnlyList<ContactGroup> Groups { get; }
 
     /// The user's own contact, or null when me.json is missing or skipped.
     Contact? Me { get; }
 
-    /// Names two or more contacts hold, in alphabetical order.
+    /// Aliases two or more contacts hold, in alphabetical order.
     IReadOnlyList<string> SharedNames { get; }
 
     /// The templates, in file order, or the default list when the file is missing, empty, or skipped.
@@ -449,8 +458,8 @@ public interface IContacts
     /// Every key field's data type, in the order the form shows the fields, such as "careerPathKey".
     IReadOnlyList<DataType> DataTypes { get; }
 
-    /// The one contact holding the alias, or else the ID; null when none or several do.
-    Contact? Find(string name);
+    /// The one contact holding the alias, ignoring case; null when none or several do.
+    Contact? Find(string alias);
 
     /// The contact's manager, through reportsTo; null when it finds nobody.
     Contact? ManagerOf(Contact contact);
@@ -459,7 +468,7 @@ public interface IContacts
     IReadOnlyList<Contact> DirectReportsOf(Contact contact);
 
     /// Contacts with every word of text in a known field, ignoring case: first those whose every word starts a name,
-    /// then those whose every word is in a name, then the rest; each by full name, then ID.
+    /// then those whose every word is in a name, then the rest; each by full name, then alias.
     IReadOnlyList<Contact> Search(string text);
 
     /// The template's text for the contact, or its full name when it lacks a value the template names, as Markdown
@@ -472,36 +481,37 @@ public interface IContacts
     /// or the template is invalid. The caller then shows the stored text.
     string? TextOf(string address, string template);
 
-    /// The one contact a stored mention's address names, by ID only, ignoring case, as TextOf finds it;
-    /// null when the address isn't a contact address, or no contact or several hold the ID. The contact is the
+    /// The one contact a stored mention's address names, by alias only, ignoring case, as TextOf finds it;
+    /// null when the address isn't a contact address, or no contact or several hold the alias. The contact is the
     /// instance its group in Groups holds, so a caller finds its group there.
     /// Throws ArgumentNullException for a null address, as TextOf does.
     Contact? ContactOf(string address);
 
-    /// The whole Markdown link for a new mention: [text](contact:<id> "<template>"), with TextOf's text as it is.
+    /// The whole Markdown link for a new mention: [text](contact:<alias> "<template>"), with TextOf's text as it is.
     /// Throws ArgumentException for an invalid template.
     string MentionOf(Contact contact, string template);
 
-    /// Adds the contact to the group, or replaces the one with its ID, writes the group's file, then raises Changed.
+    /// Adds the contact to the group, or replaces the one with its alias, writes the group's file, then raises Changed.
     /// Throws, before writing: NoRepositoryFolderException with no clone; ArgumentException for an invalid
-    /// contact, a name another contact holds, a key its data type doesn't list that the contact didn't hold,
-    /// an unknown group, a new contact in "me", or a new ID for the
+    /// contact, a missing alias, an alias another contact holds, a key its data type doesn't list that the contact
+    /// didn't hold, an unknown group, a new contact in "me", or a new alias for the
     /// user's own contact; SkippedFileException when the group's file was skipped.
     void Save(string groupName, Contact contact);
 
     /// Proposed, a decision to confirm: runs change under the repository's lock with the group's contact holding
-    /// the ID, ignoring case, or null when none does, then saves the contact it returns exactly as
+    /// the alias, ignoring case, or null when none does, then saves the contact it returns exactly as
     /// Save(groupName, contact) does: the same checks and exceptions before writing, then Changed and the local-save report.
+    /// Also throws ArgumentException, before writing, when the returned contact has another alias.
     /// So a caller that changes some fields keeps the latest value of the others, even when a sync or a window saves between.
     /// Throws as Save does for no clone, an unknown group, or a skipped group file, before calling change.
     /// An exception change throws reaches the caller, with nothing written. Because change runs under the lock,
     /// a Save, Delete, MoveGroup, or MoveTemplateFirst inside it throws InvalidOperationException.
-    void Save(string groupName, string id, Func<Contact?, Contact> change);
+    void Save(string groupName, string alias, Func<Contact?, Contact> change);
 
     /// Removes the contact from the group's file, then raises Changed. Throws, before writing:
-    /// NoRepositoryFolderException; ArgumentException for "me", an unknown group, or an ID the group doesn't hold;
+    /// NoRepositoryFolderException; ArgumentException for "me", an unknown group, or an alias the group doesn't hold;
     /// SkippedFileException when the group's file was skipped.
-    void Delete(string groupName, string id);
+    void Delete(string groupName, string alias);
 
     /// Moves the group between two groups now next to each other, null at either end, rewriting positions
     /// as the design says, then raises Changed. Throws, before writing: SkippedFileException when the file of
@@ -547,7 +557,7 @@ For [Android delivery step 8](android/README.md#delivery-backlog), Contacts gain
 ```csharp
 namespace Memoria.ToDo.Shared.Contacts;
 
-/// A row of the "@" list: the contact's full name, and its alias, or its ID when it has none.
+/// A row of the "@" list: the contact's full name and its alias.
 public sealed record MentionRow(string FullName, string Alias)
 {
     /// "Full Name (alias)".
@@ -618,7 +628,7 @@ public sealed class ContactSearch
     /// True when the search names none. Throws ArgumentNullException when an argument is null.
     public bool MentionsAll(string title, string description);
 
-    /// The search word for the contact: "@" and its alias, or its ID when it has none.
+    /// The search word for the contact: "@" and its alias.
     /// Throws ArgumentNullException when contact is null.
     public static string WordFor(Contact contact);
 }
@@ -631,7 +641,10 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
 - **A group file, `me.json`, or the templates file can't be read, breaks a rule, or needs a newer app**: it's skipped, never changed, and listed in the skipped files, which Sync's status shows; one that needs a newer app says so, as a [task file](tasks.md#each-task-file-holds-nine-fields) does. The rest load. A skipped templates file means the default template; an empty one means the default with nothing listed.
 - **A data type file can't be read**: it's skipped and listed in the skipped files, and its key field takes no new choice while keeping every stored key, as [above](#key-fields-choose-from-the-users-data-type-files). A missing one is treated the same, but listed only when the clone has contacts.
 - **A contact's key isn't in its data type file**: the key is kept and shown as written, and a template that reads its entry shows the full name.
-- **Two contacts share a name**: both load, the name finds nobody, and it's listed in the shared names.
+- **Two contacts share an alias**: both load, the alias finds nobody, and it's listed in the shared names.
+- **A contact has no alias**, such as one in a file the [one-time conversion](#the-app-reads-only-aliases-and-converts-nothing) didn't reach: its file is skipped and reported, as for any rule it breaks. The rest load.
+- **A mention or `reportsTo` holds an old ID**: it finds nobody. The mention shows its stored text, and `reportsTo` shows as written.
+- **A device still runs an app older than the alias identity**: that app requires each contact's `id`, so it skips every group file and `me.json` whose contacts have none, and lists them in Sync's status, until it updates. Its mentions that name aliases show their stored text.
 - **No clone is selected**: every list is empty, and Save, Delete, MoveGroup, and MoveTemplateFirst fail with `NoRepositoryFolderException` before writing.
 - **Moving a template first fails**, because the templates file can't be read now, needs a newer app, or can't be written: `MoveTemplateFirst` throws, the file stays whole, and the list keeps its order. The [Task editor](desktop/task-editor.md#failure-modes) keeps the mention it inserted and says why.
 - **A call names a group whose file was skipped**: Save, Delete, and MoveGroup fail with the platform's [`SkippedFileException`](modules.md#a-call-that-needs-a-skipped-file-throws-one-type), naming that file, before writing. The user decided that Contacts, which owns the file layout, says so with a type, so no caller matches paths. Proposed, a decision to confirm: MoveGroup checks the moved group first, then the previous and next neighbors, and checks them before any other rule; until now it said such a group was unknown.
@@ -650,7 +663,14 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
 - **Contacts as a capability of Tasks**, through `ITaskStore.Contacts`: the user chose a module of its own, so tasks and contacts change apart.
 - **A lock or a reload of its own**: a sync could change the clone between the two stores' locks. The platform's [synced repository](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload) gives both one lock.
 - **`reportsTo` by ID only, with the files changed to hold IDs**: the user keeps aliases there, and added the alias field instead.
-- **A required alias**: today's files would fail to load until every contact has one.
+- **An ID as each contact's identity, with an optional alias as a second name**: the earlier design. The user decided on December 3, 2026 that the alias alone names a contact.
+- **`employeeId` as a second name that finds a contact, or as a unique field**: two names for one contact is what the user removed; an employee ID is ordinary data, which may be missing or repeat across companies.
+- **An alias that can change**: every mention and `reportsTo` that names it would break or need rewriting.
+- **Resolving old ID addresses when a mention shows, instead of converting the tasks**: the old rule would live on forever in every reader, including other Markdown tools. The user chose to convert the tasks.
+- **A conversion inside the app**, run by Sync at the start of each pass, by a new module after each reload, or as a desktop command: the user converted the one clone that needed it once, outside the app, so the code would serve no one and keep the old-ID rule in both apps.
+- **Reading an old `id` when a file loads, as the alias or as `employeeId`**: no file needs it after the conversion, and an ID taken as an alias would name that person forever.
+- **Loading a contact that has no alias**: it couldn't be mentioned, found, or saved, so every caller would need an exception to "every contact has an alias".
+- **Version 2 for group files and `me.json`**: an older app would say a file needs a newer app, rather than that a contact lacks its `id`. The user kept version 1, since the app has no older format to tell apart.
 - **When two contacts share a name, skipping both, or keeping the first**: the user chose to keep both and resolve the name to nobody, so no data hides and no guess is made.
 - How the desktop's [example writer](desktop/configure.md#cloning-an-empty-repository-adds-examples-on-the-desktop-only) finds the contact tree; the user chose `FolderName`:
   - **Only `Holds`**: a file in the contact tree that `Holds` doesn't name, such as `notes.txt`, wouldn't block examples.
@@ -674,9 +694,9 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
 - **Reading only `H:mm` for `dayStartTime`, or writing `H:mm`**: a hand-written `09:30` would be skipped, and the two forms would mix. The user chose to read both and write `HH:mm`.
 - **Letting a templates file deletion beat an edit**, as "the changed side wins" alone would: a merge would drop templates the user wrote.
 - **Keeping a one-side change's bytes unchanged in a group or data type file merge**, in Contacts or in Sync for every file kind: the user chose to write every merged file in this app's layout, as task files are.
-- **The contact card reading the ID with the platform's contact address and looking through `Groups` itself**: the rule for resolving an address would live in two places, which could disagree on a shared ID. The user chose `ContactOf`.
+- **The contact card reading the address's name with the platform's contact address and looking through `Groups` itself**: the rule for resolving an address would live in two places, which could disagree on a shared alias. The user chose `ContactOf`.
 - **A separate `Contact.NicknameOrFirstName` beside a plain stored `Nickname`, or the fallback only inside templates**: a caller could read the stored value and miss the fallback, or a later screen would copy the rule. The user chose `Nickname` itself to fall back.
-- **`Find` falling back to a nickname only one contact holds, or nicknames joining IDs and aliases as unique names**: adding a second contact with the same nickname would silently stop a search word working, or shared nicknames would be reported and couldn't hold spaces. The user kept `Find` to aliases and IDs.
+- **`Find` falling back to a nickname only one contact holds, or nicknames joining IDs and aliases as unique names**: adding a second contact with the same nickname would silently stop a search word working, or shared nicknames would be reported and couldn't hold spaces. The user kept `Find` to unique names, which are now aliases only.
 - **`nickname` as a team field**: the user asked for it on all contacts.
 - How a mention's text holds a template's Markdown:
   - **Plain text, shown as written**: the first design; the user asked that a template's Markdown show as styling wherever a mention shows.
@@ -697,7 +717,7 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
   - **The phone's card shows its own, smaller content**: the common fields and each value's text would have two homes, and the cards would drift apart.
   - **A new reference type, such as a group name and an ID, for the contact a value names** (decided by the session, a decision to confirm): the screens find the group through `Groups`, as they do for `ContactOf`.
 - How search orders its matches, decided by the session:
-  - **Only by full name, then ID**, the earlier rule: a word in many people's `reportsTo`, such as a manager's alias, fills the seven "@" choices before a contact whose own name starts with it.
+  - **Only by full name, then the contact's name**, the earlier rule: a word in many people's `reportsTo`, such as a manager's alias, fills the seven "@" choices before a contact whose own name starts with it.
   - **Ranking only the "@" list's choices, leaving search by full name**: the "@" list and the MCP server's search would give two orders for the same text, and the rule would live in a caller.
   - **Two ranks, names and other fields**: a contact whose alias only holds the word inside it, such as "min" in `aleeming`, would still come before one whose first name is Min.
   - **A score for how much of a name the word covers, or for how close the match is**: harder to predict and to test, for a list of seven where three ranks already put the expected contact first.

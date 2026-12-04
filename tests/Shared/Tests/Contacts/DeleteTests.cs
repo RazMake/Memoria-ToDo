@@ -15,9 +15,9 @@ public sealed class DeleteTests
     public DeleteTests()
     {
         f.SeedGroup("team", 1000,
-            ContactFiles.Person("1", "Ana", ("alias", "anap")),
-            ContactFiles.Person("2", "Bo", ("reportsTo", "anap")),
-            ContactFiles.Person("3", "Cy", ("reportsTo", "1")));
+            ContactFiles.Person("1", "Ana", ("employeeId", "E-1")),
+            ContactFiles.Person("2", "Bo", ("reportsTo", "1")),
+            ContactFiles.Person("3", "Cy", ("reportsTo", "E-1")));
         f.SeedGroup("friends", 2000, ContactFiles.Person("4", "Di"));
         f.SeedMe(100, ContactFiles.Person("42", "Me"));
         f.Load();
@@ -31,8 +31,8 @@ public sealed class DeleteTests
 
         f.Contacts.Delete("team", "2");
 
-        Assert.Equal(["1", "3"], ContactsFixture.Ids(f.Group("team").Members));
-        Assert.Equal(["1", "3"], f.Parsed(ContactsFixture.TeamFile).Ids);
+        Assert.Equal(["1", "3"], ContactsFixture.Aliases(f.Group("team").Members));
+        Assert.Equal(["1", "3"], f.Parsed(ContactsFixture.TeamFile).Aliases);
         Assert.Equal([ContactsFixture.TeamFile], f.Written);
         Assert.Equal(friendsBefore, f.Bytes(FriendsFile));
         Assert.Null(f.Contacts.Find("2"));
@@ -52,7 +52,7 @@ public sealed class DeleteTests
 
         Assert.Equal([teamUpper], f.Written);
         Assert.Equal(lower, f.Bytes(ContactsFixture.TeamFile));
-        Assert.Equal(["T1"], ContactsFixture.Ids(f.Group("Team").Members));
+        Assert.Equal(["T1"], ContactsFixture.Aliases(f.Group("Team").Members));
     }
 
     [Fact]
@@ -101,12 +101,12 @@ public sealed class DeleteTests
     [InlineData("nobody", "1")]
     [InlineData("team", "99")]
     [InlineData("friends", "1")]
-    public void Rejects_the_user_s_own_contact_an_unknown_group_or_an_unknown_ID_and_writes_nothing(string group, string id)
+    public void Rejects_the_user_s_own_contact_an_unknown_group_or_an_unknown_alias_and_writes_nothing(string group, string alias)
     {
         var before = f.Snapshot();
         var notices = f.Notices.Count;
 
-        Assert.Throws<ArgumentException>(() => f.Contacts.Delete(group, id));
+        Assert.Throws<ArgumentException>(() => f.Contacts.Delete(group, alias));
 
         f.AssertNothingWritten();
         Assert.Equal(before, f.Snapshot());
@@ -154,6 +154,6 @@ public sealed class DeleteTests
         Assert.Throws<InvalidOperationException>(() => f.Repository.Locked(_ => { f.Contacts.Delete("team", "1"); }));
 
         f.AssertNothingWritten();
-        Assert.Equal(["1", "2", "3"], ContactsFixture.Ids(f.Group("team").Members));
+        Assert.Equal(["1", "2", "3"], ContactsFixture.Aliases(f.Group("team").Members));
     }
 }

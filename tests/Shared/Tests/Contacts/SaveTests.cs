@@ -37,23 +37,23 @@ public sealed class SaveTests
     }
 
     [Fact]
-    public void Replaces_the_contact_with_the_same_ID()
+    public void Replaces_the_contact_with_the_same_alias()
     {
         f.Contacts.Save("team", new Contact("1", "Ana Popa", Title: "Lead"));
 
-        Assert.Equal(["1", "2"], ContactsFixture.Ids(f.Group("team").Members));
+        Assert.Equal(["1", "2"], ContactsFixture.Aliases(f.Group("team").Members));
         Assert.Equal(new Contact("1", "Ana Popa", Title: "Lead"), f.Member("team", "1"));
-        Assert.Equal("Ana Popa", f.Parsed(ContactsFixture.TeamFile).WithId("1")["fullName"]);
-        Assert.Equal("Lead", f.Parsed(ContactsFixture.TeamFile).WithId("1")["title"]);
+        Assert.Equal("Ana Popa", f.Parsed(ContactsFixture.TeamFile).WithAlias("1")["fullName"]);
+        Assert.Equal("Lead", f.Parsed(ContactsFixture.TeamFile).WithAlias("1")["title"]);
     }
 
     [Fact]
-    public void Adds_a_contact_whose_ID_the_group_does_not_hold()
+    public void Adds_a_contact_whose_alias_the_group_does_not_hold()
     {
-        f.Contacts.Save("team", new Contact("7", "Zoe", Alias: "zz"));
+        f.Contacts.Save("team", new Contact("7", "Zoe", EmployeeId: "zz"));
 
-        Assert.Equal(["1", "2", "7"], ContactsFixture.Ids(f.Group("team").Members));
-        Assert.Equal(["1", "2", "7"], f.Parsed(ContactsFixture.TeamFile).Ids);
+        Assert.Equal(["1", "2", "7"], ContactsFixture.Aliases(f.Group("team").Members));
+        Assert.Equal(["1", "2", "7"], f.Parsed(ContactsFixture.TeamFile).Aliases);
     }
 
     [Fact]
@@ -70,11 +70,11 @@ public sealed class SaveTests
     [Fact]
     public void Shows_the_saved_contact_in_Find_and_Search()
     {
-        f.Contacts.Save("friends", new Contact("3", "Cyrus", Alias: "cy", Title: "Painter"));
+        f.Contacts.Save("friends", new Contact("3", "Cyrus", EmployeeId: "cy", Title: "Painter"));
 
-        Assert.Equal("Cyrus", f.Contacts.Find("cy")?.FullName);
         Assert.Equal("Cyrus", f.Contacts.Find("3")?.FullName);
-        Assert.Equal(["3"], ContactsFixture.Ids(f.Contacts.Search("painter")));
+        Assert.Null(f.Contacts.Find("cy"));
+        Assert.Equal(["3"], ContactsFixture.Aliases(f.Contacts.Search("painter")));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class SaveTests
     {
         f.Contacts.Save("team", new Contact("1", "Zed"));
 
-        Assert.Equal(["2", "1"], ContactsFixture.Ids(f.Group("team").Members));
+        Assert.Equal(["2", "1"], ContactsFixture.Aliases(f.Group("team").Members));
     }
 
     [Fact]
@@ -94,11 +94,11 @@ public sealed class SaveTests
 
         f.Contacts.Save("empty", new Contact("8", "Hal"));
 
-        Assert.Equal(["8"], ContactsFixture.Ids(f.Group("empty").Members));
+        Assert.Equal(["8"], ContactsFixture.Aliases(f.Group("empty").Members));
     }
 
     [Fact]
-    public void Saves_the_user_s_own_contact_when_its_ID_stays()
+    public void Saves_the_user_s_own_contact_when_its_alias_stays()
     {
         f.SeedMe(100, ContactFiles.Person("42", "Me"));
         f.Load();

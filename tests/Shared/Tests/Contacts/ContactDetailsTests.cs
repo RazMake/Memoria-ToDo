@@ -19,7 +19,7 @@ public sealed class ContactDetailsTests
     private static ContactDetailField Field(ContactDetails details, string label) => details.Fields.Single(field => field.Label == label);
 
     private void GiveAnaEveryField() =>
-        f.Contacts.Save("team", f.Member("team", "ana") with
+        f.Contacts.Save("team", f.Member("team", "anap") with
         {
             FirstName = "Ana", Nickname = "Annie", LevelId = "L5", WorkingType = "Remote",
             TeamMemberSince = new DateOnly(2023, 6, 1), ExitDate = new DateOnly(2026, 1, 31),
@@ -53,7 +53,7 @@ public sealed class ContactDetailsTests
     [Fact]
     public void Leaves_out_the_fields_with_no_value()
     {
-        Assert.Equal(["ID", "Full name", "Title", "Reports to"], Labels(f.DetailsOf("team", "bob")));
+        Assert.Equal(["Alias", "Full name", "Title", "Reports to"], Labels(f.DetailsOf("team", "bob")));
     }
 
     [Fact]
@@ -63,18 +63,18 @@ public sealed class ContactDetailsTests
 
         Assert.Equal(
             [
-                "ID", "Alias", "Full name", "First name", "Nickname", "Title", "Location", "Level", "Working type", "Pronouns", "Career path",
+                "Alias", "Employee ID", "Full name", "First name", "Nickname", "Title", "Location", "Level", "Working type", "Pronouns", "Career path",
                 "Reports to", "Direct reports", "Day start time", "Level start date", "Team member since", "Exit date",
             ],
-            Labels(f.DetailsOf("team", "ana")));
+            Labels(f.DetailsOf("team", "anap")));
     }
 
     [Fact]
     public void Shows_the_stored_nickname_and_none_for_a_contact_with_only_a_first_name()
     {
-        f.Contacts.Save("team", f.Member("team", "ana") with { FirstName = "Ana" });
+        f.Contacts.Save("team", f.Member("team", "anap") with { FirstName = "Ana" });
 
-        var details = f.DetailsOf("team", "ana");
+        var details = f.DetailsOf("team", "anap");
 
         Assert.DoesNotContain("Nickname", Labels(details));
         Assert.Equal("Ana", Assert.Single(Field(details, "First name").Values).Text);
@@ -93,7 +93,7 @@ public sealed class ContactDetailsTests
     [Fact]
     public void Shows_team_fields_of_a_contact_in_a_team_group()
     {
-        Assert.Contains("Cluj", Texts(f.DetailsOf("team", "ana")));
+        Assert.Contains("Cluj", Texts(f.DetailsOf("team", "anap")));
     }
 
     [Fact]
@@ -110,10 +110,10 @@ public sealed class ContactDetailsTests
     [Fact]
     public void Direct_reports_come_right_after_Reports_to_and_are_not_common()
     {
-        var labels = Labels(f.DetailsOf("team", "ana")).ToList();
+        var labels = Labels(f.DetailsOf("team", "anap")).ToList();
 
         Assert.Equal(labels.IndexOf("Reports to") + 1, labels.IndexOf("Direct reports"));
-        Assert.False(Field(f.DetailsOf("team", "ana"), "Direct reports").IsCommon);
+        Assert.False(Field(f.DetailsOf("team", "anap"), "Direct reports").IsCommon);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class ContactDetailsTests
     {
         var details = f.DetailsOf("me", "razvanp");
 
-        Assert.Equal(["ID", "Full name", "Title", "Direct reports"], Labels(details));
+        Assert.Equal(["Alias", "Full name", "Title", "Direct reports"], Labels(details));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ContactDetailsTests
     {
         f.Contacts.Save("friends", f.Member("friends", "dan") with { ReportsTo = "anap" });
 
-        var values = Field(f.DetailsOf("team", "ana"), "Direct reports").Values;
+        var values = Field(f.DetailsOf("team", "anap"), "Direct reports").Values;
 
         Assert.Equal(["Bob Stan", "Dan Rus"], values.Select(value => value.Text));
         Assert.Same(f.Member("team", "bob"), values[0].Contact);
@@ -150,13 +150,13 @@ public sealed class ContactDetailsTests
         var value = Assert.Single(Field(f.DetailsOf("team", "bob"), "Reports to").Values);
 
         Assert.Equal("Ana Pop", value.Text);
-        Assert.Same(f.Member("team", "ana"), value.Contact);
+        Assert.Same(f.Member("team", "anap"), value.Contact);
     }
 
     [Fact]
-    public void Reports_to_finds_a_manager_in_another_group_by_ID()
+    public void Reports_to_finds_a_manager_in_another_group_by_alias()
     {
-        var value = Assert.Single(Field(f.DetailsOf("team", "ana"), "Reports to").Values);
+        var value = Assert.Single(Field(f.DetailsOf("team", "anap"), "Reports to").Values);
 
         Assert.Equal("Razvan Popov", value.Text);
         Assert.Same(f.Member("me", "razvanp"), value.Contact);
@@ -176,7 +176,7 @@ public sealed class ContactDetailsTests
     [Fact]
     public void A_deleted_manager_leaves_the_name_as_written_for_those_who_reported_to_it()
     {
-        f.Contacts.Delete("team", "ana");
+        f.Contacts.Delete("team", "anap");
 
         var value = Assert.Single(Field(f.DetailsOf("team", "bob"), "Reports to").Values);
 
@@ -187,7 +187,7 @@ public sealed class ContactDetailsTests
     [Fact]
     public void A_key_field_shows_its_entrys_name_or_its_key_when_the_entry_has_no_name()
     {
-        var details = f.DetailsOf("team", "ana");
+        var details = f.DetailsOf("team", "anap");
 
         Assert.Equal("Software Engineer", Assert.Single(Field(details, "Career path").Values).Text);
         Assert.Equal("she", Assert.Single(Field(details, "Pronouns").Values).Text);
@@ -221,10 +221,10 @@ public sealed class ContactDetailsTests
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("en-US");
-            Assert.Equal("3/14/2024", Assert.Single(Field(f.DetailsOf("team", "ana"), "Level start date").Values).Text);
+            Assert.Equal("3/14/2024", Assert.Single(Field(f.DetailsOf("team", "anap"), "Level start date").Values).Text);
 
             CultureInfo.CurrentCulture = new CultureInfo("de-DE");
-            Assert.Equal("14.03.2024", Assert.Single(Field(f.DetailsOf("team", "ana"), "Level start date").Values).Text);
+            Assert.Equal("14.03.2024", Assert.Single(Field(f.DetailsOf("team", "anap"), "Level start date").Values).Text);
         }
         finally
         {
@@ -235,17 +235,17 @@ public sealed class ContactDetailsTests
     [Fact]
     public void Shows_every_other_field_as_the_file_writes_it()
     {
-        var details = f.DetailsOf("team", "ana");
+        var details = f.DetailsOf("team", "anap");
 
         Assert.Equal("09:30", Assert.Single(Field(details, "Day start time").Values).Text);
         Assert.Equal("anap", Assert.Single(Field(details, "Alias").Values).Text);
-        Assert.Equal("ana", Assert.Single(Field(details, "ID").Values).Text);
+        Assert.Equal("E-17", Assert.Single(Field(details, "Employee ID").Values).Text);
     }
 
     [Fact]
     public void Gives_no_contact_for_a_value_that_names_none()
     {
-        var details = f.DetailsOf("team", "ana");
+        var details = f.DetailsOf("team", "anap");
 
         Assert.All(details.Fields.Where(field => field.Label is not ("Reports to" or "Direct reports")).SelectMany(field => field.Values),
             value => Assert.Null(value.Contact));
@@ -254,7 +254,7 @@ public sealed class ContactDetailsTests
     [Fact]
     public void Marks_a_field_common_as_its_field_does()
     {
-        var common = f.DetailsOf("team", "ana").Fields.Where(field => field.IsCommon).Select(field => field.Label);
+        var common = f.DetailsOf("team", "anap").Fields.Where(field => field.IsCommon).Select(field => field.Label);
 
         Assert.Equal(["Alias", "Title", "Pronouns", "Career path", "Reports to"], common);
     }
@@ -265,7 +265,7 @@ public sealed class ContactDetailsTests
     public void Of_rejects_a_null_argument()
     {
         var group = f.Group("team");
-        var contact = f.Member("team", "ana");
+        var contact = f.Member("team", "anap");
 
         Assert.Throws<ArgumentNullException>(() => ContactDetails.Of(null!, group, contact));
         Assert.Throws<ArgumentNullException>(() => ContactDetails.Of(f.Contacts, null!, contact));

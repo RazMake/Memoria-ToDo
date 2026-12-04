@@ -129,7 +129,7 @@ public sealed class DataTypeTests
 
         f.Contacts.Save("team", f.Member("team", "1") with { Title = "Lead" });
 
-        var saved = f.Parsed(ContactsFixture.TeamFile).WithId("1");
+        var saved = f.Parsed(ContactsFixture.TeamFile).WithAlias("1");
         Assert.Equal("xe", saved["pronounsKey"]);
         Assert.Equal("zz", saved["careerPathKey"]);
         Assert.Equal("Lead", saved["title"]);

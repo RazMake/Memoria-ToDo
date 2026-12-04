@@ -53,7 +53,7 @@ Tasks' and Contacts' `Changed` notices are raised on the thread of the call that
 
 The Local API follows [Logging's](logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) rules, under the component name `Local API`:
 
-- **Each call logs one Information entry when it ends**, with its method, the IDs it acts on, its status, and its duration. The IDs include `GetContact`'s ID or alias and `SaveContact`'s contact ID, never a contact's other data. The change itself is logged once by Tasks or Contacts.
+- **Each call logs one Information entry when it ends**, with its method, the IDs it acts on, its status, and its duration. The IDs include `GetContact`'s alias and `SaveContact`'s contact alias, never a contact's other data. The change itself is logged once by Tasks or Contacts.
 - **A call that ends with a status the program caused**, such as `NOT_FOUND` or `ABORTED`, logs a Warning. `INTERNAL` logs an Error with the exception. A call the program cancelled isn't a failure, so its one entry stays at Information.
 - **The server's start and stop log at Information**, with the pipe's name. A server that can't start logs an Error.
 - **A stream logs when it opens and when it closes**, never once per notice. A stream the app's stop cuts short ends with `UNAVAILABLE`, and its close logs at Information, since the program didn't cause it. Decided by the implementation, to confirm.

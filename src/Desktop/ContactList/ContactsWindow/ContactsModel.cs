@@ -108,15 +108,15 @@ internal sealed class ContactsModel
     public void Refresh() => Rebuild();
 
     /// <summary>Selects the contact; asks first when the form has changes. False when the selection stays.</summary>
-    public bool Select(string groupName, string id)
+    public bool Select(string groupName, string alias)
     {
-        if (!Exists(groupName, id))
+        if (!Exists(groupName, alias))
         {
             return false;
         }
 
         _message = null;
-        if (_form is { IsNew: false } form && form.GroupName == groupName && form["id"] == id)
+        if (_form is { IsNew: false } form && form.GroupName == groupName && form["alias"] == alias)
         {
             return true;
         }
@@ -126,13 +126,13 @@ internal sealed class ContactsModel
             return false;
         }
 
-        Show(new ContactRef(groupName, id));
+        Show(new ContactRef(groupName, alias));
         return true;
     }
 
     /// <summary>Selects the contact a details value names, as <see cref="Select(string, string)"/> does in the group that holds it. False when no group holds it any more.</summary>
     public bool Select(Contact contact) =>
-        _loaded.FirstOrDefault(group => group.Members.Contains(contact)) is { } owner && Select(owner.Name, contact.Id);
+        _loaded.FirstOrDefault(group => group.Members.Contains(contact)) is { } owner && Select(owner.Name, contact.Alias);
 
     /// <summary>Opens the form on the selected contact. False when nothing is selected or the user cancels.</summary>
     public bool BeginEdit()
@@ -189,7 +189,7 @@ internal sealed class ContactsModel
         }
 
         _form = null;
-        Show(new ContactRef(form.GroupName, contact.Id));
+        Show(new ContactRef(form.GroupName, contact.Alias));
         return true;
     }
 
@@ -202,8 +202,8 @@ internal sealed class ContactsModel
             return false;
         }
 
-        var (group, id) = (_selected.GroupName, _selected.Contact.Id);
-        if (!Run(() => _contacts.Delete(group, id), group))
+        var (group, alias) = (_selected.GroupName, _selected.Contact.Alias);
+        if (!Run(() => _contacts.Delete(group, alias), group))
         {
             return false;
         }
@@ -258,8 +258,8 @@ internal sealed class ContactsModel
         return true;
     }
 
-    private bool Exists(string groupName, string id) =>
-        _loaded.Any(group => group.Name == groupName && group.Members.Any(member => member.Id == id));
+    private bool Exists(string groupName, string alias) =>
+        _loaded.Any(group => group.Name == groupName && group.Members.Any(member => member.Alias == alias));
 
     // Selects the contact, emptying the search when it would hide the contact.
     private void Show(ContactRef contact)
@@ -301,11 +301,11 @@ internal sealed class ContactsModel
         if (_selectedRef is { } selected)
         {
             _selected = _groups.Where(group => group.Name == selected.GroupName).SelectMany(group => group.Contacts)
-                .FirstOrDefault(row => row.Contact.Id == selected.Id);
+                .FirstOrDefault(row => row.Contact.Alias == selected.Alias);
             if (_selected is null && keepHidden)
             {
                 var group = _loaded.FirstOrDefault(g => g.Name == selected.GroupName);
-                var member = group?.Members.FirstOrDefault(m => m.Id == selected.Id);
+                var member = group?.Members.FirstOrDefault(m => m.Alias == selected.Alias);
                 _selected = member is null ? null : new ListedContact(selected.GroupName, member);
                 visible = _selected is null;
             }

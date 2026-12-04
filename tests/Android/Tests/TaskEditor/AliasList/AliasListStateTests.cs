@@ -57,9 +57,9 @@ public sealed class AliasListState_the_alias_list
     public AliasListState_the_alias_list()
     {
         _services.UseContacts(["{fullName}", "{firstName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Stan"),
-            ContactFiles.Person("cris", "Cris Ilie", ("alias", "ci")),
+            ContactFiles.Person("ci", "Cris Ilie"),
             ContactFiles.Person("dan", "Dan Rus"),
             ContactFiles.Person("eva", "Eva Mic"),
             ContactFiles.Person("fay", "Fay Nan"),

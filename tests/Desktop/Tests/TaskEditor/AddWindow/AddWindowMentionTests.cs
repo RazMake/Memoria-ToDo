@@ -17,8 +17,8 @@ namespace Memoria.ToDo.Desktop.TaskEditor.Tests.AddWindow;
 [Collection(ScreenTests.Collection)]
 public class AddWindowMentionTests
 {
-    private const string Ana = "[Ana Pop](contact:ana \"{fullName}\")";
-    private const string AnaOld = "[Old Name](contact:ana \"{fullName}\")";
+    private const string Ana = "[Ana Pop](contact:anap \"{fullName}\")";
+    private const string AnaOld = "[Old Name](contact:anap \"{fullName}\")";
 
     [WpfFact]
     public async Task Path_8_the_at_sign_lists_contacts_to_choose_and_a_mention_is_one_chip_that_saves_as_Markdown()
@@ -26,7 +26,7 @@ public class AddWindowMentionTests
         using var screen = new AddScreen();
         screen.Services.UseContacts(
             ["{fullName} ({title})", "{firstName}", "{fullName} (_{alias}_)"],
-            ContactFiles.Person("ana", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer"), ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan", ("firstName", "Bob")));
         var task = screen.Services.AddTaskTitled($"Call {AnaOld} today");
         screen.Show();

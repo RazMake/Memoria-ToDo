@@ -13,7 +13,7 @@ public static class ContactAliasList
     /// <summary>
     /// Typing "@" in <paramref name="field"/> lists contacts from <paramref name="contacts"/> in a dropdown under it, each as its full name
     /// and alias, narrowing as the user types, with no template button. A tap on a contact leaves Contacts' search word for it, "@" and its
-    /// alias or ID, in place of the "@" and what was typed after it, with the cursor after it. Back closes the open list before
+    /// alias, in place of the "@" and what was typed after it, with the cursor after it. Back closes the open list before
     /// <paramref name="screen"/> sees it. The list closes when nothing matches, and when the field loses the focus. Logs to
     /// <paramref name="logger"/>. Call once per field, on the UI thread; the list lives as long as the field.
     /// Throws <see cref="ArgumentNullException"/> when an argument is null.

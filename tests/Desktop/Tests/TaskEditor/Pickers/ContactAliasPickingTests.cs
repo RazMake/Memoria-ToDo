@@ -29,9 +29,9 @@ public class ContactAliasPickingTests
 
     private void UseContacts() =>
         _services.UseContacts(["{fullName} ({title})", "{firstName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("title", "Engineer")),
+            ContactFiles.Person("anap", "Ana Pop", ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan"),
-            ContactFiles.Person("cris", "Cris Ilie", ("alias", "ci")),
+            ContactFiles.Person("ci", "Cris Ilie"),
             ContactFiles.Person("dan", "Dan Rus"),
             ContactFiles.Person("eva", "Eva Mic"),
             ContactFiles.Person("fay", "Fay Nan"),

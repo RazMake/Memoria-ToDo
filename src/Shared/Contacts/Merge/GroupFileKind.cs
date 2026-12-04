@@ -1,6 +1,6 @@
 namespace Memoria.ToDo.Shared.Contacts;
 
-/// <summary>Group files, including "me.json": contacts merge by ID and field, and the position and unknown fields by field.</summary>
+/// <summary>Group files, including "me.json": contacts merge by alias and field, and the position and unknown fields by field.</summary>
 internal sealed class GroupFileKind : ContactFileKind<GroupFile>
 {
     public override bool Holds(IReadOnlyList<string> parts) =>
@@ -15,7 +15,7 @@ internal sealed class GroupFileKind : ContactFileKind<GroupFile>
         var top = ObjectFields.Merge(basis?.Top(), local.Top(), remote.Top());
         var members = local.IsMe
             ? new List<ObjectFields> { ObjectFields.Merge(basis?.Members[0].Fields, local.Members[0].Fields, remote.Members[0].Fields) }
-            : KeyedMerge.Merge(basis?.Members.Select(member => member.Fields), local.Members.Select(member => member.Fields),
+            : KeyedMerge.Merge("alias", basis?.Members.Select(member => member.Fields), local.Members.Select(member => member.Fields),
                 remote.Members.Select(member => member.Fields));
         return GroupFile.Of(local.Name, top, members.Select(StoredContact.FromFields));
     }

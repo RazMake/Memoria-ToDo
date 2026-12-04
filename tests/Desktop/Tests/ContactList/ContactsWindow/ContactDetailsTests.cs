@@ -57,7 +57,7 @@ public class ContactDetailsTests
 
         model.Select(target);
 
-        Assert.Equal("ana", model.Selected!.Contact.Id);
+        Assert.Equal("ana", model.Selected!.Contact.Alias);
         Assert.Equal("Ana Pop", model.Details!.Heading);
     }
 

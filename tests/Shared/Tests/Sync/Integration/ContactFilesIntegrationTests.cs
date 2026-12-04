@@ -36,7 +36,7 @@ public sealed class ContactFilesIntegrationTests
     }
 
     private static IReadOnlyDictionary<string, string> AnaOnDisk(Device device) =>
-        ContactFiles.Read(File.ReadAllBytes(Path.Combine(device.CloneFolder, "autocomplete", "contacts", "team.json"))).WithId("1");
+        ContactFiles.Read(File.ReadAllBytes(Path.Combine(device.CloneFolder, "autocomplete", "contacts", "team.json"))).WithAlias("1");
 
     private static async Task<Device> ConfiguredAsync(SyncWorld world, string name)
     {
@@ -60,7 +60,7 @@ public sealed class ContactFilesIntegrationTests
             Assert.Equal(SyncState.Idle, (await b.Sync.SyncNowAsync(ct).WaitAsync(Bound, ct)).State);
             Assert.Equal(SyncState.Idle, (await a.Sync.SyncNowAsync(ct).WaitAsync(Bound, ct)).State);
 
-            var onOrigin = ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithId("1");
+            var onOrigin = ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithAlias("1");
             foreach (var ana in new[] { onOrigin, AnaOnDisk(a), AnaOnDisk(b) })
             {
                 Assert.Equal("Lead", ana["title"]);
@@ -112,7 +112,7 @@ public sealed class ContactFilesIntegrationTests
             Assert.Equal(SyncState.Idle, status.State);
             Assert.Empty(status.SkippedFiles);
             Assert.Equal("Lead", AnaOnDisk(a)["title"]);
-            Assert.Equal("Lead", ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithId("1")["title"]);
+            Assert.Equal("Lead", ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithAlias("1")["title"]);
             Assert.Equal("notes v2", File.ReadAllText(Path.Combine(a.CloneFolder, "autocomplete", "notes.md")));
             Assert.Equal("[1]", File.ReadAllText(Path.Combine(a.CloneFolder, "autocomplete", "contacts", "dataTypes", "unknown.json")));
             Assert.Equal("{\"v\":2}", File.ReadAllText(Path.Combine(a.CloneFolder, "autocomplete", "contacts", "deeper", "team.json")));
@@ -155,7 +155,7 @@ public sealed class ContactFilesIntegrationTests
 
             Assert.Equal(SyncState.Error, status.State);
             Assert.True(status.HasPendingChanges);
-            Assert.Equal("Dev", ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithId("1")["title"]);
+            Assert.Equal("Dev", ContactFiles.Read(world.Origin.ReadBytesOnMain(Team)!).WithAlias("1")["title"]);
         }, path => OriginRepository.CreateWith(path, Seed()));
     }
 

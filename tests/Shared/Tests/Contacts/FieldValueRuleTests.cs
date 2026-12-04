@@ -8,10 +8,10 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 public sealed class FieldValueRuleTests
 {
     private static readonly string[] TextFields =
-        ["id", "alias", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate"];
+        ["alias", "employeeId", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate"];
 
     private static readonly string[] FreeTextFields =
-        ["id", "alias", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo"];
+        ["alias", "employeeId", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey", "careerPathKey", "reportsTo"];
 
     private static readonly string[] DateFields = ["levelStartDate", "teamMemberSince", "exitDate"];
 
@@ -54,10 +54,10 @@ public sealed class FieldValueRuleTests
 
     private void SeedWithRaw(string field, string rawValue)
     {
-        var id = field == "id" ? rawValue : "\"1\"";
+        var alias = field == "alias" ? rawValue : "\"1\"";
         var fullName = field == "fullName" ? rawValue : "\"Ana\"";
-        var extra = field is "id" or "fullName" ? "" : $", \"{field}\": {rawValue}";
-        f.Seed(ContactsFixture.TeamFile, $$"""{ "version": 1, "position": 1000, "members": [ { "id": {{id}}, "fullName": {{fullName}}{{extra}} } ] }""");
+        var extra = field is "alias" or "fullName" ? "" : $", \"{field}\": {rawValue}";
+        f.Seed(ContactsFixture.TeamFile, $$"""{ "version": 1, "position": 1000, "members": [ { "alias": {{alias}}, "fullName": {{fullName}}{{extra}} } ] }""");
     }
 
     [Theory]
@@ -90,26 +90,38 @@ public sealed class FieldValueRuleTests
     [InlineData("a:b")]
     [InlineData("é")]
     [InlineData("a,b")]
-    public void Skips_a_file_whose_id_or_alias_has_a_character_other_than_letters_digits_dash_underscore_and_dot(string name)
+    public void Skips_a_file_whose_alias_has_a_character_other_than_letters_digits_dash_underscore_and_dot(string name)
     {
         f.SeedGroup("team", 1000, ContactFiles.Person(name, "Ana"));
-        f.SeedGroup("friends", 2000, ContactFiles.Person("2", "Bo", ("alias", name)));
 
         f.Load();
 
         f.AssertSkipped(ContactsFixture.TeamFile);
-        f.AssertSkipped($"{ContactsFixture.Folder}/friends.json");
         Assert.Empty(f.Contacts.Groups);
     }
 
     [Fact]
-    public void Loads_an_id_and_an_alias_made_of_letters_digits_dash_underscore_and_dot()
+    public void Loads_an_alias_made_of_letters_digits_dash_underscore_and_dot()
     {
-        f.SeedGroup("team", 1000, ContactFiles.Person("Ab-9_x.Y", "Ana", ("alias", "Z.z-1_")));
+        f.SeedGroup("team", 1000, ContactFiles.Person("Ab-9_x.Y", "Ana"));
 
         f.Load();
 
-        Assert.Equal([new Contact("Ab-9_x.Y", "Ana", Alias: "Z.z-1_")], f.Group("team").Members);
+        Assert.Equal([new Contact("Ab-9_x.Y", "Ana")], f.Group("team").Members);
+    }
+
+    [Theory]
+    [InlineData("a b")]
+    [InlineData("é")]
+    [InlineData("a:b/c,d")]
+    [InlineData("E-17")]
+    public void Loads_an_employee_ID_of_any_one_line_text_since_it_is_not_an_address(string employeeId)
+    {
+        f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana", ("employeeId", employeeId)));
+
+        f.Load();
+
+        Assert.Equal([new Contact("ana", "Ana", EmployeeId: employeeId)], f.Group("team").Members);
     }
 
     [Theory]

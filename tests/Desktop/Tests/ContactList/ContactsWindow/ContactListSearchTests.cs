@@ -95,7 +95,7 @@ public class ContactListSearchTests
 
         model.SearchText = "stan";
 
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class ContactListSearchTests
 
         Assert.True(selected);
         Assert.Equal("", model.SearchText);
-        Assert.Equal("ana", model.Selected!.Contact.Id);
+        Assert.Equal("ana", model.Selected!.Contact.Alias);
         Assert.Equal(["Me", "Team", "Ex-Team", "Friends", "Empty"], model.Groups.Select(group => group.Heading));
     }
 
@@ -134,7 +134,7 @@ public class ContactListSearchTests
         model.Select("team", "ana");
 
         Assert.Equal("a", model.SearchText);
-        Assert.Equal("ana", model.Selected!.Contact.Id);
+        Assert.Equal("ana", model.Selected!.Contact.Alias);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class ContactListSearchTests
         model.Select(report);
 
         Assert.Equal("", model.SearchText);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
     }
 
     [Theory]

@@ -16,7 +16,7 @@ public sealed class TaskViewLongPressUxTests(ITestOutputHelper output)
     public async Task long_pressing_selects_a_title_word_or_opens_a_mentions_card_even_after_memory_is_collected_and_a_tapped_description_image_opens_a_viewer_that_back_closes()
     {
         var services = new TaskViewTestServices();
-        services.UseContacts(ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("location", "Cluj")));
+        services.UseContacts(ContactFiles.Person("anap", "Ana Pop", ("location", "Cluj")));
         services.Add($"Plan budget with {TaskViewTestServices.OldAna}", $"Talk to {TaskViewTestServices.OldAna}");
         await MainThread.InvokeOnMainThreadAsync(() => services.Screen());
         await using var screen = await NativeScreen<TaskViewActivity>.ShowAsync();
@@ -100,7 +100,7 @@ public sealed class TaskViewLongPressUxTests(ITestOutputHelper output)
         });
         await screen.CheckAsync(_ =>
         {
-            services.Views.Single().LongPress("contact:ana");
+            services.Views.Single().LongPress("contact:anap");
         });
         await screen.CheckAsync(_ =>
         {

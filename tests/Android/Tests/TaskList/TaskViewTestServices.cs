@@ -49,14 +49,14 @@ internal sealed class TaskViewTestServices : TasksOverFakeFiles
     public void ChangeContacts(params string[] members) => Contacts.ChangeContacts(Files, Clone, members);
 
     /// <summary>A mention of Ana as stored, with text that is no longer her current one.</summary>
-    public const string OldAna = "[Old Name](contact:ana \"{fullName}\")";
+    public const string OldAna = "[Old Name](contact:anap \"{fullName}\")";
 
     /// <summary>A mention of Bob as stored, with text that is no longer his current one.</summary>
-    public const string OldBob = "[Old Bob](contact:bob \"{fullName}\")";
+    public const string OldBob = "[Old Bob](contact:bobby \"{fullName}\")";
 
-    public static string Ana(string fullName = "Ana Pop", string alias = "anap") => ContactFiles.Person("ana", fullName, ("alias", alias));
+    public static string Ana(string fullName = "Ana Pop") => ContactFiles.Person("anap", fullName);
 
-    public static string Bob(string fullName = "Bob Stan", string alias = "bobby") => ContactFiles.Person("bob", fullName, ("alias", alias));
+    public static string Bob(string fullName = "Bob Stan") => ContactFiles.Person("bobby", fullName);
 
     public FakeSyncService Sync { get; } = new();
     public FakeTagOrder TagOrder { get; } = new();

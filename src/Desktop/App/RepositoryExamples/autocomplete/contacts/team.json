@@ -3,7 +3,8 @@
   "position": 1000,
   "members": [
     {
-      "id": "ana-example",
+      "alias": "ana",
+      "employeeId": "E-1001",
       "fullName": "Ana Example",
       "firstName": "Ana",
       "nickname": "Annie",
@@ -13,13 +14,14 @@
       "workingType": "Full-time",
       "pronounsKey": "she-her",
       "careerPathKey": "engineer",
-      "reportsTo": "bo-sample",
+      "reportsTo": "bo",
       "dayStartTime": "09:00",
       "levelStartDate": "2025-01-15",
       "teamMemberSince": "2024-03-01"
     },
     {
-      "id": "bo-sample",
+      "alias": "bo",
+      "employeeId": "E-1002",
       "fullName": "Bo Sample",
       "firstName": "Bo",
       "title": "Example Manager",
@@ -33,7 +35,8 @@
       "teamMemberSince": "2022-09-12"
     },
     {
-      "id": "cy-placeholder",
+      "alias": "cy",
+      "employeeId": "E-1003",
       "fullName": "Cy Placeholder",
       "firstName": "Cy",
       "title": "Example Engineer",
@@ -42,7 +45,7 @@
       "workingType": "Part-time",
       "pronounsKey": "he-him",
       "careerPathKey": "engineer",
-      "reportsTo": "bo-sample",
+      "reportsTo": "bo",
       "dayStartTime": "10:00",
       "levelStartDate": "2025-09-01",
       "teamMemberSince": "2025-09-01"

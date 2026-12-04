@@ -1,3 +1,4 @@
+using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Xunit;
 
@@ -77,13 +78,13 @@ public sealed class TaskViewModel_searching_for_contacts
     [Fact]
     public void matches_again_when_the_contacts_change()
     {
-        var task = _services.Add($"Call {TaskViewTestServices.OldAna}");
+        var task = _services.Add("Call [New Bie](contact:newbie \"{fullName}\")");
         _services.Add($"Call {TaskViewTestServices.OldBob}");
         using var model = StartedModel();
-        model.SetSearch("@anita");
+        model.SetSearch("@newbie");
         Assert.Empty(model.OpenTasks);
 
-        _services.ChangeContacts(TaskViewTestServices.Ana(alias: "anita"), TaskViewTestServices.Bob());
+        _services.ChangeContacts(TaskViewTestServices.Ana(), TaskViewTestServices.Bob(), ContactFiles.Person("newbie", "New Bie"));
 
         Assert.Equal([task.Id], Ids(model));
     }

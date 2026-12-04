@@ -26,7 +26,7 @@ Each call follows these rules:
 - **A task carries its ID, title, description, tags, created, updated, and resolved times, and its link address.** Its tags come in the task's order, and its group tag, the first, also comes alone, as [below](#a-tasks-tags-travel-as-a-list-beside-the-older-one-tag-field). Its rank stays inside Tasks: the list's order shows it, and `MoveTask` names neighbors, as [`ITasks.Move`](../../src/Shared/Tasks/ITasks.cs) does.
 - **A contact carries its fields by their file names, with the text the file holds**, through Contacts' public [`ContactFields`](../../src/Shared/Contacts/Fields/ContactFields.cs). The contract never lists the fields, and a contact read and then saved keeps every stored value, including an empty nickname.
 - **`SaveContact` replaces the whole contact**, as the Contact list does, with no check for a newer version, since a contact has no updated time. It replies with the contact as sent, which is what the store saved, without reading it again.
-- **`GetContact` and `MentionOf` find a contact by its ID or its alias.**
+- **Every call that names a contact names it by its alias**, its [one identity](contacts.md#a-required-alias-names-each-contact-and-never-changes) since the user's December 3, 2026 decision. The user decided that version 1 keeps its field names and numbers: `GetContactRequest.name`, `DeleteContactRequest.id`, and `MentionOfRequest.contact_id` now hold the alias, and only an alias ([`contacts.proto`](../../src/Api/Contract/memoria/todo/v1/contacts.proto)). This is the one recorded exception to [version 1 only grows](#version-1-only-grows): a field's meaning changed, not its name, number, or type. A contact's `employeeId` travels in its fields like any other field.
 - **`DeleteContact` with a group that doesn't exist fails with `INVALID_ARGUMENT`**; with a known group that has no such member, `NOT_FOUND`. `MoveGroup` naming a group whose file was skipped fails with `FAILED_PRECONDITION`.
 - **`GetSettings` returns the deletion delay, each tag in use in the tags' order with its color, and the 30 color names.** Each tag's color is either the one you kept or Rendering's default, and is marked as which. `SetTagColor` accepts only those 30 names, spelled exactly, case included; any other fails with `INVALID_ARGUMENT` before anything is written.
 - **Settings calls never answer from defaults that hide a skipped file.** When `settings.json` or `tags.json` was skipped, `GetSettings` fails with `FAILED_PRECONDITION`. `SetDeletionDelay`, `SetTagColor`, and `MoveTag` first check that every file their reply needs can be read; if one was skipped, they fail the same way and change nothing. Each asks Tasks through [`RequireReadableSettings`](tasks.md#a-caller-can-require-readable-settings-files).
@@ -120,7 +120,7 @@ service Contacts {
   rpc ListGroups(ListGroupsRequest) returns (GroupList);
   rpc GetMe(GetMeRequest) returns (Contact);
   rpc SearchContacts(SearchContactsRequest) returns (ContactList);
-  rpc GetContact(GetContactRequest) returns (Contact);   // by ID or alias
+  rpc GetContact(GetContactRequest) returns (Contact);   // by alias
   rpc SaveContact(SaveContactRequest) returns (Contact); // group, contact
   rpc DeleteContact(DeleteContactRequest) returns (DeleteContactResponse);
   rpc MoveGroup(MoveGroupRequest) returns (GroupList);
@@ -218,6 +218,7 @@ export interface MemoriaClient {
 - **A contact message with a field for each contact field**: the field list would live in Contacts and in the contract.
 - **Streams that send the whole list after each change**: a slow reader would queue copies of it.
 - **Paging lists**: one person's tasks and contacts fit in one reply.
+- **A `memoria.todo.v2` package whose contact fields are named `alias`**, kept beside version 1: the app would serve two packages, and version 1's ID fields would have no value left to hold.
 - **A `v2` package where `tag` becomes a list**: every program would move to new generated types for one field, and the app would serve two packages.
 - **Changing `tag`'s type to `repeated string`**: a field's type never changes in version 1, and older programs would read the list wrongly.
 - **`UpdateTask`'s older `tag` replacing only the first tag**: the same request would do something different from before, and an empty `tag` would have no clear meaning, the first tag or all.

@@ -1,7 +1,7 @@
 {
   "id": "019e1f3a-4b10-7c03-8a03-5e0a1b2c3d03",
   "title": "Example: See an image",
-  "description": "An image sits in this task's folder under `images`, and the description links to it:\n\n![An example drawing of a house](images/019e1f3a-4b10-7c03-8a03-5e0a1b2c3d03/019e1f3a-4b10-7c04-8a04-5e0a1b2c3d04.png)\n\nAsk [Cy Placeholder](contact:cy-placeholder \"{fullName}\") when you're not sure, and delete these examples when you no longer need them.",
+  "description": "An image sits in this task's folder under `images`, and the description links to it:\n\n![An example drawing of a house](images/019e1f3a-4b10-7c03-8a03-5e0a1b2c3d03/019e1f3a-4b10-7c04-8a04-5e0a1b2c3d04.png)\n\nAsk [Cy Placeholder](contact:cy \"{fullName}\") when you're not sure, and delete these examples when you no longer need them.",
   "rank": "a2",
   "tags": [
     "example",

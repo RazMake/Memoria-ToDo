@@ -16,8 +16,8 @@ public sealed class VersionRuleTests
     {
         var (path, body) = kind switch
         {
-            "group" => (ContactsFixture.TeamFile, """ "position": 1000, "members": [ { "id": "1", "fullName": "Ana" } ] """),
-            "me" => (ContactsFixture.MeFile, """ "position": 100, "details": { "id": "1", "fullName": "Ana" } """),
+            "group" => (ContactsFixture.TeamFile, """ "position": 1000, "members": [ { "alias": "1", "fullName": "Ana" } ] """),
+            "me" => (ContactsFixture.MeFile, """ "position": 100, "details": { "alias": "1", "fullName": "Ana" } """),
             _ => (ContactsFixture.TemplatesFile, """ "templates": [ "{firstName}" ] """),
         };
         f.Seed(path, "{ " + versionPart + body + " }");
@@ -28,8 +28,8 @@ public sealed class VersionRuleTests
     {
         switch (kind)
         {
-            case "group": Assert.Equal(["1"], ContactsFixture.Ids(f.Group("team").Members)); break;
-            case "me": Assert.Equal("1", f.Contacts.Me?.Id); break;
+            case "group": Assert.Equal(["1"], ContactsFixture.Aliases(f.Group("team").Members)); break;
+            case "me": Assert.Equal("1", f.Contacts.Me?.Alias); break;
             default: Assert.Equal(["{firstName}"], f.Contacts.MentionTemplates); break;
         }
     }

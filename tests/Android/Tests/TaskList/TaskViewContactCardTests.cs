@@ -18,7 +18,7 @@ public sealed class TaskViewModel_showing_contact_cards
     private readonly List<ContactDetails> _cards = [];
 
     public TaskViewModel_showing_contact_cards() => _services.UseContacts(
-        ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("title", "Engineer"), ("location", "Cluj")),
+        ContactFiles.Person("anap", "Ana Pop", ("title", "Engineer"), ("location", "Cluj")),
         TaskViewTestServices.Bob());
 
     private TaskViewModel StartedModel()
@@ -34,7 +34,7 @@ public sealed class TaskViewModel_showing_contact_cards
     {
         using var model = StartedModel();
 
-        model.ShowContactCard(ContactAddress.Of("ana"));
+        model.ShowContactCard(ContactAddress.Of("anap"));
 
         var card = Assert.Single(_cards);
         Assert.Equal(("Ana Pop", "Team"), (card.Heading, card.GroupHeading));
@@ -45,7 +45,7 @@ public sealed class TaskViewModel_showing_contact_cards
     {
         using var model = StartedModel();
 
-        model.ShowContactCard(ContactAddress.Of("ana"));
+        model.ShowContactCard(ContactAddress.Of("anap"));
 
         var card = Assert.Single(_cards);
         Assert.Equal(["Alias", "Title"], card.CardFields(false).Select(field => field.Label));
@@ -59,7 +59,7 @@ public sealed class TaskViewModel_showing_contact_cards
     {
         using var model = StartedModel();
 
-        model.ShowContactCard(ContactAddress.Of("BOB"));
+        model.ShowContactCard(ContactAddress.Of("BOBBY"));
 
         Assert.Equal("Bob Stan", Assert.Single(_cards).Heading);
     }
@@ -101,7 +101,7 @@ public sealed class TaskViewModel_showing_contact_cards
         using var model = StartedModel();
         model.Expand(task.Id);
 
-        _services.Views.Single().LongPress(ContactAddress.Of("ana"));
+        _services.Views.Single().LongPress(ContactAddress.Of("anap"));
 
         Assert.Equal("Ana Pop", Assert.Single(_cards).Heading);
         Assert.Empty(_services.Browser.Opened);
@@ -133,7 +133,7 @@ public sealed class TaskViewModel_showing_contact_cards
         var view = _services.Views.Single();
 
         model.Stop();
-        view.LongPress(ContactAddress.Of("ana"));
+        view.LongPress(ContactAddress.Of("anap"));
 
         Assert.Empty(_cards);
     }

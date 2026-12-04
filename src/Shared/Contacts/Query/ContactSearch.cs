@@ -9,19 +9,19 @@ namespace Memoria.ToDo.Shared.Contacts;
 /// </summary>
 public sealed class ContactSearch
 {
-    private readonly IReadOnlyList<string> _contactIds;
+    private readonly IReadOnlyList<string> _contactAliases;
 
-    private ContactSearch(string words, IReadOnlyList<string> contactIds)
+    private ContactSearch(string words, IReadOnlyList<string> contactAliases)
     {
         Words = words;
-        _contactIds = contactIds;
+        _contactAliases = contactAliases;
     }
 
     /// <summary>The plain words, joined by single spaces, for Tasks' search; empty when there are none.</summary>
     public string Words { get; }
 
     /// <summary>Whether the search names any contact.</summary>
-    public bool NamesContacts => _contactIds.Count > 0;
+    public bool NamesContacts => _contactAliases.Count > 0;
 
     /// <summary>Splits the search at white space.</summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -30,12 +30,12 @@ public sealed class ContactSearch
         ArgumentNullException.ThrowIfNull(contacts);
         ArgumentNullException.ThrowIfNull(search);
         var plain = new List<string>();
-        var contactIds = new List<string>();
+        var contactAliases = new List<string>();
         foreach (var word in search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             if (word.Length > 1 && word[0] == '@' && contacts.Find(word[1..]) is { } contact)
             {
-                contactIds.Add(contact.Id);
+                contactAliases.Add(contact.Alias);
             }
             else
             {
@@ -43,11 +43,11 @@ public sealed class ContactSearch
             }
         }
 
-        return new ContactSearch(string.Join(' ', plain), contactIds);
+        return new ContactSearch(string.Join(' ', plain), contactAliases);
     }
 
     /// <summary>
-    /// Whether the title's and the description's Markdown between them mention every named contact, by the ID in each mention's
+    /// Whether the title's and the description's Markdown between them mention every named contact, by the alias in each mention's
     /// address, ignoring case. True when the search names none.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -63,13 +63,13 @@ public sealed class ContactSearch
         var mentioned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var mention in Mentions.In(title, title: true).Concat(Mentions.In(description, title: false)))
         {
-            mentioned.Add(ContactAddress.IdOf(mention.Address)!);
+            mentioned.Add(ContactAddress.AliasOf(mention.Address)!);
         }
 
-        return _contactIds.All(mentioned.Contains);
+        return _contactAliases.All(mentioned.Contains);
     }
 
-    /// <summary>The search word for the contact: "@" and its alias, or its ID when it has none.</summary>
+    /// <summary>The search word for the contact: "@" and its alias.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="contact"/> is null.</exception>
     public static string WordFor(Contact contact) => "@" + MentionRow.Of(contact).Alias;
 }

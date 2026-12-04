@@ -26,11 +26,11 @@ public class ContactsWindowListPathTests
         Assert.Equal(["Ana Pop", "Bob Stan"], screen.RowNamesIn("Team"));
         Assert.Contains("Pick a contact to see the details.", screen.DetailsTexts);
 
-        // A row shows the full name, then the alias in italics between brackets; a contact with no alias shows just the name.
-        Assert.Equal("Ana Pop (anap)", screen.RowText("Ana Pop"));
-        Assert.Equal("anap", screen.RowItalicText("Ana Pop"));
-        Assert.Equal("Bob Stan", screen.RowText("Bob Stan"));
-        Assert.Null(screen.RowItalicText("Bob Stan"));
+        // A row shows the full name, then the alias in italics between brackets.
+        Assert.Equal("Ana Pop (ana)", screen.RowText("Ana Pop"));
+        Assert.Equal("ana", screen.RowItalicText("Ana Pop"));
+        Assert.Equal("Bob Stan (bob)", screen.RowText("Bob Stan"));
+        Assert.Equal("bob", screen.RowItalicText("Bob Stan"));
 
         // Clicking a contact shows its details on the right.
         screen.ClickRow("Bob Stan");
@@ -60,7 +60,7 @@ public class ContactsWindowListPathTests
 
         // The same for Reports to.
         screen.ClickRow("Ana Pop");
-        screen.Search("anap");
+        screen.Search("ana");
         Assert.DoesNotContain("Razvan Popov", screen.RowNames);
         screen.ClickText("Razvan Popov");
         Assert.Equal("", screen.SearchText);

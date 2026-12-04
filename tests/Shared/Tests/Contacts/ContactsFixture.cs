@@ -141,9 +141,9 @@ internal sealed class ContactsFixture
 
     public ContactGroup Group(string name) => Contacts.Groups.Single(group => group.Name == name);
 
-    public Contact Member(string group, string id) => Group(group).Members.Single(member => member.Id == id);
+    public Contact Member(string group, string alias) => Group(group).Members.Single(member => member.Alias == alias);
 
-    public static List<string> Ids(IEnumerable<Contact> contacts) => [.. contacts.Select(contact => contact.Id)];
+    public static List<string> Aliases(IEnumerable<Contact> contacts) => [.. contacts.Select(contact => contact.Alias)];
 
     public List<string> SkippedPaths => [.. Contacts.SkippedFiles.Select(file => file.RelativePath)];
 

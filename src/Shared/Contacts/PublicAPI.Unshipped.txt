@@ -1,14 +1,14 @@
 #nullable enable
 Memoria.ToDo.Shared.Contacts.Contact
 Memoria.ToDo.Shared.Contacts.Contact.<Clone>$() -> Memoria.ToDo.Shared.Contacts.Contact!
-Memoria.ToDo.Shared.Contacts.Contact.Alias.get -> string?
+Memoria.ToDo.Shared.Contacts.Contact.Alias.get -> string!
 Memoria.ToDo.Shared.Contacts.Contact.Alias.init -> void
 Memoria.ToDo.Shared.Contacts.Contact.CareerPathKey.get -> string?
 Memoria.ToDo.Shared.Contacts.Contact.CareerPathKey.init -> void
-Memoria.ToDo.Shared.Contacts.Contact.Contact(string! Id, string! FullName, string? Alias = null, string? FirstName = null, string? Title = null, string? PronounsKey = null, string? CareerPathKey = null, string? LevelId = null, string? WorkingType = null, string? Location = null, string? ReportsTo = null, System.TimeOnly? DayStartTime = null, System.DateOnly? LevelStartDate = null, System.DateOnly? TeamMemberSince = null, System.DateOnly? ExitDate = null, string? Nickname = null) -> void
+Memoria.ToDo.Shared.Contacts.Contact.Contact(string! Alias, string! FullName, string? FirstName = null, string? Title = null, string? PronounsKey = null, string? CareerPathKey = null, string? LevelId = null, string? WorkingType = null, string? Location = null, string? ReportsTo = null, System.TimeOnly? DayStartTime = null, System.DateOnly? LevelStartDate = null, System.DateOnly? TeamMemberSince = null, System.DateOnly? ExitDate = null, string? Nickname = null, string? EmployeeId = null) -> void
 Memoria.ToDo.Shared.Contacts.Contact.DayStartTime.get -> System.TimeOnly?
 Memoria.ToDo.Shared.Contacts.Contact.DayStartTime.init -> void
-Memoria.ToDo.Shared.Contacts.Contact.Deconstruct(out string! Id, out string! FullName, out string? Alias, out string? FirstName, out string? Title, out string? PronounsKey, out string? CareerPathKey, out string? LevelId, out string? WorkingType, out string? Location, out string? ReportsTo, out System.TimeOnly? DayStartTime, out System.DateOnly? LevelStartDate, out System.DateOnly? TeamMemberSince, out System.DateOnly? ExitDate, out string? Nickname) -> void
+Memoria.ToDo.Shared.Contacts.Contact.Deconstruct(out string! Alias, out string! FullName, out string? FirstName, out string? Title, out string? PronounsKey, out string? CareerPathKey, out string? LevelId, out string? WorkingType, out string? Location, out string? ReportsTo, out System.TimeOnly? DayStartTime, out System.DateOnly? LevelStartDate, out System.DateOnly? TeamMemberSince, out System.DateOnly? ExitDate, out string? Nickname, out string? EmployeeId) -> void
 Memoria.ToDo.Shared.Contacts.Contact.Equals(Memoria.ToDo.Shared.Contacts.Contact? other) -> bool
 Memoria.ToDo.Shared.Contacts.Contact.ExitDate.get -> System.DateOnly?
 Memoria.ToDo.Shared.Contacts.Contact.ExitDate.init -> void
@@ -16,8 +16,8 @@ Memoria.ToDo.Shared.Contacts.Contact.FirstName.get -> string?
 Memoria.ToDo.Shared.Contacts.Contact.FirstName.init -> void
 Memoria.ToDo.Shared.Contacts.Contact.FullName.get -> string!
 Memoria.ToDo.Shared.Contacts.Contact.FullName.init -> void
-Memoria.ToDo.Shared.Contacts.Contact.Id.get -> string!
-Memoria.ToDo.Shared.Contacts.Contact.Id.init -> void
+Memoria.ToDo.Shared.Contacts.Contact.EmployeeId.get -> string?
+Memoria.ToDo.Shared.Contacts.Contact.EmployeeId.init -> void
 Memoria.ToDo.Shared.Contacts.Contact.LevelId.get -> string?
 Memoria.ToDo.Shared.Contacts.Contact.LevelId.init -> void
 Memoria.ToDo.Shared.Contacts.Contact.LevelStartDate.get -> System.DateOnly?
@@ -85,7 +85,7 @@ Memoria.ToDo.Shared.Contacts.IContacts
 Memoria.ToDo.Shared.Contacts.IContacts.Changed -> System.EventHandler?
 Memoria.ToDo.Shared.Contacts.IContacts.DataTypes.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.DataType!>!
 Memoria.ToDo.Shared.Contacts.IContacts.ContactOf(string! address) -> Memoria.ToDo.Shared.Contacts.Contact?
-Memoria.ToDo.Shared.Contacts.IContacts.Delete(string! groupName, string! id) -> void
+Memoria.ToDo.Shared.Contacts.IContacts.Delete(string! groupName, string! alias) -> void
 Memoria.ToDo.Shared.Contacts.IContacts.DirectReportsOf(Memoria.ToDo.Shared.Contacts.Contact! contact) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.Contact!>!
 Memoria.ToDo.Shared.Contacts.IContacts.Find(string! name) -> Memoria.ToDo.Shared.Contacts.Contact?
 Memoria.ToDo.Shared.Contacts.IContacts.Groups.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.ContactGroup!>!
@@ -97,7 +97,7 @@ Memoria.ToDo.Shared.Contacts.IContacts.MentionTemplates.get -> System.Collection
 Memoria.ToDo.Shared.Contacts.IContacts.MoveGroup(string! groupName, string? previousGroup, string? nextGroup) -> void
 Memoria.ToDo.Shared.Contacts.IContacts.MoveTemplateFirst(string! template) -> void
 Memoria.ToDo.Shared.Contacts.IContacts.Save(string! groupName, Memoria.ToDo.Shared.Contacts.Contact! contact) -> void
-Memoria.ToDo.Shared.Contacts.IContacts.Save(string! groupName, string! id, System.Func<Memoria.ToDo.Shared.Contacts.Contact?, Memoria.ToDo.Shared.Contacts.Contact!>! change) -> void
+Memoria.ToDo.Shared.Contacts.IContacts.Save(string! groupName, string! alias, System.Func<Memoria.ToDo.Shared.Contacts.Contact?, Memoria.ToDo.Shared.Contacts.Contact!>! change) -> void
 Memoria.ToDo.Shared.Contacts.IContacts.Search(string! text) -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Contacts.Contact!>!
 Memoria.ToDo.Shared.Contacts.IContacts.SharedNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Memoria.ToDo.Shared.Contacts.IContacts.SkippedFiles.get -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Shared.Platform.ISkippedRepositoryFile!>!

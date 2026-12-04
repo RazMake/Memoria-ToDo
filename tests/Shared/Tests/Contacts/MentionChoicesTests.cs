@@ -78,7 +78,7 @@ public class MentionChoicesTests
             ContactFiles.Person("r3", "Abe C", ("reportsTo", "aleeming")), ContactFiles.Person("r4", "Abe D", ("reportsTo", "aleeming")),
             ContactFiles.Person("r5", "Abe E", ("reportsTo", "aleeming")), ContactFiles.Person("r6", "Abe F", ("reportsTo", "aleeming")),
             ContactFiles.Person("r7", "Abe G", ("reportsTo", "aleeming")), ContactFiles.Person("r8", "Abe H", ("reportsTo", "aleeming")),
-            ContactFiles.Person("al", "Zed Alias", ("alias", "aleeming")),
+            ContactFiles.Person("aleeming", "Zed Alias"),
             ContactFiles.Person("mn", "Min Lu"));
         f.Load();
 
@@ -207,7 +207,7 @@ public class MentionChoicesTests
         UseTemplates("{fullName} (_{alias}_)");
         choices.Open();
 
-        Assert.Equal("Ana \\*QA\\* (_ana\\_pop_)", choices.HeaderOf(new Contact("ana", "Ana *QA*", Alias: "ana_pop")));
+        Assert.Equal("Ana \\*QA\\* (_ana\\_pop_)", choices.HeaderOf(new Contact("ana_pop", "Ana *QA*")));
     }
 
     [Fact]

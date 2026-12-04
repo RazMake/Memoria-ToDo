@@ -8,7 +8,7 @@ internal sealed record FormChoice(string Key, string Text);
 
 /// <summary>
 /// The state of the form that edits or adds one contact, with the checks its own fields can make. Fields are named as in the
-/// files: id, alias, fullName, firstName, title, location, levelId, workingType, pronounsKey, careerPathKey, reportsTo,
+/// files: alias, employeeId, fullName, firstName, title, location, levelId, workingType, pronounsKey, careerPathKey, reportsTo,
 /// dayStartTime, levelStartDate, teamMemberSince, exitDate. It never calls Contacts' Save; <see cref="ToContact"/> says what to save.
 /// </summary>
 internal sealed class ContactForm
@@ -93,11 +93,11 @@ internal sealed class ContactForm
         _current[field] = date?.ToString("O", CultureInfo.InvariantCulture) ?? "";
     }
 
-    /// <summary>Whether the user can't type in the field: the ID of an existing contact, and a key field whose data type isn't loaded.</summary>
+    /// <summary>Whether the user can't type in the field: the alias of an existing contact, and a key field whose data type isn't loaded.</summary>
     public bool IsReadOnly(string field)
     {
         var shown = Shown(field);
-        return shown.Name == "id" ? !IsNew : shown.Kind == ContactFieldKind.Key && DataTypeOf(field) is not { Loaded: true };
+        return shown.Name == "alias" ? !IsNew : shown.Kind == ContactFieldKind.Key && DataTypeOf(field) is not { Loaded: true };
     }
 
     /// <summary>A key field's choices: only its data type's entries, in file order.</summary>
@@ -119,8 +119,8 @@ internal sealed class ContactForm
         var text = this[field].Trim();
         return field switch
         {
-            "id" when text.Length == 0 => "Write an ID.",
-            "id" when IsNew && IsHeldByLoadedContact(text) => "Another contact has this ID.",
+            "alias" when text.Length == 0 => "Write an alias.",
+            "alias" when IsNew && IsHeldByLoadedContact(text) => "Another contact has this alias.",
             "fullName" when text.Length == 0 => "Write the full name.",
             "dayStartTime" when text.Length > 0 && !ContactTime.TryRead(text, out _) => "Write the time as HH:mm, such as 09:30.",
             _ => null,
@@ -150,9 +150,9 @@ internal sealed class ContactForm
 
     private DataType? DataTypeOf(string keyField) => _contacts.DataTypes.FirstOrDefault(type => type.KeyField == keyField);
 
-    // Contacts compares names ignoring case, and its Save replaces a contact of the same group that has the ID.
-    private bool IsHeldByLoadedContact(string id) =>
-        _contacts.Groups.Any(group => group.Members.Any(member => member.Id.Equals(id, StringComparison.OrdinalIgnoreCase)));
+    // Contacts compares aliases ignoring case, and its Save replaces a contact of the same group that has the alias.
+    private bool IsHeldByLoadedContact(string alias) =>
+        _contacts.Groups.Any(group => group.Members.Any(member => member.Alias.Equals(alias, StringComparison.OrdinalIgnoreCase)));
 
     private ContactField Shown(string field) => _shown.FirstOrDefault(f => f.Name == field) ?? throw NotShown(field);
 

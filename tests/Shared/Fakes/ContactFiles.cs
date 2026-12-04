@@ -12,9 +12,9 @@ public static class ContactFiles
     public static string Object(params (string Key, string Value)[] fields) =>
         "{ " + string.Join(", ", fields.Select(field => $"{Quote(field.Key)}: {Quote(field.Value)}")) + " }";
 
-    /// <summary>A group file's member: the required fields, then <paramref name="fields"/>.</summary>
-    public static string Person(string id, string fullName, params (string Key, string Value)[] fields) =>
-        Object([("id", id), ("fullName", fullName), .. fields]);
+    /// <summary>A group file's member: the required fields (alias and full name), then <paramref name="fields"/>.</summary>
+    public static string Person(string alias, string fullName, params (string Key, string Value)[] fields) =>
+        Object([("alias", alias), ("fullName", fullName), .. fields]);
 
     public static string Group(int position, params string[] members) =>
         $$"""{ "version": 1, "position": {{position}}, "members": [ {{string.Join(", ", members)}} ] }""";
@@ -41,9 +41,16 @@ public static class ContactFiles
     /// <summary>What a test checks of a file's JSON: each object's fields by name (strings as text, anything else as its JSON), in file order.</summary>
     public sealed record Parsed(int? Position, IReadOnlyList<IReadOnlyDictionary<string, string>> Objects, IReadOnlyDictionary<string, string> Top)
     {
-        /// <summary>The object whose <c>id</c> is <paramref name="id"/>.</summary>
+        /// <summary>The contact whose <c>alias</c> is <paramref name="alias"/>, exactly as written.</summary>
+        public IReadOnlyDictionary<string, string> WithAlias(string alias) => Objects.Single(o => o["alias"] == alias);
+
+        /// <summary>The contacts' aliases, in file order.</summary>
+        public IReadOnlyList<string> Aliases => [.. Objects.Select(o => o["alias"])];
+
+        /// <summary>The data type entry whose <c>id</c> is <paramref name="id"/>.</summary>
         public IReadOnlyDictionary<string, string> WithId(string id) => Objects.Single(o => o["id"] == id);
 
+        /// <summary>The data type entries' IDs, in file order.</summary>
         public IReadOnlyList<string> Ids => [.. Objects.Select(o => o["id"])];
     }
 

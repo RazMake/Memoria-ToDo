@@ -51,7 +51,7 @@ public class ContactNoticeFailureTests
 
         Assert.True(deleted);
         Assert.Equal(Message, model.Message);
-        Assert.DoesNotContain(model.Groups.Single(group => group.Name == "team").Contacts, contact => contact.Contact.Id == "bob");
+        Assert.DoesNotContain(model.Groups.Single(group => group.Name == "team").Contacts, contact => contact.Contact.Alias == "bob");
         AssertLoggedOnce();
     }
 

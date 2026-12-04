@@ -16,7 +16,7 @@ public sealed class ContactFieldsTests
     {
         Assert.Equal(
             [
-                "id", "alias", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey",
+                "alias", "employeeId", "fullName", "firstName", "nickname", "title", "location", "levelId", "workingType", "pronounsKey",
                 "careerPathKey", "reportsTo", "dayStartTime", "levelStartDate", "teamMemberSince", "exitDate",
             ],
             ContactFields.All.Select(field => field.Name));
@@ -95,7 +95,7 @@ public sealed class ContactFieldsTests
     [Fact]
     public void A_missing_field_reads_as_no_text()
     {
-        Assert.All(ContactFields.All.Where(field => field.Name is not ("id" or "fullName")), field => Assert.Null(field.TextOf(Empty)));
+        Assert.All(ContactFields.All.Where(field => field.Name is not ("alias" or "fullName")), field => Assert.Null(field.TextOf(Empty)));
     }
 
     [Theory]

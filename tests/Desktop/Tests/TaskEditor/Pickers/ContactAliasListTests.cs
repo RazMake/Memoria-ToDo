@@ -30,7 +30,7 @@ public class ContactAliasListTests : IDisposable
     {
         _services.UseContacts(
             ["{fullName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Stan"));
         ContactAliasList.Attach(_box, _services.Contacts, _services.Theme, Serilog.Core.Logger.None);
         _window = new Window { Content = new StackPanel { Children = { _box } }, Width = 400, Height = 300 };

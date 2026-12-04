@@ -8,7 +8,7 @@ namespace Memoria.ToDo.Android.TaskEditor.Tests.Edit;
 [Unit]
 public sealed class EditEditor_mentions
 {
-    private const string AnaMention = "[Ana Pop](contact:ana \"{fullName}\")";
+    private const string AnaMention = "[Ana Pop](contact:anap \"{fullName}\")";
 
     private readonly AddServices _services = new();
     private readonly EditEditor _editor;
@@ -17,7 +17,7 @@ public sealed class EditEditor_mentions
     {
         _services.UseRepository();
         _services.UseContacts(["{fullName}", "{firstName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap"), ("firstName", "Ana")),
+            ContactFiles.Person("anap", "Ana Pop", ("firstName", "Ana")),
             ContactFiles.Person("bob", "Bob Stan"));
         var task = _services.Tasks.Add(_services.Tasks.StartDraft() with { Title = "Call", Description = "see " });
         _editor = _services.NewEditEditor();
@@ -54,9 +54,9 @@ public sealed class EditEditor_mentions
         _editor.ContactsChanged += (_, _) => notices++;
         _editor.WatchContacts();
 
-        _services.ChangeContacts(ContactFiles.Person("ana", "Ana Rus"));
+        _services.ChangeContacts(ContactFiles.Person("anap", "Ana Rus"));
         _editor.UnwatchContacts();
-        _services.ChangeContacts(ContactFiles.Person("ana", "Ana Pop"));
+        _services.ChangeContacts(ContactFiles.Person("anap", "Ana Pop"));
 
         Assert.Equal(1, notices);
     }

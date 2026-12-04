@@ -188,7 +188,7 @@ public sealed class AddUxTests
     public async Task mentions_a_contact_from_the_at_list_shows_its_chip_and_deletes_it_whole_with_the_delete_key()
     {
         _services.UseContacts(["{fullName}"],
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Stan"));
         CreateAdd();
         await using var screen = await NativeScreen<AddActivity>.ShowAsync();
@@ -209,7 +209,7 @@ public sealed class AddUxTests
 
             popup.ListView.PerformItemClick(null, 0, popup.ListView.Adapter.GetItemId(0));
 
-            const string Mention = "[Ana Pop](contact:ana \"{fullName}\")";
+            const string Mention = "[Ana Pop](contact:anap \"{fullName}\")";
             Assert.False(popup.IsShowing);
             Assert.Equal("see " + Mention, description.Text);
             var chips = description.EditableText!.GetSpans(0, description.Text!.Length, Java.Lang.Class.FromType(typeof(ReplacementSpan)));

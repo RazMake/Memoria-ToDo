@@ -51,7 +51,7 @@ public class ContactCardContentTests
     {
         var card = Open("ana", ctrl: true);
 
-        Assert.Contains("ID", Labels(card));
+        Assert.Contains("Location", Labels(card));
         Assert.Contains("Direct reports", Labels(card));
     }
 
@@ -62,7 +62,7 @@ public class ContactCardContentTests
 
         card.AllDetails = true;
 
-        Assert.Contains("ID", Labels(card));
+        Assert.Contains("Location", Labels(card));
     }
 
     [Fact]

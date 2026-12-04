@@ -93,7 +93,7 @@ public class ContactEditingTests
 
         model.SaveForm();
 
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
         Assert.Equal("Lead", model.Selected.Contact.Title);
         Assert.NotNull(model.Details);
     }
@@ -118,16 +118,16 @@ public class ContactEditingTests
     {
         var model = Selected();
         model.BeginEdit();
-        model.Form!["alias"] = "anap";
+        model.Form!["employeeId"] = "E-1\nE-2";
         var reason = Assert.Throws<ArgumentException>(() => _services.Contacts.Save("team", model.Form.ToContact())).Message;
 
         var saved = model.SaveForm();
 
         Assert.False(saved);
         Assert.NotNull(model.Form);
-        Assert.Equal("anap", model.Form["alias"]);
+        Assert.Equal("E-1\nE-2", model.Form["employeeId"]);
         Assert.Equal(reason, model.Message);
-        Assert.Equal("", _services.Member("team", "bob").Alias ?? "");
+        Assert.Null(_services.Member("team", "bob").EmployeeId);
     }
 
     [Fact]
@@ -182,11 +182,11 @@ public class ContactEditingTests
         var model = Selected();
         model.BeginEdit();
         model.Form!["dayStartTime"] = "";
-        model.Form["alias"] = "anap";
+        model.Form["employeeId"] = "E-1\nE-2";
         model.SaveForm();
         Assert.NotNull(model.Message);
 
-        model.Form["alias"] = "bobs";
+        model.Form["employeeId"] = "E-2";
         model.SaveForm();
 
         Assert.Null(model.Message);
@@ -210,23 +210,23 @@ public class ContactEditingTests
     {
         var model = _services.Model();
         model.BeginAdd("friends");
-        model.Form!["id"] = "eva";
+        model.Form!["alias"] = "eva";
         model.Form["fullName"] = "Eva Marin";
 
         var saved = model.SaveForm();
 
         Assert.True(saved);
         Assert.Null(model.Form);
-        Assert.Equal(("friends", "eva"), (model.Selected!.GroupName, model.Selected.Contact.Id));
+        Assert.Equal(("friends", "eva"), (model.Selected!.GroupName, model.Selected.Contact.Alias));
         Assert.Equal("Eva Marin", _services.Member("friends", "eva").FullName);
     }
 
     [Fact]
-    public void Adding_with_an_ID_Contacts_rejects_keeps_the_form_and_shows_Contacts_reason()
+    public void Adding_with_an_alias_Contacts_rejects_keeps_the_form_and_shows_Contacts_reason()
     {
         var model = _services.Model();
         model.BeginAdd("friends");
-        model.Form!["id"] = "not an id";
+        model.Form!["alias"] = "not an alias";
         model.Form["fullName"] = "Eva Marin";
         var reason = Assert.Throws<ArgumentException>(() => _services.Contacts.Save("friends", model.Form.ToContact())).Message;
 
@@ -243,7 +243,7 @@ public class ContactEditingTests
     [InlineData("friends", "ana")]
     [InlineData("friends", "RazvanP")]
     [InlineData("team", "dan")]
-    public void Adding_with_an_ID_a_loaded_contact_holds_writes_nothing_and_keeps_the_form_with_the_problem_under_the_ID(string group, string id)
+    public void Adding_with_an_alias_a_loaded_contact_holds_writes_nothing_and_keeps_the_form_with_the_problem_under_the_alias(string group, string id)
     {
         var model = _services.Model();
         var files = new[] { TestContactStore.MeFile, TestContactStore.TeamFile, TestContactStore.Folder + "/friends.json" };
@@ -251,21 +251,21 @@ public class ContactEditingTests
         var changes = 0;
         _services.Contacts.Changed += (_, _) => changes++;
         model.BeginAdd(group);
-        model.Form!["id"] = id;
+        model.Form!["alias"] = id;
         model.Form["fullName"] = "Another One";
 
         var saved = model.SaveForm();
 
         Assert.False(saved);
         Assert.NotNull(model.Form);
-        Assert.Equal("Another contact has this ID.", model.Form.ProblemOf("id"));
+        Assert.Equal("Another contact has this alias.", model.Form.ProblemOf("alias"));
         Assert.Null(model.Message);
         Assert.Equal(0, changes);
         Assert.Equal(before, files.Select(_services.Bytes));
     }
 
     [Fact]
-    public void A_form_that_edits_a_contact_saves_it_under_its_own_ID()
+    public void A_form_that_edits_a_contact_saves_it_under_its_own_alias()
     {
         var model = Selected("friends", "dan");
         model.BeginEdit();
@@ -394,7 +394,7 @@ public class ContactLeavingFormTests
 
         Assert.True(moved);
         Assert.Null(model.Form);
-        Assert.Equal("dan", model.Selected!.Contact.Id);
+        Assert.Equal("dan", model.Selected!.Contact.Alias);
         Assert.Equal(0, _services.Prompts.LeaveAsked);
     }
 
@@ -427,7 +427,7 @@ public class ContactLeavingFormTests
 
         Assert.False(moved);
         Assert.Equal("Lead", model.Form!["title"]);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
         Assert.Equal(1, _services.Prompts.LeaveAsked);
     }
 
@@ -441,7 +441,7 @@ public class ContactLeavingFormTests
 
         Assert.True(moved);
         Assert.Null(model.Form);
-        Assert.Equal("dan", model.Selected!.Contact.Id);
+        Assert.Equal("dan", model.Selected!.Contact.Alias);
         Assert.Equal("Designer", _services.Member("team", "bob").Title);
     }
 
@@ -455,7 +455,7 @@ public class ContactLeavingFormTests
 
         Assert.True(moved);
         Assert.Equal("Lead", _services.Member("team", "bob").Title);
-        Assert.Equal("dan", model.Selected!.Contact.Id);
+        Assert.Equal("dan", model.Selected!.Contact.Alias);
     }
 
     [Fact]
@@ -469,7 +469,7 @@ public class ContactLeavingFormTests
 
         Assert.False(moved);
         Assert.NotNull(model.Form);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
         Assert.False(string.IsNullOrWhiteSpace(model.Message));
     }
 
@@ -538,7 +538,7 @@ public class ContactLeavingFormTests
 
         Assert.True(model.LeaveForm());
         Assert.Null(model.Form);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
     }
 
     [Fact]

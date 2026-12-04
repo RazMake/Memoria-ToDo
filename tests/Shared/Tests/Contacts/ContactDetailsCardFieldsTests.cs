@@ -9,11 +9,11 @@ public sealed class ContactDetailsCardFieldsTests
 {
     private readonly ContactsFixture f = DetailsContacts.Typical();
 
-    private IReadOnlyList<string> Labels(string group, string id, bool allDetails) =>
-        [.. f.DetailsOf(group, id).CardFields(allDetails).Select(field => field.Label)];
+    private IReadOnlyList<string> Labels(string group, string alias, bool allDetails) =>
+        [.. f.DetailsOf(group, alias).CardFields(allDetails).Select(field => field.Label)];
 
     private void GiveAnaEveryField() =>
-        f.Contacts.Save("team", f.Member("team", "ana") with
+        f.Contacts.Save("team", f.Member("team", "anap") with
         {
             FirstName = "Ana", Nickname = "Annie", LevelId = "L5", WorkingType = "Remote",
             TeamMemberSince = new DateOnly(2023, 6, 1), ExitDate = new DateOnly(2026, 1, 31),
@@ -22,13 +22,13 @@ public sealed class ContactDetailsCardFieldsTests
     [Fact]
     public void Gives_the_common_fields_in_the_details_order()
     {
-        Assert.Equal(["Alias", "Title", "Pronouns", "Career path", "Reports to"], Labels("team", "ana", false));
+        Assert.Equal(["Alias", "Title", "Pronouns", "Career path", "Reports to"], Labels("team", "anap", false));
     }
 
     [Fact]
     public void Gives_the_common_fields_as_the_details_hold_them()
     {
-        var card = f.DetailsOf("team", "ana").CardFields(false);
+        var card = f.DetailsOf("team", "anap").CardFields(false);
 
         Assert.Equal(
             ["anap", "Engineer", "she", "Software Engineer", "Razvan Popov"],
@@ -39,13 +39,13 @@ public sealed class ContactDetailsCardFieldsTests
     [Fact]
     public void Leaves_out_a_common_field_with_no_value()
     {
-        Assert.Equal(["Title", "Reports to"], Labels("team", "bob", false));
+        Assert.Equal(["Alias", "Title", "Reports to"], Labels("team", "bob", false));
     }
 
     [Fact]
-    public void Gives_no_field_for_a_contact_with_none_of_the_common_fields()
+    public void Gives_only_the_alias_for_a_contact_with_none_of_the_other_common_fields()
     {
-        Assert.Empty(f.DetailsOf("ex-team", "cris").CardFields(false));
+        Assert.Equal(["Alias"], f.DetailsOf("ex-team", "cris").CardFields(false).Select(field => field.Label));
     }
 
     [Fact]
@@ -53,9 +53,9 @@ public sealed class ContactDetailsCardFieldsTests
     {
         GiveAnaEveryField();
 
-        var labels = Labels("team", "ana", false);
+        var labels = Labels("team", "anap", false);
 
-        foreach (var other in new[] { "ID", "First name", "Nickname", "Location", "Level", "Day start time", "Level start date", "Direct reports" })
+        foreach (var other in new[] { "Employee ID", "First name", "Nickname", "Location", "Level", "Day start time", "Level start date", "Direct reports" })
         {
             Assert.DoesNotContain(other, labels);
         }
@@ -68,22 +68,22 @@ public sealed class ContactDetailsCardFieldsTests
 
         Assert.Equal(
             [
-                "ID", "Alias", "First name", "Nickname", "Title", "Location", "Level", "Working type", "Pronouns", "Career path",
+                "Alias", "Employee ID", "First name", "Nickname", "Title", "Location", "Level", "Working type", "Pronouns", "Career path",
                 "Reports to", "Direct reports", "Day start time", "Level start date", "Team member since", "Exit date",
             ],
-            Labels("team", "ana", true));
+            Labels("team", "anap", true));
     }
 
     [Fact]
     public void Gives_no_team_field_for_a_contact_in_another_group_when_asked_for_all_details()
     {
-        Assert.Equal(["ID", "Title"], Labels("friends", "dan", true));
+        Assert.Equal(["Alias", "Title"], Labels("friends", "dan", true));
     }
 
     [Fact]
-    public void Gives_the_ID_of_a_contact_with_no_other_detail_when_asked_for_all_details()
+    public void Gives_the_alias_of_a_contact_with_no_other_detail_when_asked_for_all_details()
     {
-        Assert.Equal(["ID"], Labels("ex-team", "cris", true));
+        Assert.Equal(["Alias"], Labels("ex-team", "cris", true));
     }
 
     [Fact]
@@ -91,13 +91,13 @@ public sealed class ContactDetailsCardFieldsTests
     {
         var card = f.DetailsOf("me", "razvanp").CardFields(true);
 
-        Assert.Equal(["ID", "Title", "Direct reports"], card.Select(field => field.Label));
+        Assert.Equal(["Alias", "Title", "Direct reports"], card.Select(field => field.Label));
         Assert.Equal(["Ana Pop"], card.Single(field => field.Label == "Direct reports").Values.Select(value => value.Text));
     }
 
     [Fact]
     public void Gives_every_common_field_among_all_details()
     {
-        Assert.Subset(Labels("team", "ana", true).ToHashSet(), Labels("team", "ana", false).ToHashSet());
+        Assert.Subset(Labels("team", "anap", true).ToHashSet(), Labels("team", "anap", false).ToHashSet());
     }
 }

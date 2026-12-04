@@ -26,7 +26,7 @@ internal sealed class ContactSnapshot
             GroupNames.IsTeam(group.Name), [.. group.Members.Select(member => member.Contact)]))];
         sorted = [.. GroupFiles.SelectMany(group => group.Members).Select(member => member.Contact)
             .OrderBy(contact => contact.FullName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(contact => contact.Id, StringComparer.OrdinalIgnoreCase)];
+            .ThenBy(contact => contact.Alias, StringComparer.OrdinalIgnoreCase)];
         names = new NameIndex(sorted);
         search = new ContactIndex(sorted);
         Me = GroupFiles.FirstOrDefault(group => group.IsMe)?.Members[0].Contact;
@@ -51,7 +51,7 @@ internal sealed class ContactSnapshot
 
     public ContactIndex Search => search;
 
-    /// <summary>Every contact, by full name, then ID.</summary>
+    /// <summary>Every contact, by full name, then alias.</summary>
     public IReadOnlyList<Contact> Sorted => sorted;
 
     public GroupFile? GroupNamed(string name) =>

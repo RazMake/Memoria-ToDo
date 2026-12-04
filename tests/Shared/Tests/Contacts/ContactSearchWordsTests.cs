@@ -5,16 +5,16 @@ using Xunit;
 namespace Memoria.ToDo.Shared.Contacts.Tests;
 
 /// <summary>
-/// What the words of a search box mean: a word that starts with "@" names a contact when the rest of it finds one, through Contacts' alias-then-ID lookup,
+/// What the words of a search box mean: a word that starts with "@" names a contact when the rest of it finds one, through Contacts' alias lookup,
 /// and then needs a mention of that contact in the task; every other word is a plain word for Tasks' search. Tasks' own matching is tested there.
 /// </summary>
 [Unit]
 public class ContactSearchWordsTests
 {
-    private const string Ana = "[Old Name](contact:ana \"{fullName}\")";
-    private const string AnaUpper = "[Old Name](contact:ANA \"{fullName}\")";
-    private const string AnaOtherText = "[Somebody Else](contact:ana \"{firstName}\")";
-    private const string AnaTwin = "[Ana Pop](contact:ana2 \"{fullName}\")";
+    private const string Ana = "[Old Name](contact:anap \"{fullName}\")";
+    private const string AnaUpper = "[Old Name](contact:ANAP \"{fullName}\")";
+    private const string AnaOtherText = "[Somebody Else](contact:anap \"{firstName}\")";
+    private const string AnaTwin = "[Ana Pop](contact:anap2 \"{fullName}\")";
     private const string Bob = "[Bob Stan](contact:bob \"{fullName}\")";
 
     private readonly ContactsFixture f = new();
@@ -22,11 +22,11 @@ public class ContactSearchWordsTests
     public ContactSearchWordsTests()
     {
         f.SeedGroup("team", 1000,
-            ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")),
-            ContactFiles.Person("ana2", "Ana Pop", ("alias", "anap2")),
+            ContactFiles.Person("anap", "Ana Pop", ("employeeId", "E-1")),
+            ContactFiles.Person("anap2", "Ana Pop"),
             ContactFiles.Person("bob", "Bob Stan"),
-            ContactFiles.Person("cy", "Cy One", ("alias", "twin")),
-            ContactFiles.Person("dee", "Dee Two", ("alias", "twin")));
+            ContactFiles.Person("twin", "Cy One"));
+        f.SeedGroup("friends", 2000, ContactFiles.Person("TWIN", "Dee Two"));
         f.Load();
     }
 
@@ -71,14 +71,16 @@ public class ContactSearchWordsTests
     }
 
     [Fact]
-    public void Names_a_contact_by_its_ID_when_no_alias_matches()
+    public void Does_not_name_a_contact_by_its_employee_ID()
     {
-        Assert.True(Search("@bob").NamesContacts);
-        Assert.True(Search("@ana").NamesContacts);
+        var search = Search("@E-1");
+
+        Assert.Equal("@E-1", search.Words);
+        Assert.False(search.NamesContacts);
     }
 
     [Fact]
-    public void Names_a_contact_ignoring_the_case_of_the_alias_and_of_the_ID()
+    public void Names_a_contact_ignoring_the_case_of_the_alias()
     {
         Assert.True(Search("@ANAP").NamesContacts);
         Assert.True(Search("@BOB").NamesContacts);
@@ -134,7 +136,7 @@ public class ContactSearchWordsTests
     [Fact]
     public void Reads_the_contacts_as_they_are_when_the_search_is_made()
     {
-        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("ana", "Ana Pop", ("alias", "anita"))));
+        f.Repository.Update(f.Clone, () => f.SeedGroup("team", 1000, ContactFiles.Person("anita", "Ana Pop")));
 
         Assert.Equal("@anap", Search("@anap").Words);
         Assert.True(Search("@anita").NamesContacts);
@@ -172,16 +174,15 @@ public class ContactSearchWordsTests
     }
 
     [Fact]
-    public void Matches_by_the_ID_in_the_mentions_address_ignoring_its_case()
+    public void Matches_by_the_alias_in_the_mentions_address_ignoring_its_case()
     {
         Assert.True(Search("@anap").MentionsAll($"Call {AnaUpper}", ""));
     }
 
     [Fact]
-    public void Matches_a_contact_named_by_its_ID_as_by_its_alias()
+    public void Does_not_match_a_mention_by_the_contacts_employee_ID()
     {
-        Assert.True(Search("@ana").MentionsAll($"Call {Ana}", ""));
-        Assert.False(Search("@ana").MentionsAll($"Call {Bob}", ""));
+        Assert.False(Search("@anap").MentionsAll("Call [Ana](contact:E-1 \"{fullName}\")", ""));
     }
 
     [Fact]
@@ -243,22 +244,15 @@ public class ContactSearchWordsTests
     // WordFor
 
     [Fact]
-    public void Writes_the_word_for_a_contact_with_an_alias_as_an_at_sign_and_the_alias()
+    public void Writes_the_word_for_a_contact_as_an_at_sign_and_the_alias()
     {
-        Assert.Equal("@anap", ContactSearch.WordFor(new Contact("ana", "Ana Pop", Alias: "anap")));
-    }
-
-    [Fact]
-    public void Writes_the_word_for_a_contact_with_no_alias_as_an_at_sign_and_the_ID()
-    {
-        Assert.Equal("@bob", ContactSearch.WordFor(new Contact("bob", "Bob Stan")));
-        Assert.Equal("@bob", ContactSearch.WordFor(new Contact("bob", "Bob Stan", Alias: "")));
+        Assert.Equal("@anap", ContactSearch.WordFor(new Contact("anap", "Ana Pop", EmployeeId: "E-1")));
     }
 
     [Fact]
     public void Reads_back_the_word_it_writes_as_the_same_contact()
     {
-        var ana = f.Contacts.Find("ana")!;
+        var ana = f.Contacts.Find("anap")!;
         var bob = f.Contacts.Find("bob")!;
 
         Assert.True(Search(ContactSearch.WordFor(ana)).MentionsAll($"Call {Ana}", ""));

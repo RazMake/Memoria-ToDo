@@ -99,7 +99,7 @@ public static class Mentions
         && link.Reference is null
         && !string.IsNullOrEmpty(link.Title)
         && link.Url is { } url
-        && ContactAddress.IdOf(url) is not null
+        && ContactAddress.AliasOf(url) is not null
         && !link.Descendants<LinkInline>().Any(inner => inner.IsImage);
 
     private static List<Found> Scan(string markdown, bool title)

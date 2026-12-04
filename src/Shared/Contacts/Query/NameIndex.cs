@@ -1,6 +1,6 @@
 namespace Memoria.ToDo.Shared.Contacts;
 
-/// <summary>Which contacts hold each name. IDs and aliases are one set of names, compared ignoring case.</summary>
+/// <summary>Which contacts hold each alias, compared ignoring case.</summary>
 internal sealed class NameIndex
 {
     private readonly Dictionary<string, List<Contact>> holders = new(StringComparer.OrdinalIgnoreCase);
@@ -8,20 +8,11 @@ internal sealed class NameIndex
     public NameIndex(IEnumerable<Contact> contacts)
     {
         foreach (var contact in contacts)
-        foreach (var name in NamesOf(contact))
         {
-            if (!holders.TryGetValue(name, out var list))
-                holders[name] = list = [];
+            if (!holders.TryGetValue(contact.Alias, out var list))
+                holders[contact.Alias] = list = [];
             list.Add(contact);
         }
-    }
-
-    /// <summary>The contact's ID, then its alias when that's another name.</summary>
-    public static IEnumerable<string> NamesOf(Contact contact)
-    {
-        yield return contact.Id;
-        if (!string.IsNullOrEmpty(contact.Alias) && !contact.Alias.Equals(contact.Id, StringComparison.OrdinalIgnoreCase))
-            yield return contact.Alias;
     }
 
     /// <summary>The one contact holding the name; null when none or several do.</summary>

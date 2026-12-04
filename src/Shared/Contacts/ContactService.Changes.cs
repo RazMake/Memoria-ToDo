@@ -8,30 +8,32 @@ internal sealed partial class ContactService
     {
         ArgumentNullException.ThrowIfNull(groupName);
         ArgumentNullException.ThrowIfNull(contact);
-        Save(groupName, contact.Id, _ => contact);
+        Save(groupName, contact.Alias, _ => contact);
     }
 
-    public void Save(string groupName, string id, Func<Contact?, Contact> change)
+    public void Save(string groupName, string alias, Func<Contact?, Contact> change)
     {
         ArgumentNullException.ThrowIfNull(groupName);
-        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(alias);
         ArgumentNullException.ThrowIfNull(change);
         Contact? saved = null;
         Change(
             current =>
             {
                 var group = WritableGroup(current, groupName);
-                saved = change(MemberWithId(group, id)?.Contact) ?? throw new ArgumentException("The change returned no contact.", nameof(change));
+                saved = change(MemberWithAlias(group, alias)?.Contact) ?? throw new ArgumentException("The change returned no contact.", nameof(change));
+                if (!string.Equals(saved.Alias, alias, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("A change cannot replace the contact's alias.", nameof(change));
                 return [SaveInto(current, group, saved)];
             },
-            written => logger.Information("Saved contact {ContactId} {ContactName} in {GroupFile}", saved!.Id, saved.FullName, GroupFileOf(written[0])),
+            written => logger.Information("Saved contact {ContactAlias} {ContactName} in {GroupFile}", saved!.Alias, saved.FullName, GroupFileOf(written[0])),
             () => saved);
     }
 
-    public void Delete(string groupName, string id)
+    public void Delete(string groupName, string alias)
     {
         ArgumentNullException.ThrowIfNull(groupName);
-        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(alias);
         Contact? deleted = null;
         Change(
             current =>
@@ -39,11 +41,11 @@ internal sealed partial class ContactService
                 if (GroupNames.IsMe(groupName))
                     throw new ArgumentException("The user's own contact can't be deleted.", nameof(groupName));
                 var group = WritableGroup(current, groupName);
-                var member = MemberWithId(group, id) ?? throw new ArgumentException($"The group has no contact '{id}'.", nameof(id));
+                var member = MemberWithAlias(group, alias) ?? throw new ArgumentException($"The group has no contact '{alias}'.", nameof(alias));
                 deleted = member.Contact;
                 return [group.WithMembers(group.Members.Where(other => !ReferenceEquals(other, member)))];
             },
-            written => logger.Information("Deleted contact {ContactId} {ContactName} from {GroupFile}", deleted!.Id, deleted.FullName, GroupFileOf(written[0])));
+            written => logger.Information("Deleted contact {ContactAlias} {ContactName} from {GroupFile}", deleted!.Alias, deleted.FullName, GroupFileOf(written[0])));
     }
 
     public void MoveGroup(string groupName, string? previousGroup, string? nextGroup)
@@ -161,9 +163,9 @@ internal sealed partial class ContactService
     {
         if (ContactRules.Problem(contact) is { } problem)
             throw new ArgumentException(problem, nameof(contact));
-        var existing = MemberWithId(group, contact.Id);
+        var existing = MemberWithAlias(group, contact.Alias);
         if (existing is null && group.IsMe)
-            throw new ArgumentException("The user's own contact can't be added or get a new ID.", nameof(contact));
+            throw new ArgumentException("The user's own contact can't be added or get a new alias.", nameof(contact));
         CheckNames(current, existing?.Contact, contact);
         CheckKeys(current, existing?.Contact, contact);
         return group.WithMembers(existing is null
@@ -177,16 +179,14 @@ internal sealed partial class ContactService
         return current.GroupNamed(groupName) ?? throw new ArgumentException($"There is no group '{groupName}'.", nameof(groupName));
     }
 
-    private static StoredContact? MemberWithId(GroupFile group, string id) =>
-        group.Members.FirstOrDefault(member => member.Contact.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+    private static StoredContact? MemberWithAlias(GroupFile group, string alias) =>
+        group.Members.FirstOrDefault(member => member.Contact.Alias.Equals(alias, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A name another contact holds is refused, unless the contact being replaced held it already.</summary>
     private static void CheckNames(ContactSnapshot current, Contact? old, Contact contact)
     {
-        var oldNames = old is null ? [] : NameIndex.NamesOf(old).ToList();
-        foreach (var name in NameIndex.NamesOf(contact))
-            if (current.Names.IsHeldByAnother(name, old) && !oldNames.Contains(name, StringComparer.OrdinalIgnoreCase))
-                throw new ArgumentException($"Another contact holds the name '{name}'.", nameof(contact));
+        if (old is null && current.Names.IsHeldByAnother(contact.Alias, null))
+            throw new ArgumentException($"Another contact holds the alias '{contact.Alias}'.", nameof(contact));
     }
 
     /// <summary>A key must be one its data type lists, unless the contact being replaced held it already.</summary>

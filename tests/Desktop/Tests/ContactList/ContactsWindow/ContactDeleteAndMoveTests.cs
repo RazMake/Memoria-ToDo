@@ -55,7 +55,7 @@ public class ContactDeleteTests
 
         Assert.True(deleted);
         Assert.Equal(["Bob Stan"], _services.Prompts.DeleteAsked);
-        Assert.DoesNotContain(_services.Group("team").Members, member => member.Id == "bob");
+        Assert.DoesNotContain(_services.Group("team").Members, member => member.Alias == "bob");
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class ContactDeleteTests
         var deleted = model.Delete();
 
         Assert.False(deleted);
-        Assert.Contains(_services.Group("team").Members, member => member.Id == "bob");
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Contains(_services.Group("team").Members, member => member.Alias == "bob");
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class ContactDeleteTests
 
         Assert.Null(model.Selected);
         Assert.Equal("Pick a contact to see the details.", model.DetailsText);
-        Assert.DoesNotContain(model.Groups.SelectMany(group => group.Contacts), row => row.Contact.Id == "bob");
+        Assert.DoesNotContain(model.Groups.SelectMany(group => group.Contacts), row => row.Contact.Alias == "bob");
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class ContactDeleteTests
 
         Assert.False(model.Delete());
         Assert.Empty(_services.Prompts.DeleteAsked);
-        Assert.Contains(_services.Group("team").Members, member => member.Id == "bob");
+        Assert.Contains(_services.Group("team").Members, member => member.Alias == "bob");
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class ContactDeleteTests
         model.Select("team", "bob");
 
         var reportsTo = model.Details!.Fields.Single(field => field.Label == "Reports to").Values.Single();
-        Assert.Equal(("anap", null), (reportsTo.Text, reportsTo.Contact));
+        Assert.Equal(("ana", null), (reportsTo.Text, reportsTo.Contact));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class ContactDeleteTests
         var deleted = model.Delete();
 
         Assert.False(deleted);
-        Assert.Equal("bob", model.Selected!.Contact.Id);
+        Assert.Equal("bob", model.Selected!.Contact.Alias);
         Assert.False(string.IsNullOrWhiteSpace(model.Message));
     }
 

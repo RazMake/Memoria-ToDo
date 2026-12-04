@@ -13,8 +13,8 @@ public class McpContactToolsTests
     {
         var app = new McpHarness(wrapContactsForServer: wrapContactsForServer);
         app.UseContacts(
-            ContactFiles.Person("1", "Ana Pop", ("alias", "ana"), ("reportsTo", "2"), ("title", "Engineer")),
-            ContactFiles.Person("2", "Bob Ionescu", ("alias", "bob")));
+            ContactFiles.Person("ana", "Ana Pop", ("employeeId", "E-1"), ("reportsTo", "bob"), ("title", "Engineer")),
+            ContactFiles.Person("bob", "Bob Ionescu"));
         app.Files.SeedDataTypes(McpHarness.Clone);
         app.Contacts.UseRepositoryFolder(McpHarness.Clone);
         return app;
@@ -51,23 +51,34 @@ public class McpContactToolsTests
     }
 
     [Fact]
-    public async Task find_contact_answers_the_contact_with_that_alias_or_id()
+    public async Task find_contact_answers_the_contact_with_that_alias_and_its_employee_ID_as_a_field()
     {
         await using var app = WithTeam();
 
-        var byAlias = await app.OkAsync("find_contact", new { name = "ana" });
-        var byId = await app.OkAsync("find_contact", new { name = "2" });
+        var byAlias = await app.OkAsync("find_contact", new { alias = "ana" });
+        var other = await app.OkAsync("find_contact", new { alias = "BOB" });
 
         Assert.Equal("Ana Pop", byAlias.Str("fullName"));
-        Assert.Equal("Bob Ionescu", byId.Str("fullName"));
+        Assert.Equal("E-1", byAlias.Str("employeeId"));
+        Assert.Equal("Bob Ionescu", other.Str("fullName"));
     }
 
     [Fact]
-    public async Task find_contact_fails_when_no_contact_has_the_name_naming_it()
+    public async Task find_contact_does_not_find_a_contact_by_its_employee_ID()
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("find_contact", new { name = "nobody" });
+        var error = await app.ErrorAsync("find_contact", new { alias = "E-1" });
+
+        Assert.Contains("E-1", error);
+    }
+
+    [Fact]
+    public async Task find_contact_fails_when_no_contact_has_the_alias_naming_it()
+    {
+        await using var app = WithTeam();
+
+        var error = await app.ErrorAsync("find_contact", new { alias = "nobody" });
 
         Assert.Contains("nobody", error);
     }
@@ -87,8 +98,8 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var ofAna = await app.OkAsync("get_reporting_line", new { name = "ana" });
-        var ofBob = await app.OkAsync("get_reporting_line", new { name = "bob" });
+        var ofAna = await app.OkAsync("get_reporting_line", new { alias = "ana" });
+        var ofBob = await app.OkAsync("get_reporting_line", new { alias = "bob" });
 
         Assert.Equal("Bob Ionescu", ofAna.GetProperty("manager").Str("fullName"));
         Assert.Empty(ofAna.Items("directReports"));
@@ -101,9 +112,9 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var answer = await app.OkAsync("get_contact_mention", new { name = "ana", template = "{fullName}" });
+        var answer = await app.OkAsync("get_contact_mention", new { alias = "ana", template = "{fullName}" });
 
-        Assert.StartsWith("[Ana Pop](contact:1", answer.Str("mention"));
+        Assert.StartsWith("[Ana Pop](contact:ana", answer.Str("mention"));
         Assert.NotEmpty(answer.Strings("templates"));
     }
 
@@ -112,7 +123,7 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("get_contact_mention", new { name = "ana", template = "{noSuchField" });
+        var error = await app.ErrorAsync("get_contact_mention", new { alias = "ana", template = "{noSuchField" });
 
         Assert.False(string.IsNullOrWhiteSpace(error));
     }
@@ -122,7 +133,7 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var answer = await app.OkAsync("save_contact", new { group = "team", id = "3", fullName = "Cara Dan", alias = "cara", title = "Designer" });
+        var answer = await app.OkAsync("save_contact", new { group = "team", alias = "cara", fullName = "Cara Dan", title = "Designer" });
 
         var saved = app.Contacts.Find("cara");
         Assert.NotNull(saved);
@@ -132,11 +143,11 @@ public class McpContactToolsTests
     }
 
     [Fact]
-    public async Task save_contact_replaces_the_contact_with_the_same_id()
+    public async Task save_contact_replaces_the_contact_with_the_same_alias()
     {
         await using var app = WithTeam();
 
-        await app.OkAsync("save_contact", new { group = "team", id = "2", fullName = "Bob Renamed", alias = "bob" });
+        await app.OkAsync("save_contact", new { group = "team", alias = "bob", fullName = "Bob Renamed" });
 
         Assert.Equal("Bob Renamed", app.Contacts.Find("bob")?.FullName);
     }
@@ -146,13 +157,13 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var answer = await app.OkAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Renamed" });
+        var answer = await app.OkAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Renamed" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
         Assert.Equal("Ana Renamed", saved.FullName);
         Assert.Equal("Engineer", saved.Title);
-        Assert.Equal("2", saved.ReportsTo);
+        Assert.Equal("bob", saved.ReportsTo);
         Assert.Equal("Engineer", answer.Str("title"));
     }
 
@@ -161,13 +172,13 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var answer = await app.OkAsync("save_contact", new { group = "team", id = "1", title = "Lead" });
+        var answer = await app.OkAsync("save_contact", new { group = "team", alias = "ana", title = "Lead" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
         Assert.Equal("Ana Pop", saved.FullName);
         Assert.Equal("Lead", saved.Title);
-        Assert.Equal("2", saved.ReportsTo);
+        Assert.Equal("bob", saved.ReportsTo);
         Assert.Equal("Ana Pop", answer.Str("fullName"));
         Assert.Equal("Lead", answer.Str("title"));
     }
@@ -177,7 +188,7 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("save_contact", new { group = "team", id = "9", alias = "nine" });
+        var error = await app.ErrorAsync("save_contact", new { group = "team", alias = "nine" });
 
         Assert.False(string.IsNullOrWhiteSpace(error));
         Assert.Null(app.Contacts.Find("9"));
@@ -193,13 +204,13 @@ public class McpContactToolsTests
             inner.Save("team", ana with { Title = "Lead" });
         }));
 
-        var answer = await app.OkAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Renamed" });
+        var answer = await app.OkAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Renamed" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
         Assert.Equal("Ana Renamed", saved.FullName);
         Assert.Equal("Lead", saved.Title);
-        Assert.Equal("2", saved.ReportsTo);
+        Assert.Equal("bob", saved.ReportsTo);
         Assert.Equal("Lead", answer.Str("title"));
     }
 
@@ -208,12 +219,12 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        await app.OkAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Pop", title = "Lead" });
+        await app.OkAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Pop", title = "Lead" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
         Assert.Equal("Lead", saved.Title);
-        Assert.Equal("2", saved.ReportsTo);
+        Assert.Equal("bob", saved.ReportsTo);
     }
 
     [Fact]
@@ -221,21 +232,21 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        await app.OkAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Pop", title = "" });
+        await app.OkAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Pop", title = "" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
         Assert.True(string.IsNullOrEmpty(saved.Title));
-        Assert.Equal("2", saved.ReportsTo);
+        Assert.Equal("bob", saved.ReportsTo);
     }
 
     [Fact]
     public async Task save_contact_clears_a_time_and_a_date_given_empty()
     {
         await using var app = new McpHarness();
-        app.UseContacts(ContactFiles.Person("1", "Ana Pop", ("alias", "ana"), ("dayStartTime", "09:30"), ("levelStartDate", "2025-03-01")));
+        app.UseContacts(ContactFiles.Person("ana", "Ana Pop", ("dayStartTime", "09:30"), ("levelStartDate", "2025-03-01")));
 
-        await app.OkAsync("save_contact", new { group = "team", id = "1", fullName = "Ana Pop", dayStartTime = "", levelStartDate = "" });
+        await app.OkAsync("save_contact", new { group = "team", alias = "ana", fullName = "Ana Pop", dayStartTime = "", levelStartDate = "" });
 
         var saved = app.Contacts.Find("ana");
         Assert.NotNull(saved);
@@ -261,11 +272,11 @@ public class McpContactToolsTests
     public async Task get_contact_mention_uses_the_first_of_several_configured_templates_when_none_is_named()
     {
         await using var app = new McpHarness();
-        app.Contacts.UseContacts(app.Files, McpHarness.Clone, ["{alias}", "{fullName}"], ContactFiles.Person("1", "Ana Pop", ("alias", "ana")));
+        app.Contacts.UseContacts(app.Files, McpHarness.Clone, ["{alias}", "{fullName}"], ContactFiles.Person("ana", "Ana Pop"));
 
-        var answer = await app.OkAsync("get_contact_mention", new { name = "ana" });
+        var answer = await app.OkAsync("get_contact_mention", new { alias = "ana" });
 
-        Assert.StartsWith("[ana](contact:1", answer.Str("mention"));
+        Assert.StartsWith("[ana](contact:ana", answer.Str("mention"));
         Assert.Equal(new[] { "{alias}", "{fullName}" }, answer.Strings("templates"));
     }
 
@@ -274,21 +285,46 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("save_contact", new { group = "no-such-group", id = "9", fullName = "Nobody Here" });
+        var error = await app.ErrorAsync("save_contact", new { group = "no-such-group", alias = "nine", fullName = "Nobody Here" });
 
         Assert.Contains("no-such-group", error);
-        Assert.Null(app.Contacts.Find("9"));
+        Assert.Null(app.Contacts.Find("nine"));
     }
 
     [Fact]
-    public async Task save_contact_fails_with_the_modules_message_for_a_name_another_contact_holds()
+    public async Task save_contact_fails_with_the_modules_message_for_an_alias_another_group_holds()
+    {
+        await using var app = WithTeam();
+        app.Files.SeedGroup(McpHarness.Clone, "alpha", 100, ContactFiles.Person("zed", "Zed One"));
+        app.Contacts.UseRepositoryFolder(McpHarness.Clone);
+
+        var error = await app.ErrorAsync("save_contact", new { group = "alpha", alias = "ana", fullName = "Cara Dan" });
+
+        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Equal("Ana Pop", app.Contacts.Find("ana")?.FullName);
+    }
+
+    [Fact]
+    public async Task save_contact_sets_the_employee_ID_like_any_other_field_and_keeps_the_alias()
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("save_contact", new { group = "team", id = "3", fullName = "Cara Dan", alias = "ana" });
+        var answer = await app.OkAsync("save_contact", new { group = "team", alias = "ana", employeeId = "E-77" });
+
+        Assert.Equal("E-77", app.Contacts.Find("ana")?.EmployeeId);
+        Assert.Equal("E-77", answer.Str("employeeId"));
+        Assert.Equal("ana", answer.Str("alias"));
+    }
+
+    [Fact]
+    public async Task save_contact_without_an_alias_fails_and_saves_nothing()
+    {
+        await using var app = WithTeam();
+
+        var error = await app.ErrorAsync("save_contact", new { group = "team", fullName = "Cara Dan", employeeId = "E-9" });
 
         Assert.False(string.IsNullOrWhiteSpace(error));
-        Assert.Null(app.Contacts.Find("3"));
+        Assert.Equal(2, app.Contacts.Groups.Single(group => group.Name == "team").Members.Count);
     }
 
     [Fact]
@@ -296,18 +332,18 @@ public class McpContactToolsTests
     {
         await using var app = WithTeam();
 
-        await app.OkAsync("delete_contact", new { group = "team", id = "2" });
+        await app.OkAsync("delete_contact", new { group = "team", alias = "bob" });
 
         Assert.Null(app.Contacts.Find("bob"));
         Assert.NotNull(app.Contacts.Find("ana"));
     }
 
     [Fact]
-    public async Task delete_contact_fails_for_an_id_the_group_does_not_hold_naming_it()
+    public async Task delete_contact_fails_for_an_alias_the_group_does_not_hold_naming_it()
     {
         await using var app = WithTeam();
 
-        var error = await app.ErrorAsync("delete_contact", new { group = "team", id = "77" });
+        var error = await app.ErrorAsync("delete_contact", new { group = "team", alias = "77" });
 
         Assert.Contains("77", error);
     }
@@ -344,7 +380,7 @@ public class McpContactToolsTests
     {
         await using var app = new McpHarness(cloneSelected: false);
 
-        var error = await app.ErrorAsync(tool, new { name = "ana", text = "ana" });
+        var error = await app.ErrorAsync(tool, new { alias = "ana", text = "ana" });
 
         Assert.Contains("Configure", error);
     }
@@ -356,7 +392,7 @@ public class McpContactToolsTests
     {
         await using var app = new McpHarness(cloneSelected: false);
 
-        var error = await app.ErrorAsync(tool, new { group = "team", id = "1", fullName = "Ana Pop" });
+        var error = await app.ErrorAsync(tool, new { group = "team", alias = "ana", fullName = "Ana Pop" });
 
         Assert.Contains("Configure", error);
     }

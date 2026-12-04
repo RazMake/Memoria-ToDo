@@ -25,8 +25,8 @@ public sealed class ContactNoticeFailureTests
         f.ForgetWrites();
     }
 
-    /// <summary>A call that saves a change, and the ID of the contact it saves, or null when it saves none.</summary>
-    public sealed record Call(string Name, string? SavedId, Action<IContacts> Run);
+    /// <summary>A call that saves a change, and the alias of the contact it saves, or null when it saves none.</summary>
+    public sealed record Call(string Name, string? SavedAlias, Action<IContacts> Run);
 
     public static IEnumerable<TheoryDataRow<Call>> Calls() =>
     [
@@ -112,14 +112,14 @@ public sealed class ContactNoticeFailureTests
 
         var thrown = Assert.Throws<NoticeFailedException<Contact>>(() => call.Run(f.Contacts));
 
-        if (call.SavedId is null)
+        if (call.SavedAlias is null)
         {
             Assert.Null(thrown.Saved);
         }
         else
         {
             var saved = Assert.IsType<Contact>(thrown.Saved);
-            Assert.Equal(call.SavedId, saved.Id);
+            Assert.Equal(call.SavedAlias, saved.Alias);
             Assert.Equal("Ana Popa", saved.FullName);
         }
     }

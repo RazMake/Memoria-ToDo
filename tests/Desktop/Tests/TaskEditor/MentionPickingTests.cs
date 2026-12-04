@@ -35,7 +35,7 @@ public class MentionPickingTests
 
     private void UseNineContacts(params string[] templates) =>
         _services.UseContacts(templates.Length == 0 ? [WithTitle, FirstName, FullName] : templates,
-            ContactFiles.Person("ana", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer"), ("alias", "anap")),
+            ContactFiles.Person("anap", "Ana Pop", ("firstName", "Ana"), ("title", "Engineer")),
             ContactFiles.Person("bob", "Bob Stan"),
             ContactFiles.Person("cris", "Cris Ilie", ("title", "Designer")),
             ContactFiles.Person("dan", "Dan Rus"),
@@ -265,7 +265,7 @@ public class MentionPickingTests
 
         Assert.True(_popups.ChooseMovedOrClose());
 
-        Assert.Equal("see [Ana Pop](contact:ana \"{fullName}\")", _field.Text);
+        Assert.Equal("see [Ana Pop](contact:anap \"{fullName}\")", _field.Text);
     }
 
     [Fact]
@@ -446,7 +446,7 @@ public class MentionPickingTests
 
         _popups.ChooseMovedOrClose();
 
-        Assert.Equal("[Ana Pop](contact:ana \"{fullName}\")", _field.Text);
+        Assert.Equal("[Ana Pop](contact:anap \"{fullName}\")", _field.Text);
     }
 
     [Fact]
@@ -576,7 +576,7 @@ public class MentionPickingTests
 
         _list.Choose(0);
 
-        Assert.Equal("see [Ana Pop (Engineer)](contact:ana \"{fullName} ({title})\")", _field.Text);
+        Assert.Equal("see [Ana Pop (Engineer)](contact:anap \"{fullName} ({title})\")", _field.Text);
         Assert.False(_list.IsOpen);
         Assert.Equal(1, _field.FocusCount);
     }
@@ -590,7 +590,7 @@ public class MentionPickingTests
 
         _list.Choose(0);
 
-        Assert.Equal("[Ana](contact:ana \"{firstName}\")", _field.Text);
+        Assert.Equal("[Ana](contact:anap \"{firstName}\")", _field.Text);
     }
 
     [Fact]
@@ -619,7 +619,7 @@ public class MentionPickingTests
     [Fact]
     public void The_header_is_the_templates_Markdown_with_each_value_escaped()
     {
-        _services.UseContacts(["{fullName} (_{alias}_)"], ContactFiles.Person("ana", "Ana *QA*", ("alias", "ana_pop")));
+        _services.UseContacts(["{fullName} (_{alias}_)"], ContactFiles.Person("ana_pop", "Ana *QA*"));
 
         _field.Type("@");
 
@@ -834,12 +834,12 @@ public class MentionPickingTests
     public void Erasing_opens_nothing_for_an_at_sign_inside_a_mention_shown_as_Markdown_across_a_line_break()
     {
         UseAlans();
-        _field.Document.Text = "[Ana\n@ale](contact:ana \"{fullName}\")";
+        _field.Document.Text = "[Ana\n@ale](contact:anap \"{fullName}\")";
         _field.Cursor("[Ana\n@ale".Length);
 
         _field.Backspace();
 
-        Assert.Equal("[Ana\n@al](contact:ana \"{fullName}\")", _field.LfText);
+        Assert.Equal("[Ana\n@al](contact:anap \"{fullName}\")", _field.LfText);
         Assert.False(_list.IsOpen);
     }
 

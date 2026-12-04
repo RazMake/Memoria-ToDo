@@ -100,7 +100,7 @@ public sealed class UnreadableFileTests
     [Fact]
     public void Skips_a_group_file_with_a_lone_surrogate_in_a_member_value_and_still_loads_the_other_groups()
     {
-        f.Seed(ContactsFixture.TeamFile, ContactFiles.Group(1000, """{ "id": "1", "fullName": "Ana", "title": "Dev\uD800" }"""));
+        f.Seed(ContactsFixture.TeamFile, ContactFiles.Group(1000, """{ "alias": "1", "fullName": "Ana", "title": "Dev\uD800" }"""));
         f.SeedGroup("friends", 2000, ContactFiles.Person("2", "Bo"));
 
         f.Load();
@@ -114,7 +114,7 @@ public sealed class UnreadableFileTests
     [Fact]
     public void Skips_a_group_file_with_a_lone_surrogate_only_in_an_unknown_field_name()
     {
-        f.Seed(ContactsFixture.TeamFile, ContactFiles.Group(1000, """{ "id": "1", "fullName": "Ana", "x\uDC00y": "v" }"""));
+        f.Seed(ContactsFixture.TeamFile, ContactFiles.Group(1000, """{ "alias": "1", "fullName": "Ana", "x\uDC00y": "v" }"""));
 
         f.Load();
 

@@ -21,11 +21,11 @@ internal sealed class ContactTools(ToolRunner run, CloneCheck clone, IContacts c
         };
     });
 
-    [McpServerTool(ReadOnly = true), Description("Gets the one contact with this alias, or else this ID.")]
-    public Task<string> FindContact([Description("The alias or the ID.")] string name) => run.Run(() =>
+    [McpServerTool(ReadOnly = true), Description("Gets the one contact with this alias.")]
+    public Task<string> FindContact([Description("The contact's alias.")] string alias) => run.Run(() =>
     {
         clone.Require();
-        return FindOne(name);
+        return FindOne(alias);
     });
 
     [McpServerTool(ReadOnly = true), Description("Finds the contacts that have every word of the text in a known field, ignoring case.")]
@@ -36,32 +36,32 @@ internal sealed class ContactTools(ToolRunner run, CloneCheck clone, IContacts c
     });
 
     [McpServerTool(ReadOnly = true), Description("Gets a contact's manager and direct reports.")]
-    public Task<string> GetReportingLine([Description("The contact's alias or ID.")] string name) => run.Run(() =>
+    public Task<string> GetReportingLine([Description("The contact's alias.")] string alias) => run.Run(() =>
     {
         clone.Require();
-        var contact = FindOne(name);
+        var contact = FindOne(alias);
         return new { manager = contacts.ManagerOf(contact), directReports = contacts.DirectReportsOf(contact) };
     });
 
     [McpServerTool(ReadOnly = true), Description("Gets the Markdown link that mentions a contact, to put in a task's description, and the templates that can shape its text.")]
     public Task<string> GetContactMention(
-        [Description("The contact's alias or ID.")] string name,
+        [Description("The contact's alias.")] string alias,
         [Description("One of the templates, such as {fullName}. The first one when left out.")] string? template = null) => run.Run(() =>
     {
         clone.Require();
         return new
         {
-            mention = contacts.MentionOf(FindOne(name), template ?? contacts.MentionTemplates[0]),
+            mention = contacts.MentionOf(FindOne(alias), template ?? contacts.MentionTemplates[0]),
             templates = contacts.MentionTemplates,
         };
     });
 
-    [McpServerTool(Destructive = false), Description("Adds a contact to a group, or changes the contact in it that has the same ID. On an existing contact, a field you leave out keeps its value and an empty value clears it; a new contact gets only the fields you give. Answers the contact.")]
+    [McpServerTool(Destructive = false), Description("Adds a contact to a group, or changes the contact in it that has the same alias. On an existing contact, a field you leave out keeps its value and an empty value clears it; a new contact gets only the fields you give. Answers the contact.")]
     public Task<string> SaveContact(
         [Description("The group's name.")] string group,
-        [Description("The contact's ID.")] string id,
+        [Description("The contact's alias, which names it and never changes.")] string alias,
+        string? employeeId = null,
         [Description("The full name. Required for a new contact; an existing one keeps its name when left out.")] string? fullName = null,
-        string? alias = null,
         string? firstName = null,
         string? title = null,
         string? pronounsKey = null,
@@ -78,15 +78,14 @@ internal sealed class ContactTools(ToolRunner run, CloneCheck clone, IContacts c
     {
         clone.Require();
         Contact? saved = null;
-        return ToolRunner.Saved(() => contacts.Save(group, id, held =>
+        return ToolRunner.Saved(() => contacts.Save(group, alias, held =>
         {
             // A new contact without a full name is left for Contacts to refuse.
-            var current = held ?? new Contact(id, fullName ?? "");
+            var current = held ?? new Contact(alias, fullName ?? "");
             var contact = current with
             {
-                Id = id,
                 FullName = fullName ?? current.FullName,
-                Alias = Text(alias, current.Alias),
+                EmployeeId = Text(employeeId, current.EmployeeId),
                 FirstName = Text(firstName, current.FirstName),
                 Title = Text(title, current.Title),
                 PronounsKey = Text(pronounsKey, current.PronounsKey),
@@ -109,16 +108,16 @@ internal sealed class ContactTools(ToolRunner run, CloneCheck clone, IContacts c
             saved = contact;
             return contact;
         }), () => saved!);
-    }, [id, group]);
+    }, [group]);
 
     [McpServerTool(Destructive = true), Description("Deletes a contact from a group for good; it can't be restored.")]
     public Task<string> DeleteContact(
         [Description("The group's name.")] string group,
-        [Description("The contact's ID.")] string id) => run.Run(() =>
+        [Description("The contact's alias.")] string alias) => run.Run(() =>
     {
         clone.Require();
-        return ToolRunner.Saved(() => contacts.Delete(group, id), () => new { deleted = id });
-    }, [id, group]);
+        return ToolRunner.Saved(() => contacts.Delete(group, alias), () => new { deleted = alias });
+    }, [group]);
 
     [McpServerTool(Destructive = false), Description("Moves a group to show after previousGroup and before nextGroup, which must be neighbors; leave out previousGroup for the start, nextGroup for the end.")]
     public Task<string> MoveContactGroup(
@@ -131,8 +130,8 @@ internal sealed class ContactTools(ToolRunner run, CloneCheck clone, IContacts c
             () => new { groups = contacts.Groups.Select(item => item.Name).ToList() });
     }, [group]);
 
-    private Contact FindOne(string name) =>
-        contacts.Find(name) ?? throw new ArgumentException($"No single contact has the alias or ID {name}.");
+    private Contact FindOne(string alias) =>
+        contacts.Find(alias) ?? throw new ArgumentException($"No single contact has the alias {alias}.");
 
     // A field left out keeps its current value; an empty one clears it.
     private static string? Text(string? given, string? current) => given is null ? current : given.Length == 0 ? null : given;

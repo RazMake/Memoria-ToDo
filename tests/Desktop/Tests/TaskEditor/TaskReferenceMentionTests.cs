@@ -105,8 +105,8 @@ public class TaskReferenceMentionTests
     [Fact]
     public void A_mentions_template_styling_stays_as_Markdown_in_the_reference()
     {
-        _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana Pop", ("alias", "anap")));
-        var task = _services.AddTaskTitled("Ask [x](contact:ana \"{fullName} (_{alias}_)\")");
+        _services.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana Pop"));
+        var task = _services.AddTaskTitled("Ask [x](contact:anap \"{fullName} (_{alias}_)\")");
         Open();
 
         _list.Choose(0);
@@ -151,8 +151,8 @@ public class TaskReferenceMentionTests
     [Fact]
     public void The_list_shows_a_mentions_template_styling_as_a_reader_sees_it_without_markers()
     {
-        _services.UseContacts(["{fullName}"], ContactFiles.Person("ana", "Ana *QA*", ("alias", "anap")));
-        _services.AddTaskTitled("Ask [x](contact:ana \"{fullName} (_{alias}_)\")");
+        _services.UseContacts(["{fullName}"], ContactFiles.Person("anap", "Ana *QA*"));
+        _services.AddTaskTitled("Ask [x](contact:anap \"{fullName} (_{alias}_)\")");
 
         Open();
 

@@ -88,7 +88,7 @@ public class ContactsWindowFormPathTests
 
         // Add on a group's heading opens a form that saves the new contact into the group and selects it.
         screen.ClickButton("Add", inGroup: "Friends");
-        screen.Type("id", "eva");
+        screen.Type("alias", "eva");
         screen.Type("fullName", "Eva Marin");
         screen.PressSaveKeys();
         Assert.Equal(["Dan Rus", "Eva Marin"], screen.RowNamesIn("Friends"));
@@ -101,7 +101,7 @@ public class ContactsWindowFormPathTests
         // Add on a contact's menu opens an empty form for that contact's group.
         screen.ChooseFromRowMenu("Dan Rus", "Add");
         Assert.True(screen.ShowsText("New contact in Friends"));
-        Assert.Equal("", screen.FieldText("id"));
+        Assert.Equal("", screen.FieldText("alias"));
 
         // With a changed form open it asks first, and Cancel keeps the form.
         screen.ClickRow("Bob Stan");
@@ -162,11 +162,11 @@ public class ContactsWindowFormPathTests
 
         // Choosing Save on the close prompt when a field check fails keeps Contacts open and shows the problem under the field.
         screen.QuestionsAskedWhile(() => screen.ClickButton("Add", inGroup: "Friends"), "Discard");
-        screen.Type("id", "eva");
+        screen.Type("alias", "eva");
         Assert.Equal(1, AskedWhileClosing(screen, "Save"));
         Assert.True(screen.View.IsOpen);
         Assert.True(screen.ShowsText("Write the full name."));
-        Assert.DoesNotContain(_services.Group("friends").Members, member => member.Id == "eva");
+        Assert.DoesNotContain(_services.Group("friends").Members, member => member.Alias == "eva");
     }
 
     [WpfFact]

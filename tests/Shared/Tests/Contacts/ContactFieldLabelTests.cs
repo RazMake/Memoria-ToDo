@@ -8,8 +8,8 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 public sealed class ContactFieldLabelTests
 {
     [Theory]
-    [InlineData("id", "ID")]
     [InlineData("alias", "Alias")]
+    [InlineData("employeeId", "Employee ID")]
     [InlineData("fullName", "Full name")]
     [InlineData("firstName", "First name")]
     [InlineData("nickname", "Nickname")]
