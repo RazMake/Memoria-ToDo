@@ -1,4 +1,6 @@
 Memoria.ToDo.Shared.Rendering.BrowserCheck
+Memoria.ToDo.Shared.Rendering.ColorText
+static Memoria.ToDo.Shared.Rendering.ColorText.Escaped(string! text) -> string!
 Memoria.ToDo.Shared.Rendering.DescriptionPage
 Memoria.ToDo.Shared.Rendering.MarkdownField
 Memoria.ToDo.Shared.Rendering.MarkdownField.Description = 1 -> Memoria.ToDo.Shared.Rendering.MarkdownField

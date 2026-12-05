@@ -4,6 +4,10 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.6.0
+
+- Colored text now uses parentheses, such as `:red(urgent)`, instead of square brackets. Existing tasks with the older `:red[urgent]` form still show in color, and changing their color converts them to parentheses. Unmatched parentheses inside a colored selection are escaped automatically so the whole selection stays colored. Older versions of the Android and desktop apps show `:red(...)` as plain text until updated.
+
 ## 1.5.0
 
 - Tables in task descriptions now have lines between their cells and more room around the text, making rows and columns easier to follow.

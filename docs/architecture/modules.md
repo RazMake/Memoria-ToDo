@@ -20,7 +20,7 @@ Every module follows the rules below, and the [module map](#module-map) lists th
 
 ### The platform serves every module and knows none
 
-- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, the [contact address](#a-contact-address-has-one-home), the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), the [Undo bar's pending action](#one-pending-undo-waits-10-seconds-at-a-time), the [one open section of a settings screen](#one-section-of-a-settings-screen-is-open-at-a-time), and the [release rule](android-releases.md#public-interface) both apps' update checks follow, and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
+- **The platform is the code outside module projects and the composition root**: what every module shares, such as startup, settings, and storage access. It never names a module. The shared library's platform holds the [file system interface](#the-file-system-interface-reads-and-writes-whole-files), the [synced repository](#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload), the [JSON style and file rules](#stores-share-one-json-style-and-one-set-of-file-rules) every store follows, the [exception for a skipped file](#a-call-that-needs-a-skipped-file-throws-one-type), the [exception for a saved change whose notices failed](#steps-that-must-all-run-throw-their-failures-together), the [store failures](#both-apps-word-and-log-a-failed-store-call-the-same-way) both apps' windows run their store calls through, the [contact address](#a-contact-address-has-one-home), the [color markers](#a-colors-markers-have-one-home), the [on-or-off setting file](#an-on-or-off-setting-file-keeps-one-switch-on-this-device), the [Undo bar's pending action](#one-pending-undo-waits-10-seconds-at-a-time), the [one open section of a settings screen](#one-section-of-a-settings-screen-is-open-at-a-time), and the [release rule](android-releases.md#public-interface) both apps' update checks follow, and each app's platform holds its startup. The platform holds no log interface: every module and platform project depends on the [Serilog](https://serilog.net) package and logs through its `ILogger`, as [Logging](logging.md#every-module-logs-through-serilogs-logger) decides. The shared library's platform is one project, `Memoria.ToDo.Shared.Platform`, in `src/Shared/Platform/`.
 - **Every module takes the time from .NET's [TimeProvider](https://learn.microsoft.com/en-us/dotnet/api/system.timeprovider)**, which gives the time and timers, and the composition root passes the system's. The shared library has no clock interface of its own. The one exception is the time on a log entry, which Serilog stamps, as [Logging](logging.md#every-module-logs-through-serilogs-logger) says.
 - **Every project outside the modules marks its public interface as modules do.** The platform's projects, and each app's projects outside its modules, such as the one with its composition root, keep everything else `internal` and list their public interface in the two public API files.
 - **Code shared by two modules moves to the platform**, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. Code shared only inside one module stays in that module.
@@ -433,6 +433,36 @@ public static class ContactAddress
 }
 ```
 
+### A color's markers have one home
+
+Colored text is a color's name after a colon, and its text in parentheses, such as `:red(urgent)`. [Rendering](rendering.md#raw-html-shows-as-text-and-redtext-colors-text) reads it, and Editing's [color command](editing.md#formatting-commands-wrap-the-selection) writes it, so the characters that mark it live in the shared platform. The user decided this on December 4, 2026, as the second use of the form. Rendering keeps the rules for reading it, such as which names count and how parentheses balance; this class holds only the characters, and builds an opening marker.
+
+The older form, `:red[urgent]`, is still read and never written, so its two characters are here too, for Rendering's reader and for the color command, which recognizes it. Decided by the session, a decision to confirm: this shape. It's a pure class: no I/O, no state, and no logging.
+
+```csharp
+namespace Memoria.ToDo.Shared.Platform;
+
+/// The characters that mark colored text: a colon, a color's name, then its text in parentheses, as in
+/// ":red(urgent)". The older bracket form, ":red[urgent]", is still read, and never written.
+public static class ColorMarkers
+{
+    public const char Colon = ':';
+    public const char Open = '(';
+    public const char Close = ')';
+    public const char OldOpen = '[';
+    public const char OldClose = ']';
+
+    /// Whether c may be part of a color's name: a lowercase ASCII letter, a to z.
+    public static bool IsNameCharacter(char c);
+
+    /// The marker that opens a color: ":" + name + "(". Throws ArgumentNullException for a null name, and
+    /// ArgumentException when name is empty or holds a character IsNameCharacter refuses.
+    public static string OpenFor(string name);
+}
+```
+
+The other homes considered are in [Rendering's Ruled out](rendering.md#ruled-out).
+
 ### An on-or-off setting file keeps one switch on this device
 
 Decided: Updates' [Auto update](desktop/updates.md#auto-update-updates-each-night-once-no-window-is-open), the [MCP server's switch](desktop/mcp-server.md#a-switch-in-configure-turns-it-off-on-this-device), [Keep awake](desktop/keep-awake.md), and the Android app's [swipe direction](android/configure.md#each-setting-has-one-owner) keep their value by one rule, so the rule lives in the shared platform, in one class they all use, as the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) requires. You chose on November 28, 2026 to move it there from the desktop's platform, with its behavior unchanged, for the Android app's second use. Each caller keeps its own file name, its default, and the name its messages use; the class knows neither module nor folder.
@@ -581,7 +611,7 @@ The shared library has five modules:
 | Tasks | Task files and their format, the in-memory list, every task operation, tags and search, task links, how two versions of a task merge, images and their shrinking, this device's draft of a new task, [shared settings](../../src/Shared/Tasks/ISharedTaskSettings.cs), and [each tag's color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place in the tags' order](tasks.md#each-tags-place-orders-both-apps-tag-groups) | [Tasks](tasks.md) | None |
 | Contacts | Contact files, their data types and mention templates, relations, search, saving, the group order, how two versions merge, mentions' stored form and live text, the "@" lists' choices, and search words that name a contact | [Contacts](contacts.md) | Rendering |
 | Sync | Commit, fetch, merge, and push in the background through its own git code on LibGit2Sharp and SSH.NET, the device's repository settings, SSH key, and known host keys, and the [helpers both apps use](sync.md#both-apps-use-four-helpers-sync-publishes) for the saved clone, the status words, and a screen's sync requests | [Sync through git](sync.md) | Tasks, Contacts |
-| Editing | Formatting, snippet, and list commands on plain text and a selection, and the snippet picker's and mention list's rules | [Editing](editing.md) | None |
+| Editing | Formatting, snippet, and list commands on plain text and a selection, and the snippet picker's and mention list's rules | [Editing](editing.md) | Rendering |
 | Rendering | Markdown to an HTML page for the web view and to styled text for titles and the editor, the color palette, the 30 tag colors and each tag's default color, the text look of headings, links, mentions, code, and italic text, and which links may open in the browser | [Rendering](rendering.md) | None |
 
 The desktop app has ten modules of its own:
@@ -618,6 +648,8 @@ The user decided that the Task editor may use the Formatted view, only for its [
 The user decided that the contact card's heading shows in Rendering's heading color. Proposed, a decision to confirm: so the Contact list may use Rendering, for its text look. Rendering uses no module, so no loop forms.
 
 The user decided that Contacts may use Rendering, so the [mention rules both apps share](contacts.md#both-apps-share-their-mention-rules-through-contacts) live with the data they're about, as the [Android Task editor](android/task-editor.md#both-apps-share-the-mention-rules-through-contacts-and-rendering) says. Rendering uses no module, so no loop forms; Sync, which uses Contacts, then builds with Rendering too.
+
+The user decided on December 4, 2026 that Editing may use Rendering, only for [`ColorText.Escaped`](rendering.md#public-interface), so the color command escapes exactly the parentheses Rendering's reader counts. Rendering uses no module, so no loop forms. The other homes considered are in [Editing's Ruled out](editing.md#ruled-out).
 
 The user decided the [Local API](local-api.md#the-contract-and-clients-form-a-part-of-their-own) module: Shell may use it, only to start and stop it, and it may use Rendering for the tag color names. Its project, `Memoria.ToDo.Desktop.LocalAPI`, is named from its row by the naming rules.
 

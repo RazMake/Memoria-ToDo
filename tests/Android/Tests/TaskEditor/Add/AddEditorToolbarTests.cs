@@ -83,7 +83,7 @@ public sealed class AddEditor_toolbar : AddEditorTestBase
 
         Editor.Color("red");
 
-        Assert.Equal("a :red[word]", Editor.Description.Text);
+        Assert.Equal("a :red(word)", Editor.Description.Text);
     }
 
     [Fact]

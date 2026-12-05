@@ -24,11 +24,11 @@ The table lists each formatting command, the Markdown it adds around the selecti
 | Italic | `*text*` | Yes |
 | Strikethrough | `~~text~~` | Yes |
 | Inline code | `` `text` `` | Yes |
-| Color | `:red[text]`, with a [palette](rendering.md#six-colors-read-well-in-light-and-dark-themes) name | Yes |
+| Color | `:red(text)`, with a [palette](rendering.md#six-colors-read-well-in-light-and-dark-themes) name | Yes |
 | Link | `[text](address)` | Yes |
 | Heading 1, 2, or 3 | `#`, `##`, or `###` at the start of the line | No |
 
-The color command is the quick way to color text: it wraps the selection in the chosen color's [markers](rendering.md#raw-html-shows-as-text-and-redtext-colors-text), such as `:red[` and `]`. The app passes in the chosen name and the palette's names, which [Rendering](rendering.md) owns.
+The color command is the quick way to color text: it wraps the selection in the chosen color's [markers](rendering.md#raw-html-shows-as-text-and-redtext-colors-text), such as `:red(` and `)`. The app passes in the chosen name and the palette's names, which [Rendering](rendering.md) owns. The command builds and recognizes the markers through the platform's [`ColorMarkers`](modules.md#a-colors-markers-have-one-home), as Rendering's reader does, so the two always agree. It writes only the parenthesis form; Rendering still reads the [older bracket form](rendering.md#raw-html-shows-as-text-and-redtext-colors-text), so the command recognizes it too. Which parentheses it escapes comes from Rendering's [`ColorText.Escaped`](rendering.md#public-interface), as below.
 
 The link command and the [link snippet](#snippets-insert-common-blocks) are one command, so Editing has one way to insert a link.
 
@@ -36,8 +36,29 @@ Proposed, each a decision to confirm:
 
 - With no selection, a command inserts both markers with the cursor between them.
 - On text that already has the markers, the command removes them. The same heading level removes the heading, and another level replaces it.
-- Choosing a text's own color again removes the color, and another color replaces it: blue turns `:red[urgent]` into `:blue[urgent]`.
+- Choosing a text's own color again removes the color, and another color replaces it: blue turns `:red(urgent)` into `:blue(urgent)`.
 - A URL on the clipboard becomes the link's address; otherwise the cursor waits in the empty address.
+
+Decided by the session for the older bracket form, each a decision to confirm:
+
+- **A color counts as the text's own only when its markers sit right around the selection**, in either form: `:red(` or `:red[` just before it, and the matching `)` or `]` just after.
+- **Choosing an older color's own color removes its markers**, so red on `:red[urgent]` leaves `urgent`.
+- **Choosing another color converts it to the parenthesis form**, so blue turns `:red[urgent]` into `:blue(urgent)`. Both of its markers change, and the selection keeps covering the same text.
+
+### The color command escapes a parenthesis that doesn't pair, so the whole selection stays colored
+
+The user decided on December 4, 2026 that the color command puts a backslash before each parenthesis in the selection that doesn't pair, so the color covers the whole selection: `smile :)` becomes `:red(smile :\))`. A [parenthesis color](rendering.md#raw-html-shows-as-text-and-redtext-colors-text) closes on the first `)` that pairs with nothing, so without the backslash "smile :" would show red and the `)` would fall outside. The command never changes what the text shows, and never removes or changes a backslash that's already there.
+
+Decided by the session, each a decision to confirm:
+
+- **An escaped parenthesis doesn't count, and stays as it is.** A character is escaped when an odd run of backslashes sits right before it, as in Markdown: `\)` is escaped, and in `\\)` the backslash is, and the `)` isn't.
+- **The rest pair from left to right.** Each `(` pairs with the next `)` not yet taken. A `)` with no open `(` before it, and a `(` never closed, each get one backslash. Paired parentheses are left as they are, so `f(x)` stays `f(x)`. Parentheses in inline code, a link's address or title, or a typed web address don't count and stay as they are, since a backslash there would show, or change the address; in a link's text they pair only within that text. The user decided on December 4, 2026 that Rendering's [`ColorText.Escaped`](rendering.md#public-interface) applies this rule, since only Rendering reads Markdown, and that Editing may use Rendering for it. The command calls it on the selection's text after the edge rules below.
+- **The selection's edges never split an escape**, since the markers would move a backslash onto the wrong character. When an odd run of backslashes sits right before the selection, the selection grows back over the run, so it can't escape the `:`. When the selection ends in an odd run of backslashes, it grows over the next character if that's ASCII punctuation or a line break, so the escape stays whole. Otherwise, before a letter, a space, or the end of the text, the run gets one more backslash, so it can't escape the closing `)`; it showed one backslash before, and still does.
+- **With no selection**, the command inserts `:red()` with the cursor between the parentheses. When the cursor sits inside an escape, right after an odd run of backslashes, the edge rules above apply first, so the escape is colored whole.
+- **Afterwards the selection covers the same text**, grown as above and with the added backslashes, right between the markers, so choosing the same color again removes them.
+- **Removing a color takes away only its markers.** The backslashes inside stay, since the command can't tell the ones it added from the user's, and `\)` shows the same `)` either way. Coloring the text again adds none, since an escaped parenthesis doesn't count.
+- **Changing a parenthesis color to another color replaces only its opening marker**, and leaves the text inside as it is.
+- **Changing an older bracket color to another color escapes the inside as wrapping does**, since its parentheses count once it's a parenthesis color. Its own backslashes, such as before a `]`, stay. Removing an older color takes away only its markers, as above.
 
 ### Lists continue as you type
 
@@ -73,7 +94,7 @@ For the task reference, each app lets the user pick a task, as the desktop [Task
 Proposed, each a decision to confirm:
 
 - A snippet of more than one line starts on a line of its own, with a blank line before it where Markdown needs one. For example, `---` right under a line of text would turn that text into a heading.
-- The task reference's link text is the title's own Markdown, so `*urgent* milk` gives `[*urgent* milk](task:ID)`. The title's escapes stay as written, so `\*` still shows a star and a [mention's](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) escaped values show as written. Only what could break the link gets a backslash: each `[` or `]` that has none, and a backslash that ends the title. The user chose this. So a color's brackets get one too, and a color such as `:red[late]`, in the title's own text or in a mention's, shows in the reference as written, not in red; the user accepted this.
+- The task reference's link text is the title's own Markdown, so `*urgent* milk` gives `[*urgent* milk](task:ID)`. The title's escapes stay as written, so `\*` still shows a star and a [mention's](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) escaped values show as written. Only what could break the link gets a backslash: each `[` or `]` that has none, and a backslash that ends the title. The user chose this. So the older form's brackets get one too, and a color such as `:red[late]`, in the title's own text or in a mention's, shows in the reference as written, not in red; the user accepted this. Decided by the session, a decision to confirm: the rule doesn't change for the parenthesis form. Its parentheses can't break a link's text, so they get no backslash, and `:red(late)` in a title shows in red in the reference, as the title's own Markdown.
 
 ### Typing a slash opens the snippet picker
 
@@ -144,6 +165,10 @@ public static class Formatting
     public static TextAndSelection Strikethrough(TextAndSelection field);
     public static TextAndSelection InlineCode(TextAndSelection field);
 
+    /// Wraps the selection in ":color(" and ")", first growing it so its edges split no escape and putting a backslash
+    /// before each parenthesis in it that doesn't pair, through Rendering's ColorText.Escaped. When a palette color's markers, in either form, sit right around
+    /// the selection, removes them if they name color, or puts ":color(" and ")" in their place if they name another,
+    /// escaping an older bracket color's text as wrapping does. Never removes or changes a backslash already there.
     /// Throws ArgumentException when color isn't one of paletteNames.
     public static TextAndSelection Color(TextAndSelection field, string color, IReadOnlyCollection<string> paletteNames);
 
@@ -270,7 +295,7 @@ The options below were considered and rejected, grouped by decision.
   - **Key shortcuts plus a Ctrl+Space picker**: the phone has no Ctrl key, so it would need another way.
   - **Key shortcuts only**: the same gap on the phone, and every snippet's key to remember.
 - Where the palette names live:
-  - **Editing reads the palette from Rendering**: Editing would depend on Rendering for a list of names; the app passes them in instead.
+  - **Editing reads the palette from Rendering**: the app passes the names in instead. Editing now uses Rendering for the color escape, but reading the palette there would change `Color`'s signature and every caller; decided by the session, a decision to confirm.
 - How a snippet asks for its input:
   - **A typed input request on each snippet**, which the app answers: more types for the same five needs, and the app would still have to choose an answer for each kind.
 - Who tells the app that the mention list must close:
@@ -290,6 +315,19 @@ The options below were considered and rejected, grouped by decision.
 - How the task reference escapes the title:
   - **A backslash before every `[`, `]`, and `\`**: each of the title's escapes would show its backslash, such as "ana\.pop" for a mentioned alias.
   - **The Task editor removes the escapes from a mention's text first**: a name such as `Ana *QA*` would show "QA" in italic in the reference.
+  - **A backslash before a parenthesis color's colon, so it shows as written as the bracket form does** (decided by the session, a decision to confirm): the reference would stop being the title's own Markdown, to keep a limit the user only accepted.
+- How the color command treats the older bracket form (decided by the session, a decision to confirm):
+  - **It knows only the parenthesis form**: choosing a color on `:red[urgent]` would wrap it again, nesting a second color around the first.
+  - **Changing the color keeps the bracket form**: brackets would keep being written after the user chose parentheses.
+- How the color command treats a parenthesis that doesn't pair; the user chose a backslash before each one:
+  - **It wraps the selection as it is**: `smile :)` would color "smile :" and leave the `)` outside the color.
+- What removing a color does to the backslashes inside (decided by the session, a decision to confirm):
+  - **It takes away the ones the command added**: it can't tell them from the user's, so it would silently rewrite the user's escapes.
+- A selection edge inside an escape (decided by the session, a decision to confirm):
+  - **The command leaves the edge where it is**: the opening marker would put the backslash before the `:`, or the closing `)` after it, so the color wouldn't open or wouldn't close.
+- Which parentheses the color command escapes; the user chose Rendering's `ColorText.Escaped` on December 4, 2026:
+  - **Editing skips complete inline code spans itself**, by Markdown's backtick rule: which parentheses count would live in two places, and a typed web address with a `(` that never closes, such as `https://x.org/a(b`, would take the color's `)`.
+  - **Escape every parenthesis that doesn't pair, wherever it is**: inside inline code the backslash shows, so `` `f(` `` would show `f\(`.
 
 ## Open questions
 

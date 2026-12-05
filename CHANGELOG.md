@@ -6,6 +6,10 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+## 1.8.0
+
+- Colored text now uses parentheses, such as `:red(urgent)`, instead of square brackets. Existing tasks with the older `:red[urgent]` form still show in color, and changing their color converts them to parentheses. Unmatched parentheses inside a colored selection are escaped automatically so the whole selection stays colored. Older versions of the desktop and Android apps show `:red(...)` as plain text until updated.
+
 ## 1.7.0
 
 - Tables in task descriptions now show borders around their cells.

@@ -51,7 +51,7 @@ public class FormattingTests
     {
         var result = Formatting.Color(Marked.Field("an «urgent» job"), "red", Palette);
 
-        Assert.Equal("an :red[«urgent»] job", Marked.Show(result));
+        Assert.Equal("an :red(«urgent») job", Marked.Show(result));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class FormattingTests
     {
         var result = Formatting.Color(Marked.Field("an «» job"), "green", Palette);
 
-        Assert.Equal("an :green[«»] job", Marked.Show(result));
+        Assert.Equal("an :green(«») job", Marked.Show(result));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class FormattingTests
     {
         var result = Formatting.Color(Marked.Field(":red[«urgent»]"), "blue", Palette);
 
-        Assert.Equal(":blue[«urgent»]", Marked.Show(result));
+        Assert.Equal(":blue(«urgent»)", Marked.Show(result));
     }
 
     [Fact]
@@ -153,6 +153,111 @@ public class FormattingTests
     {
         var result = Formatting.Color(Marked.Field("**«urgent»**"), "red", Palette);
 
-        Assert.Equal("**:red[«urgent»]**", Marked.Show(result));
+        Assert.Equal("**:red(«urgent»)**", Marked.Show(result));
+    }
+
+    [Fact]
+    public void Color_escapes_an_unmatched_parenthesis_in_the_selection()
+    {
+        var result = Formatting.Color(Marked.Field("«smile :)»"), "red", Palette);
+
+        Assert.Equal(":red(«smile :\\)»)", Marked.Show(result));
+    }
+
+    [Fact]
+    public void Color_keeps_parentheses_inside_inline_code_unchanged()
+    {
+        var result = Formatting.Color(Marked.Field("«`f(`»"), "red", Palette);
+
+        Assert.Equal(":red(«`f(`»)", Marked.Show(result));
+    }
+
+    [Fact]
+    public void Color_leaves_balanced_parentheses_in_the_selection_unchanged()
+    {
+        var result = Formatting.Color(Marked.Field("«call me (later)»"), "red", Palette);
+
+        Assert.Equal(":red(«call me (later)»)", Marked.Show(result));
+    }
+
+    [Theory]
+    [InlineData("«open (»", ":red(«open \\(»)")]
+    [InlineData("«)(»", ":red(«\\)\\(»)")]
+    [InlineData("«smile :\\)»", ":red(«smile :\\)»)")]
+    [InlineData("«\\\\)»", ":red(«\\\\\\)»)")]
+    [InlineData("«[docs](https://x.com \"say :)\")»", ":red(«[docs](https://x.com \"say :)\")»)")]
+    [InlineData("«https://en.wikipedia.org/wiki/Foo_(bar)»", ":red(«https://en.wikipedia.org/wiki/Foo_(bar)»)")]
+    [InlineData("«https://x.org/a(b»", ":red(«https\\://x.org/a\\(b»)")]
+    [InlineData("«[smile :)](https://x)»", ":red(«[smile :\\)](https://x)»)")]
+    [InlineData("«[a (b](https://x) c)»", ":red(«[a \\(b](https://x) c\\)»)")]
+    [InlineData("«a :blue(hi»", ":red(«a :blue\\(hi»)")]
+    [InlineData("«a :blue(hi)»", ":red(«a :blue(hi)»)")]
+    public void Color_escapes_only_parentheses_that_would_break_the_color(string before, string expected)
+    {
+        var result = Formatting.Color(Marked.Field(before), "red", Palette);
+
+        Assert.Equal(expected, Marked.Show(result));
+    }
+
+    [Fact]
+    public void Color_removes_a_parenthesis_color_when_chosen_again_and_keeps_backslashes_inside()
+    {
+        var removed = Formatting.Color(Marked.Field("an :red(«smile :\\)») job"), "red", Palette);
+
+        Assert.Equal("an «smile :\\)» job", Marked.Show(removed));
+
+        var recolored = Formatting.Color(removed, "red", Palette);
+
+        Assert.Equal("an :red(«smile :\\)») job", Marked.Show(recolored));
+    }
+
+    [Fact]
+    public void Color_replaces_a_parenthesis_color_without_touching_its_contents()
+    {
+        var result = Formatting.Color(Marked.Field(":red(«smile :\\)»)"), "blue", Palette);
+
+        Assert.Equal(":blue(«smile :\\)»)", Marked.Show(result));
+    }
+
+    [Theory]
+    [InlineData(":red[«smile :)»]", ":blue(«smile :\\)»)")]
+    [InlineData(":red[«a \\] b»]", ":blue(«a \\] b»)")]
+    [InlineData(":red[«a\\»]", ":blue(«a\\\\»)")]
+    public void Color_converts_an_older_bracket_color_to_parentheses_and_escapes_its_contents(string before, string expected)
+    {
+        var result = Formatting.Color(Marked.Field(before), "blue", Palette);
+
+        Assert.Equal(expected, Marked.Show(result));
+    }
+
+    [Theory]
+    [InlineData(":red[«urgent»)", ":red[:blue(«urgent»))")]
+    [InlineData(":red(«urgent»]", ":red(:blue(«urgent»)]")]
+    public void Color_does_not_treat_mismatched_markers_as_an_existing_color(string before, string expected)
+    {
+        var result = Formatting.Color(Marked.Field(before), "blue", Palette);
+
+        Assert.Equal(expected, Marked.Show(result));
+    }
+
+    [Theory]
+    [InlineData("a \\«x»", "a :red(«\\x»)")]
+    [InlineData("a \\\\\\«x»", "a :red(«\\\\\\x»)")]
+    [InlineData("a \\\\«x»", "a \\\\:red(«x»)")]
+    [InlineData("«\\»)", ":red(«\\)»)")]
+    [InlineData("«a\\»*", ":red(«a\\*»)")]
+    [InlineData("«a\\»\nb", ":red(«a\\\n»)b")]
+    [InlineData("«a\\»\r\nb", ":red(«a\\\r\n»)b")]
+    [InlineData("«a\\» b", ":red(«a\\\\») b")]
+    [InlineData("«a\\»", ":red(«a\\\\»)")]
+    [InlineData("«a\\\\»)", ":red(«a\\\\»))")]
+    [InlineData("\\«»*", ":red(«\\*»)")]
+    [InlineData("\\«»a", ":red(«\\\\»)a")]
+    [InlineData("\\«»", ":red(«\\\\»)")]
+    public void Color_never_splits_an_escape_at_the_selections_edges(string before, string expected)
+    {
+        var result = Formatting.Color(Marked.Field(before), "red", Palette);
+
+        Assert.Equal(expected, Marked.Show(result));
     }
 }

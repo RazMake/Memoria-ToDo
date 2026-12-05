@@ -47,23 +47,45 @@ public class ColorPickingTests
 
         _colors.Choose(2);
 
-        Assert.Equal("do :blue[urgent] now", field.Text);
+        Assert.Equal("do :blue(urgent) now", field.Text);
         Assert.Equal((9, 6), (field.SelectionStart, field.SelectionLength));
     }
 
     [Fact]
     public void Choosing_another_color_replaces_the_text_s_own_color()
     {
+        var field = new FakeTextField(":red(urgent)", 5, 6);
+        _picking.Open(field);
+
+        _colors.Choose(2);
+
+        Assert.Equal(":blue(urgent)", field.Text);
+    }
+
+    [Fact]
+    public void Choosing_another_color_converts_an_older_bracket_color_to_parentheses()
+    {
         var field = new FakeTextField(":red[urgent]", 5, 6);
         _picking.Open(field);
 
         _colors.Choose(2);
 
-        Assert.Equal(":blue[urgent]", field.Text);
+        Assert.Equal(":blue(urgent)", field.Text);
     }
 
     [Fact]
     public void Choosing_the_text_s_own_color_removes_it()
+    {
+        var field = new FakeTextField(":red(urgent)", 5, 6);
+        _picking.Open(field);
+
+        _colors.Choose(0);
+
+        Assert.Equal("urgent", field.Text);
+    }
+
+    [Fact]
+    public void Choosing_the_text_s_own_older_bracket_color_removes_it()
     {
         var field = new FakeTextField(":red[urgent]", 5, 6);
         _picking.Open(field);
@@ -96,7 +118,7 @@ public class ColorPickingTests
         _colors.Choose(0);
 
         Assert.Equal("a", title.Text);
-        Assert.Equal(":red[b]", description.Text);
+        Assert.Equal(":red(b)", description.Text);
     }
 
     [Fact]

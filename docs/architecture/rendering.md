@@ -17,25 +17,36 @@ Rendering uses [Markdig](https://github.com/xoofx/markdig), which [How the apps 
 
 Proposed: a single line break in a description shows as a line break, as the user typed it, not joined into one paragraph. This is a decision to confirm.
 
-### Raw HTML shows as text, and `:red[text]` colors text
+### Raw HTML shows as text, and `:red(text)` colors text
 
 Rendering escapes all raw HTML in task Markdown, with no exception: `<b>` shows as the text `<b>`, never as bold. Markdig can turn HTML parsing off ([Markdig](https://github.com/xoofx/markdig)).
 
-Colored text puts a color's name after a colon, and the text in brackets: `:red[urgent]`. Only the [palette's](#six-colors-read-well-in-light-and-dark-themes) names work, and an unknown name shows as plain text. Rendering's own Markdig inline extension reads the form.
+Colored text puts a color's name after a colon, and the text in parentheses: `:red(urgent)`. Only the [palette's](#six-colors-read-well-in-light-and-dark-themes) names work, and an unknown name shows as plain text. Rendering's own Markdig inline extension reads the form, and Editing's [color command](editing.md#formatting-commands-wrap-the-selection) writes it. The user chose parentheses on December 4, 2026. The characters that mark a color live in the shared platform's [color markers](modules.md#a-colors-markers-have-one-home), so the reader and the command can't disagree.
 
-The form is the text directive of the [generic directives proposal](https://talk.commonmark.org/t/generic-directives-plugins-syntax/444), which [remark-directive](https://github.com/remarkjs/remark-directive) implements. It adds 6 characters for red, and its one end marker, `]`, can't name the wrong color. Nothing in it looks like HTML, so the HTML rule needs no exception. Task files are JSON, so no other Markdown viewer reads them, and rules that differ from remark-directive's break nothing.
+**The older form, `:red[urgent]`, with the text in brackets, still colors text, and always will.** The user decided this, so text written before the change keeps its color. Nothing writes the older form any more, and no stored task or contact file is rewritten. Inside it, brackets must balance, as in a link's text ([CommonMark](https://spec.commonmark.org/0.31.2/#link-text)), so `:red[see [docs](https://x)]` colors the whole phrase, link included.
+
+The form follows the text directive of the [generic directives proposal](https://talk.commonmark.org/t/generic-directives-plugins-syntax/444), which [remark-directive](https://github.com/remarkjs/remark-directive) implements, except that the text sits in parentheses, not brackets. It adds 6 characters for red, and its one end marker, `)`, can't name the wrong color. Nothing in it looks like HTML, so the HTML rule needs no exception. Task files are JSON, so no other Markdown viewer reads them, and rules that differ from remark-directive's break nothing.
 
 The user decided these rules:
 
-- Brackets inside must balance, as in a link's text ([CommonMark](https://spec.commonmark.org/0.31.2/#link-text)), so `:red[see [docs](https://x)]` colors the whole phrase, link included.
-- A colon directly after a letter or digit doesn't start a color, so `ratio:red[1]` stays text. After a space, at the start of a line, or after punctuation such as `(`, the colon starts a color: `(:red[urgent])` colors "urgent". The proposal and remark-directive's [syntax](https://github.com/micromark/micromark-extension-directive#syntax) set no rule for the character before the colon. remark-directive's [parser](https://github.com/micromark/micromark-extension-directive/blob/main/dev/lib/directive-text.js) starts a directive after any character except another colon, so it reads `ratio:red[1]` as one.
-- Only the bare form works: attributes in braces after the `]`, which the proposal allows, show as plain text. `:red[x]{.big}` shows a red "x", then `{.big}`.
+- **Parentheses inside must balance**, as in a link's address ([CommonMark](https://spec.commonmark.org/0.31.2/#link-destination)), so `:red(call me (later))` colors the whole phrase. A parenthesis after a backslash, `\(` or `\)`, is plain text and doesn't count, so `:red(smile :\))` colors "smile :)". The [color command](editing.md#the-color-command-escapes-a-parenthesis-that-doesnt-pair-so-the-whole-selection-stays-colored) adds that backslash before each parenthesis in the selection that doesn't pair, as the user decided.
+- **Rendering decides which parentheses the color command escapes**, through `ColorText.Escaped` in the [public interface](#public-interface), so which parentheses count lives only beside the reader that counts them. The user decided this on December 4, 2026, and that Editing may use Rendering for it.
+- **A colon directly after a letter or digit doesn't start a color**, in either form, so `ratio:red(1)` stays text. After a space, at the start of a line, or after punctuation such as `(`, the colon starts a color: `(:red(urgent))` colors "urgent". The proposal and remark-directive's [syntax](https://github.com/micromark/micromark-extension-directive#syntax) set no rule for the character before the colon. remark-directive's [parser](https://github.com/micromark/micromark-extension-directive/blob/main/dev/lib/directive-text.js) starts a directive after any character except another colon, so it would read `ratio:red[1]` as one.
+- **Only the bare form works**: attributes in braces after the end marker, which the proposal allows, show as plain text. `:red(x){.big}` shows a red "x", then `{.big}`, and so does `:red[x]{.big}`.
+- **An app from before the change shows `:red(urgent)` as typed** until it's updated. The desktop and Android apps [release apart](android-releases.md), so for a while one device may show the markers. The user accepted this, and each app's changelog entry says so.
 
-Proposed, each a decision to confirm:
+Decided by the session, each a decision to confirm:
 
-- Names are lowercase only: `:Red[x]` shows as text.
+- **Parentheses that belong to another part don't count toward the balance**: a link's address and title, inline code, and a typed web address. So `:red([docs](https://x))` colors the link, and the link's own `)` doesn't close the color. Parentheses inside a link's text count only inside that text.
+- **A typed web address at a color's end leaves the color its `)`**: `:red(see https://example.com)` and `:red(see https://en.wikipedia.org/wiki/Foo_(bar))` link the address and close the color. A local run confirmed Markdig's autolink parser leaves a trailing unmatched `)` outside the link, and only turns a URL with balanced parentheses into a link.
+- **Plain text that looks like a web address with an unclosed `(` at the end of a selection doesn't take the color's `)`**: Markdig reads `https://x.org/a(b` or `www.x.org/a(b` as plain text, not a link, but allows `\` inside an autolink, so escaping only `(` would let the closing `)` turn `https://x.org/a\(b)` into a link that steals `)`. When the escaped text followed by `)` would end in an autolink that consumes that `)`, `ColorText.Escaped` also escapes the scheme separator (`https\://x.org/a\(b` or `www\.x.org/a\(b`), so the text shows unchanged as plain text and the color closes.
+- **Colors nest, in either form, and never cross.** A `)` closes a color only when the nearest open color is a parenthesis color, and a `]` only when it's a bracket color and no link bracket is nearer; any other closing mark is text. So `:red(a :blue[b] c)` shows "b" in blue inside red text, and a color that never closes shows as text.
+
+Proposed, each a decision to confirm, for both forms:
+
+- Names are lowercase only: `:Red(x)` shows as text.
 - A color opens and closes within one paragraph, and may hold other inline formatting, such as bold or a link.
-- A color that isn't closed, such as `:red[urgent` with no `]`, shows as text.
+- A color that isn't closed, such as `:red(urgent` with no `)`, shows as text.
 - Inside inline code or a code block, the form is code, not color.
 
 ### Six colors read well in light and dark themes
@@ -77,10 +88,10 @@ Every color meets the [palette's](#six-colors-read-well-in-light-and-dark-themes
 Proposed, each a decision to confirm:
 
 - **Every heading shows bold**, at 1.6, 1.4, 1.25, 1.15, 1.1, and 1.05 times the text size for levels 1 to 6, the sizes the editor uses today.
-- **The link color keeps the palette's blue values**, so links look as they do now, but it's part of the look, not a palette name. `:blue[text]` still takes the palette's blue.
+- **The link color keeps the palette's blue values**, so links look as they do now, but it's part of the look, not a palette name. `:blue(text)` still takes the palette's blue.
 - **Code shows in Consolas, in the code color, on the faded background.** The background is a gray with an opacity rather than a solid color, so it reads on both of a theme's backgrounds.
 - **Italic text shows in the italic color.** Bold text keeps the text color.
-- **A stretch with more than one style takes one color**, the first that applies: its own palette color, then the link color, the code color, the italic color, then its heading's color. So `:red[_x_]` shows red, and a link inside a heading shows in the link color.
+- **A stretch with more than one style takes one color**, the first that applies: its own palette color, then the link color, the code color, the italic color, then its heading's color. So `:red(_x_)` shows red, and a link inside a heading shows in the link color.
 
 ### A table shows a line around every cell
 
@@ -148,7 +159,7 @@ The user decided that the width is written at the end of the image's alt text, a
 Proposed, each a decision to confirm:
 
 - **A width is a whole number from 1 to 10000**, in the page's pixels, which are the windows' device-independent pixels. Any other text after the last `|`, such as `|wide` or `|0`, stays part of the alt text, and the image shows at its own size.
-- **Rendering's own Markdig extension reads it**, as it reads `:red[…]`, and the page shows the alt text without the `|` and the width.
+- **Rendering's own Markdig extension reads it**, as it reads `:red(…)`, and the page shows the alt text without the `|` and the width.
 - **The page numbers each image in the order the Markdown holds them**, from 0, including an image from outside the clone that shows as a link, so the number names the same image in the page and in the Markdown. An app reports a resized image by its number, and Rendering's [width function](#public-interface) writes the new width into that image's alt text, replacing a width already there.
 - **Each image the page loads shows in a box**, with the CSS rules `display:inline-block; overflow:hidden; max-width:100%`, and the image fills the box's width. Each box carries its image's number in a `data-image` attribute, which the app's web view reads.
 - **Only the page with resizable images lets the user drag a box wider or narrower**: its boxes add the CSS rule `resize:horizontal`, which draws the browser's own resize corner. The user decided that images resize only while a description is edited, so the plain page, which the apps show otherwise, has no corner. No script runs on either page, so the content security policy doesn't change.
@@ -167,7 +178,7 @@ Proposed, each a decision to confirm:
 
 - A title is parsed as inline Markdown only, so `# text` in a title shows as typed, not as a heading.
 - The spans cover the whole text, with plain text in spans of no style.
-- Markdown's own characters, such as `**`, a link's `[` and `](address)`, an autolink's `<` and `>` (its text carries the address), a `\` before an escaped character, and a color's `:red[` and `]`, come in spans marked as markers. So the editor can dim them, and a title or a task reference can leave them out to show the text as a reader sees it. The user decided on 2026-11-28 that both apps' editors dim them alike, to `TextLooks.MarkerOpacity`: the text color at half opacity, in both themes.
+- Markdown's own characters, such as `**`, a link's `[` and `](address)`, an autolink's `<` and `>` (its text carries the address), a `\` before an escaped character, and a color's `:red(` and `)`, or the older form's `:red[` and `]`, come in spans marked as markers. So the editor can dim them, and a title or a task reference can leave them out to show the text as a reader sees it. The user decided on 2026-11-28 that both apps' editors dim them alike, to `TextLooks.MarkerOpacity`: the text color at half opacity, in both themes.
 
 ### A mention shows on a colored background
 
@@ -206,6 +217,26 @@ Both apps use these parts:
 - **The browser check**: whether an address may open in the default browser.
 
 Rendering promises that the page holds no script and no raw HTML from the task, and that the same input always gives the same output. It reads no files and knows no task formats.
+
+The [color form](#raw-html-shows-as-text-and-redtext-colors-text) adds one class, `ColorText`, and changes no other declaration: the page, the styled spans, and `PlainText` read both forms, and the color reader takes its characters from the platform's [`ColorMarkers`](modules.md#a-colors-markers-have-one-home). A span inside a color of either form carries the color's name in `Color`, as now. Only Editing's [color command](editing.md#the-color-command-escapes-a-parenthesis-that-doesnt-pair-so-the-whole-selection-stays-colored) uses `ColorText`; the user decided its home on December 4, 2026. It's a pure function in `Memoria.ToDo.Shared.Rendering`, with no logging, as the other members:
+
+```csharp
+namespace Memoria.ToDo.Shared.Rendering;
+
+public static class ColorText
+{
+    /// The text, read as inline Markdown as it would read between a color's markers, with one backslash put before
+    /// each parenthesis that counts toward the color's balance and pairs with none: a ")" with no "(" before it, and
+    /// a "(" never closed. Parentheses pair from left to right. An escaped parenthesis, after an odd run of
+    /// backslashes, doesn't count. Nor does one in inline code, a link's address or title, or a typed web address.
+    /// One in a link's text pairs only within that text. An unclosed color opener (`:name(` or `:name[`) gets a
+    /// backslash before its opener, and plain text whose escaped form followed by ")" would form a trailing autolink
+    /// gets a backslash before its scheme separator, so neither steals the closing ")". Adds nothing else and removes
+    /// or changes no character, so the text shows the same. The caller makes sure the text doesn't end inside an
+    /// escape. Throws ArgumentNullException for a null text.
+    public static string Escaped(string text);
+}
+```
 
 Step 3 of the [desktop delivery backlog](desktop/README.md#delivery-backlog) builds the styled spans and the palette, in `Memoria.ToDo.Shared.Rendering`; step 4 adds the description page and the browser check. Every member is a pure function:
 
@@ -473,11 +504,22 @@ public static class ImagePage
 The options below were considered and rejected, grouped by decision.
 
 - How text gets colored:
-  - **`<red>text</red>`**: 11 characters for red, against 6 for `:red[text]`, and the end tag repeats the name.
-  - **`<font color="...">` as the one allowed HTML tag**: 19 more characters for each colored phrase than `:red[…]`, and it needs an exception to the HTML rule.
-  - **`<color=red>text</color>`**: 13 more characters for each colored phrase than `:red[…]`, and hex colors aren't needed.
+  - **`<red>text</red>`**: 11 characters for red, against 6 for `:red(text)`, and the end tag repeats the name.
+  - **`<font color="...">` as the one allowed HTML tag**: 19 more characters for each colored phrase than `:red(…)`, and it needs an exception to the HTML rule.
+  - **`<color=red>text</color>`**: 13 more characters for each colored phrase than `:red(…)`, and hex colors aren't needed.
   - **`[text]{red}`**: about as short, 7 characters for red against 6, but the color comes after the text, so it's harder to scan.
-  - **One-letter codes, such as `:r[text]`**: green and gray both start with "g".
+  - **One-letter codes, such as `:r(text)`**: green and gray both start with "g".
+  - **Brackets, `:red[text]`, as the form new text gets**: the first design, which follows the generic directives proposal exactly; the user chose parentheses on December 4, 2026. It's still read.
+- What happens to text in the older bracket form:
+  - **Rewrite every stored task and contact file to parentheses once**: Tasks and Contacts would need a one-time rewrite, every device would sync it at once with a risk of merge conflicts, and an older app could write brackets again.
+  - **Stop reading it**: every phrase colored before the change would show its markers.
+- Which `)` closes a color:
+  - **The first one, with no balance**: `:red(call me (later))` would color "call me (later" and show a stray `)`.
+- Where the color markers live:
+  - **Rendering publishes them, for Editing to use**: the user chose the platform, as for the other shared forms; Editing uses Rendering only for the [escape](#raw-html-shows-as-text-and-redtext-colors-text).
+  - **Rendering and Editing each keep their own**: one form in two places, which the [no-duplication rule](../../AGENTS.md#core-rule-no-duplication) forbids.
+- When the new form reaches each device:
+  - **Release both apps together**: it would tie together the two release pipelines that [Android releases](android-releases.md) keeps apart.
   - **No colors at all**: the user wants to color text quickly.
 - Which HTML renders:
   - **Basic HTML through a sanitizer**: a new dependency to maintain.

@@ -48,6 +48,8 @@ public class StyledSpansPlainTextTests
     public void Shows_a_colored_phrase_without_its_color_directive(MarkdownField field)
     {
         Assert.Equal("an urgent job", StyledSpans.PlainText("an :red[urgent] job", field));
+        Assert.Equal("an urgent job", StyledSpans.PlainText("an :red(urgent) job", field));
+        Assert.Equal("call me (later) after", StyledSpans.PlainText(":red(call me (later)) after", field));
     }
 
     [Theory]
@@ -73,6 +75,7 @@ public class StyledSpansPlainTextTests
     {
         Assert.Equal("a **b", StyledSpans.PlainText("a **b", field));
         Assert.Equal(":red[urgent", StyledSpans.PlainText(":red[urgent", field));
+        Assert.Equal(":red(urgent", StyledSpans.PlainText(":red(urgent", field));
     }
 
     [Fact]

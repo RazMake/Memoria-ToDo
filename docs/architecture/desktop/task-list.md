@@ -17,7 +17,7 @@ The user asked for Task View in two sides, and for these rules:
 - **The right side shows the selected task's description**, formatted.
 - **There's no Edit button.** Right-clicking a task opens a menu whose Edit Title edits the title [in its row](#edit-title-edits-the-title-in-its-row), and whose Edit Description turns the right side into the [Description editor](#edit-description-turns-the-right-side-into-the-editor).
 
-The user decided that titles and descriptions show formatted, as a reader sees them, never as Markdown: no Markdown characters, such as `**` or `:red[`, show. The [Formatted view](formatted-view.md) shows both:
+The user decided that titles and descriptions show formatted, as a reader sees them, never as Markdown: no Markdown characters, such as `**` or `:red(`, show. The [Formatted view](formatted-view.md) shows both:
 
 - **Titles show as native Windows Presentation Foundation (WPF) text**, so they need no web view.
 - **The selected task's description shows in the one web view**, which the Task list makes when Task View opens and releases when it closes. It stays on the right side, so selecting another task only gives it another page.

@@ -240,9 +240,9 @@ public class SnippetInsertionTests
     [Fact]
     public void Task_reference_keeps_the_Markdown_of_the_title_in_the_link_text()
     {
-        var input = new SnippetInput { Task = new TaskToReference("task:0abc", "*urgent* milk") };
+        var input = new SnippetInput { Task = new TaskToReference("task:0abc", "*urgent* :red(late)") };
 
-        Assert.Equal("[*urgent* milk](task:0abc)«»", Insert(Snippets.TaskReference, "«»", input));
+        Assert.Equal("[*urgent* :red(late)](task:0abc)«»", Insert(Snippets.TaskReference, "«»", input));
     }
 
     [Fact]

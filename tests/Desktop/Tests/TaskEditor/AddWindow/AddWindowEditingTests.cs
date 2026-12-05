@@ -104,7 +104,7 @@ public class AddWindowEditingTests
         screen.Press(Key.LeftCtrl, Key.LeftShift, Key.C);
         Assert.Equal(["red", "orange", "green", "blue", "purple", "gray"], screen.ShownColors);
         screen.ClickColor("red");
-        Assert.Equal("do :red[urgent] now", screen.TextOf(EditorFields.Description));
+        Assert.Equal("do :red(urgent) now", screen.TextOf(EditorFields.Description));
         Assert.Equal(EditorFields.Description, screen.FocusedField);
         Assert.Empty(screen.ShownColors);
 

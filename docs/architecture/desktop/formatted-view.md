@@ -299,7 +299,7 @@ The options below were considered and rejected, grouped by decision.
   - **The same target for every desktop project**: projects that call no Windows Runtime API would change too.
   - **A newer Windows version**: the app could call newer Windows APIs that no design needs.
 - Whether the formatted title takes the palette:
-  - **Keep it, only for `:red[text]` colors**: the title would take colors from two places that could disagree.
+  - **Keep it, only for `:red(text)` colors**: the title would take colors from two places that could disagree.
 - How a resized image reaches the Task list:
   - **The web view's context menu, with set sizes**: no new event on the port, but WebView2's [ContextMenuRequested](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.contextmenurequested) would still need one, and the user can't pick any width.
   - **The user types the width in the Markdown only**: no change to the port, but the user asked to resize images.

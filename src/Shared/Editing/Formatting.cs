@@ -1,3 +1,6 @@
+using Memoria.ToDo.Shared.Platform;
+using Memoria.ToDo.Shared.Rendering;
+
 namespace Memoria.ToDo.Shared.Editing;
 
 /// <summary>The commands that wrap the selection in Markdown, or remove it again.</summary>
@@ -13,6 +16,10 @@ public static class Formatting
 
     public static TextAndSelection InlineCode(TextAndSelection field) => Wrapping.Toggle(field, "`", "`");
 
+    /// <summary>
+    /// Wraps the selection in <c>:color(…)</c>, removes its own color in either form, replaces another color (converting
+    /// the older bracket form), and escapes unmatched parentheses without splitting an escape at the selection's edges.
+    /// </summary>
     /// <exception cref="ArgumentException"><paramref name="color"/> is not in <paramref name="paletteNames"/>.</exception>
     public static TextAndSelection Color(TextAndSelection field, string color, IReadOnlyCollection<string> paletteNames)
     {
@@ -23,18 +30,25 @@ public static class Formatting
             throw new ArgumentException($"'{color}' is not one of the palette's colors.", nameof(color));
         }
 
-        var open = $":{color}[";
-        var existing = OwnColorLength(field, paletteNames);
-        if (existing == 0)
+        var open = ColorMarkers.OpenFor(color);
+        var (existing, isOld) = OwnColor(field, paletteNames);
+        if (existing > 0)
         {
-            return Wrapping.Toggle(field, open, "]");
+            var existingName = field.Text.AsSpan(field.SelectionStart - existing + 1, existing - 2);
+            if (existingName.SequenceEqual(color))
+            {
+                return Wrapping.Unwrap(field, existing, 1);
+            }
+
+            if (!isOld)
+            {
+                return Wrapping.ReplaceOpen(field, existing, open);
+            }
+
+            return ConvertOldColor(field, existing, open);
         }
 
-        var sameColor = existing == open.Length
-            && field.Text.AsSpan(field.SelectionStart - existing, existing).SequenceEqual(open);
-        return sameColor
-            ? Wrapping.Unwrap(field, existing, 1)
-            : Wrapping.ReplaceOpen(field, existing, open);
+        return WrapColor(field, open);
     }
 
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="level"/> is not 1, 2, or 3.</exception>
@@ -75,21 +89,142 @@ public static class Formatting
         return level + 1;
     }
 
-    /// <summary>The length of ":name[" right before the selection when "]" follows it and name is a palette color; otherwise 0.</summary>
-    private static int OwnColorLength(TextAndSelection field, IReadOnlyCollection<string> paletteNames)
+    private static TextAndSelection ConvertOldColor(TextAndSelection field, int existingOpenLength, string open)
+    {
+        var text = field.Text;
+        var innerStart = field.SelectionStart;
+        var innerEnd = innerStart + field.SelectionLength;
+        var inner = text.Substring(innerStart, field.SelectionLength);
+        if ((TrailingBackslashes(text, innerStart, innerEnd) & 1) == 1)
+        {
+            inner += "\\";
+        }
+
+        var escaped = ColorText.Escaped(inner);
+        var openStart = innerStart - existingOpenLength;
+        return new TextAndSelection(
+            ReplaceSpan(text, openStart, innerEnd + 1, open, escaped),
+            openStart + open.Length,
+            escaped.Length);
+    }
+
+    private static TextAndSelection WrapColor(TextAndSelection field, string open)
+    {
+        var text = field.Text;
+        var start = field.SelectionStart;
+        var end = start + field.SelectionLength;
+
+        var leadingBackslashes = TrailingBackslashes(text, 0, start);
+        if ((leadingBackslashes & 1) == 1)
+        {
+            start -= leadingBackslashes;
+        }
+
+        var appendBackslash = false;
+        if ((TrailingBackslashes(text, start, end) & 1) == 1)
+        {
+            if (end < text.Length && IsEscapableEdge(text, end, out var edgeLength))
+            {
+                end += edgeLength;
+            }
+            else
+            {
+                appendBackslash = true;
+            }
+        }
+
+        var inner = text.Substring(start, end - start);
+        if (appendBackslash)
+        {
+            inner += "\\";
+        }
+
+        var escaped = ColorText.Escaped(inner);
+        return new TextAndSelection(
+            ReplaceSpan(text, start, end, open, escaped),
+            start + open.Length,
+            escaped.Length);
+    }
+
+    private static string ReplaceSpan(string text, int start, int end, string open, string inner)
+    {
+        var totalLength = start + open.Length + inner.Length + 1 + (text.Length - end);
+        return string.Create(totalLength, (text, start, end, open, inner), static (span, state) =>
+        {
+            var pos = 0;
+            state.text.AsSpan(0, state.start).CopyTo(span[pos..]);
+            pos += state.start;
+            state.open.AsSpan().CopyTo(span[pos..]);
+            pos += state.open.Length;
+            state.inner.AsSpan().CopyTo(span[pos..]);
+            pos += state.inner.Length;
+            span[pos++] = ColorMarkers.Close;
+            state.text.AsSpan(state.end).CopyTo(span[pos..]);
+        });
+    }
+
+    private static int TrailingBackslashes(string text, int floor, int end)
+    {
+        var count = 0;
+        for (var i = end - 1; i >= floor && text[i] == '\\'; i--)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private static bool IsEscapableEdge(string text, int index, out int length)
+    {
+        var c = text[index];
+        if (c == '\r')
+        {
+            length = index + 1 < text.Length && text[index + 1] == '\n' ? 2 : 1;
+            return true;
+        }
+
+        if (c == '\n' || IsAsciiPunctuation(c))
+        {
+            length = 1;
+            return true;
+        }
+
+        length = 0;
+        return false;
+    }
+
+    private static bool IsAsciiPunctuation(char c) =>
+        c is (>= '!' and <= '/') or (>= ':' and <= '@') or (>= '[' and <= '`') or (>= '{' and <= '~');
+
+    /// <summary>The length of <c>:name(</c> or <c>:name[</c> right before the selection when its matching close follows it and name is a palette color; otherwise 0.</summary>
+    private static (int OpenLength, bool IsOld) OwnColor(TextAndSelection field, IReadOnlyCollection<string> paletteNames)
     {
         var text = field.Text;
         var before = text.AsSpan(0, field.SelectionStart);
-        if (!before.EndsWith("[", StringComparison.Ordinal)
-            || !text.AsSpan(field.SelectionStart + field.SelectionLength).StartsWith("]", StringComparison.Ordinal))
+        var after = text.AsSpan(field.SelectionStart + field.SelectionLength);
+        if (before.Length == 0 || after.Length == 0)
         {
-            return 0;
+            return (0, false);
         }
 
-        var colon = before[..^1].LastIndexOf(':');
+        bool isOld;
+        if (before[^1] == ColorMarkers.Open && after[0] == ColorMarkers.Close)
+        {
+            isOld = false;
+        }
+        else if (before[^1] == ColorMarkers.OldOpen && after[0] == ColorMarkers.OldClose)
+        {
+            isOld = true;
+        }
+        else
+        {
+            return (0, false);
+        }
+
+        var colon = before[..^1].LastIndexOf(ColorMarkers.Colon);
         if (colon < 0)
         {
-            return 0;
+            return (0, false);
         }
 
         var name = before[(colon + 1)..^1];
@@ -97,11 +232,11 @@ public static class Formatting
         {
             if (name.SequenceEqual(palette))
             {
-                return before.Length - colon;
+                return (before.Length - colon, isOld);
             }
         }
 
-        return 0;
+        return (0, false);
     }
 
     private static bool Contains(IReadOnlyCollection<string> names, string name)

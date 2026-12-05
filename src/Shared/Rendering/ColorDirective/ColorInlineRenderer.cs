@@ -1,5 +1,6 @@
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
+using Memoria.ToDo.Shared.Platform;
 
 namespace Memoria.ToDo.Shared.Rendering.ColorDirective;
 
@@ -10,7 +11,7 @@ internal sealed class ColorInlineRenderer(bool dark) : HtmlObjectRenderer<ColorI
     {
         if (!color.IsClosed)
         {
-            renderer.WriteEscape(":" + color.Name + "[");
+            renderer.WriteEscape($"{ColorMarkers.Colon}{color.Name}{color.OpenChar}");
             renderer.WriteChildren(color);
             return;
         }

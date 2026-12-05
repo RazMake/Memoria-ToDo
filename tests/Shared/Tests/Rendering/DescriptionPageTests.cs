@@ -853,4 +853,50 @@ public class DescriptionPageTests
     {
         AssertTag(Page(":red[very **urgent**]"), "<span style=\"color: ?#[0-9a-f]{6}\">very <(strong|b)>urgent</(strong|b)></span>");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Colors_parenthesis_text_of_each_palette_color_with_its_value_for_the_theme_and_shows_no_marker(bool dark)
+    {
+        Assert.NotEmpty(Palette.Colors);
+        foreach (var color in Palette.Colors)
+        {
+            var page = Page($":{color.Name}(urgent)", dark);
+
+            AssertTag(page, $"<span style=\"color: ?{(dark ? color.Dark : color.Light)}\">urgent</span>");
+            Assert.DoesNotContain($":{color.Name}(", page);
+        }
+    }
+
+    [Fact]
+    public void Colors_parenthesis_text_with_balanced_parentheses_and_other_formatting()
+    {
+        var page = Page(":red(call me (**later**)) after");
+
+        AssertTag(page, "<span style=\"color: ?#[0-9a-f]{6}\">call me \\(<(strong|b)>later</(strong|b)>\\)</span> after");
+    }
+
+    [Fact]
+    public void Shows_an_unclosed_parenthesis_color_as_plain_text()
+    {
+        var page = Page("a :red(urgent");
+
+        Assert.Contains(":red(urgent", page);
+        Assert.DoesNotContain("<span style", page);
+    }
+
+    [Theory]
+    [InlineData(":red(_zed_)", false)]
+    [InlineData(":red(_zed_)", true)]
+    [InlineData(":red(`zed`)", false)]
+    [InlineData(":red(`zed`)", true)]
+    [InlineData(":red([zed](https://example.org))", false)]
+    [InlineData(":red([zed](https://example.org))", true)]
+    public void Gives_parenthesis_colored_text_with_more_than_one_style_the_one_color_that_Rendering_chooses_for_it(string markdown, bool dark)
+    {
+        var expected = DesignedColorOfZed(markdown, dark);
+
+        Assert.Equal(expected, ColorOfZed(Page(markdown, dark)));
+    }
 }
