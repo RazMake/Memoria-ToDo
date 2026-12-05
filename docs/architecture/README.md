@@ -17,6 +17,7 @@ This chapter holds Memoria-ToDo's design: what each part does, how parts depend 
 | Publish a version, or run every test in the cloud, from GitHub's Actions page | [Release a version](releasing.md) |
 | Learn how Android releases independently of desktop | [Android releases](android-releases.md) |
 | Add a skill for AI tools, or learn how each tool finds one | [Agent skills](agent-skills.md) |
+| Learn how to sync Memoria-ToDo and Memoria-Obsidian together | [Multi-app sync](multi-app-sync.md) |
 | Start a design file for a new area | [Design file template](template.md) |
 | Learn how a design decision gets made | [Changing the design](../contributing/process.md#changing-the-design) |
 
@@ -63,3 +64,4 @@ Proposed: the technology stack row's place and scope. This is a decision to conf
 | 32 | Table lines: a line around every cell of a description's tables, with room inside and around | [Rendering](rendering.md#a-table-shows-a-line-around-every-cell) | Implemented |
 | 33 | Intermittent desktop description clipping: reproduce and identify why some descriptions in Task View are cut off | [Formatted view](desktop/formatted-view.md) | Open |
 | 34 | Alias identity: every contact has a required alias that never changes and names it everywhere, and `employeeId` becomes an optional ordinary field written second. Contact files stay version 1, and a file with a contact that has no alias is skipped and reported. The user's existing data was converted once, outside the app, so the apps hold no conversion. | [Contacts](contacts.md#a-required-alias-names-each-contact-and-never-changes), with the [Contact list](desktop/contact-list.md), the [MCP server](desktop/mcp-server.md#each-tool-is-one-operation-the-user-can-do), and the [local API contract](local-api-contract.md#four-services-cover-version-1) | Decided |
+| 35 | Multi-app sync: app-named branches (`memoria-todo` and `memoria-obsidian`), shared desktop device identity and 1-click pairing, unified `.autocomplete/` layout with automatic migration, and two-way cross-branch `.autocomplete/` sync. | [Multi-app sync](multi-app-sync.md) | Drafting |
