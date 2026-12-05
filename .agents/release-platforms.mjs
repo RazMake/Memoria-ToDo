@@ -1,6 +1,6 @@
 import definitions from './release-platforms.json' with { type: 'json' };
+import { escapePattern } from './regular-expression.mjs';
 
-const escapePattern = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const platforms = new Map(Object.entries(definitions.platforms).map(([name, definition]) => [
   name, Object.freeze({ ...definition, name, tagPattern: new RegExp(`^${escapePattern(definition.tagPrefix)}${definitions.versionPattern}$`) }),
 ]));

@@ -1289,11 +1289,17 @@ function repositories(t, { changelog = validChangelog } = {}) {
   git(work, 'init', '--initial-branch=main');
   git(work, 'config', 'commit.gpgsign', 'false');
   git(work, 'remote', 'add', 'origin', origin);
-  copyFileSync(script, join(work, '.agents', 'version-tag.mjs'));
-  for (const name of ['release-platforms.mjs', 'release-platforms.json']) {
+  const copied = new Set();
+  const copyScript = name => {
+    if (copied.has(name)) return;
+    copied.add(name);
     const source = join(dirname(script), name);
-    if (existsSync(source)) copyFileSync(source, join(work, '.agents', name));
-  }
+    copyFileSync(source, join(work, '.agents', name));
+    if (name.endsWith('.mjs')) {
+      for (const [, dependency] of readFileSync(source, 'utf8').matchAll(/\bfrom\s+['"]\.\/([^'"]+)['"]/g)) copyScript(dependency);
+    }
+  };
+  copyScript('version-tag.mjs');
   writeFileSync(join(work, 'CHANGELOG.md'), changelog);
   git(work, 'add', '.');
   git(work, 'commit', '-m', 'Add the script');

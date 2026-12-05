@@ -594,6 +594,30 @@ Decided by the session, a decision to confirm: each startup command uses the run
 
 The workflow uses the shared platform run check; it does not inspect desktop results.
 
+### The startup check waits until the app's own screen is in front
+
+The [startup check](#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release) passes only once a screen of the app, other than Shell's see-through entry screen, is the screen in front, as Android's event log reports. Only then does it check the app's process and the screen in front, once each. Decided by the session on December 5, 2026, each a decision to confirm, after [run 47549287248](https://github.com/RazMake/Memoria-ToDo/actions/runs/47549287248/job/145765013603) failed this way.
+
+**One look right after the launch can come too early.** The launcher is Shell's [entry screen](android/shell.md#four-ways-lead-into-the-app), which opens where the app leads, then closes. `am start -W` returns once that entry screen is drawn, not once the screen it opens is ready. The failed run's saved Logcat shows the order:
+
+| Time | What the Logcat shows |
+| --- | --- |
+| 17:48:33.490 | Android displayed the entry screen, which ended the launch command |
+| 17:48:33.492 | Shell logged that opening the app leads to Configure |
+| 17:48:33.611 | Android started Configure's screen |
+| 17:48:33.674 | The check's one `dumpsys activity activities` ran |
+
+The snapshot ran during the handoff to Configure. The saved Logcat shows no crash, but did not retain the activity dump, so it cannot confirm which resumed fields that snapshot contained.
+
+- **It waits on Android's own signal.** After the launch and the process check, one `logcat` on the emulator reads the app process's event log and keeps only `wm_on_top_resumed_gained_called` entries. Android writes one each time a screen becomes the one in front, naming the screen ([event tags](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/app/EventLogTags.logtags), [where `Activity` writes it](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/app/Activity.java)). Logcat exits at the first entry that names a screen other than the entry screen. It reads the log from its start before following it, so an entry written before it started still counts ([logcat's `--pid`, `-e`, and `-m`](https://android.googlesource.com/platform/system/logging/+/refs/heads/main/logcat/logcat.cpp)).
+- **The wait has the test hang bound**, as each startup command already does. Nothing sleeps, polls, or retries.
+- **Then it checks once more.** The app still has exactly the one process it watched, so a crash or a restart fails. And the system-wide `ResumedActivity:` line of `dumpsys activity activities` names a screen of the app other than the entry screen ([where Android prints it](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/ActivityTaskManagerService.java)). It no longer reads `topResumedActivity=`, which Android prints for each task, or `mResumedActivity:`, which current Android doesn't print.
+- **A failure says what Android saw.** Every failure after the launch names its step, and adds the app's latest screen events from the event log and the `ResumedActivity:` line, each read once with the same bound. A diagnostic read that fails is noted beside the failure and never replaces it. The emulator script's saved Logcat stays as it is.
+- **It checks that a screen opens, not which one**, so where the app leads stays [Shell's](android/shell.md#four-ways-lead-into-the-app). It relies only on the launcher being the entry screen that closes. Attached-phone runs stay unchanged, since they don't run the startup check.
+- **A crash before any screen opens fails when the hang bound runs out**, not at once. The failure then shows no screen event, and the saved Logcat holds the crash.
+
+The script's unit tests give these steps made-up command output. The event tag and Logcat's message filtering are also present in the [Android 16 event tags](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/java/android/app/EventLogTags.logtags) and [Logcat source](https://android.googlesource.com/platform/system/logging/+/refs/heads/android16-release/logcat/logcat.cpp). Not confirmed until the next Linux job: the full startup sequence on the pinned emulator image.
+
 ### DeviceRunners runs the Android test app
 
 You approved [DeviceRunners](https://mattleibow.github.io/DeviceRunners/articles/using-dotnet-test.html) and its MAUI test-host dependencies for Android delivery step 2. This does not make the production Android app a MAUI app. PC tests retain Microsoft.Testing.Platform (MTP); only device commands use a separate VSTest configuration derived from the SDK pin. The root `global.json` stays in MTP mode.
@@ -726,6 +750,7 @@ None. No module uses the build tools.
 - **Two desktop tests build their first control of a type at the same time, and the type is outside the warm-up's rule**: the run hangs. The hang dump shows many tests stuck in class constructors and in WPF's theme reading, such as `SystemResources` and `Baml2006Reader`. Widen the [warm-up's](#wpfs-first-uses-run-on-one-thread-before-any-desktop-test) rule, test first.
 - **A test application crashes**, as the .NET runtime did on 2026-11-25: the run fails. The [crash dump](#a-crash-dump-saves-a-test-application-that-crashes) and its sequence file show where it crashed and which tests were running. A crash inside the runtime doesn't prove the runtime is at fault: our code or a library can corrupt memory, for example through native calls, and the runtime trips over it later. The session reports the crash with the dump's path and what the dump shows, and calls the cause unknown until the dump explains it. You decide whether to file an issue with dotnet/runtime.
 - **An Android device test stops sending results**: after the [hang bound](#devicerunners-runs-the-android-test-app) with no data, DeviceRunners closes the connection and says the app "appears to have crashed", even when it is still running. The report holds only the results received, and the job keeps the Logcat. Check the logs for a crash, an unfinished test or a connection failure; completion order alone does not identify a stuck test. Find the cause before changing a native screen.
+- **The real app's startup check fails**: the job log names the step, with the app's latest screen events and the screen Android had in front, as [the startup wait](#the-startup-check-waits-until-the-apps-own-screen-is-in-front) says. No screen event means no app screen came in front before the hang bound: look for a crash or a stuck Shell in the saved Logcat. Fix the cause; never add a wait or a retry.
 - **A timed unit run takes longer than the limit**: the push stays green, and the workflow opens [one issue](#the-workflow-times-the-unit-run-and-a-slow-run-opens-one-issue), or adds a note to it when it's already open.
 - **The timing program rejects its input**, such as a missing report: the timing job fails and names the problem, and the issue stays as it was, as [its command line](#the-timing-program-reads-the-runs-files-and-prints-one-word) proposes.
 - **A platform test run's tests or build fail, including Android's [Linux job](#a-linux-job-runs-the-android-tests-on-an-emulator-before-each-release) or its emulator**: the run on GitHub shows the failure. That platform's release of the commit runs its tests again in its Tests job; the other platform's release is unaffected.
@@ -821,6 +846,12 @@ The options below were considered and rejected, grouped by the decision they bel
   - **A new, longer number for that wait**: a second hang bound to keep in step with the first.
   - **The hang bound as a limit on the whole device command**: it counts building, installing, and every test, so normal runs would hit it as tests are added, and lose their report.
   - **Retrying the run**: it hides a stuck test instead of explaining it.
+- How the startup check knows the app's screen is in front:
+  - **Repeating the `dumpsys` look until a screen shows**: polling, which the [test rules](../../AGENTS.md#test-design) forbid, with a guessed interval.
+  - **A fixed pause before the one look**: a sleep that's too short on a slow runner and wasted on a fast one.
+  - **Retrying the startup check**: it hides a real startup failure.
+  - **Making the entry screen close only after its destination is in front**: a product change for a test, and `am start -W` would still wait only for the entry screen.
+  - **Also ending the wait at once on Android's crash events**: a faster failure, but it matches the system's crash entries by process ID in the same filter, and a crash already fails at the bound.
 - How parallel desktop tests avoid WPF's first-use deadlock:
   - **A hand list of types to warm up**, such as `ContentPresenter` and the types in the hang dump: cheapest, but each new control can bring the hang back, and it would show only as a rare 2-minute hang.
   - **Applying each control's template on one thread, without a window**: slower, since it reads every theme style, and it needs a list of controls or code that builds them. Running the class constructors already removes what the deadlock needs: a class constructor still running.

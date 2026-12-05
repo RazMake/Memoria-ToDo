@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { emulatorSupport as realEmulatorSupport, withEmulator as realWithEmulator } from './android-emulator.mjs';
 import { createCommands as realCreateCommands, messageOf } from './github-runs.mjs';
+import { escapePattern } from './regular-expression.mjs';
 import { withCleanup } from './with-cleanup.mjs';
 
 export function deviceConfiguration(config) {
@@ -48,6 +49,9 @@ async function androidProject(execute, project, properties, extra = []) {
   return selected;
 }
 
+const activityClass = (id, name) => name.startsWith('.') ? `${id}${name}` : name;
+const resumedActivity = output => output.split(/\r?\n/).find(line => /^\s*ResumedActivity:/.test(line));
+
 export async function checkAppStartup({ project, device, properties, execute, build = execute, log }) {
   log(`Reading the real Android app's build settings: ${project}`);
   const selected = await androidProject(execute, project, properties);
@@ -73,15 +77,50 @@ export async function checkAppStartup({ project, device, properties, execute, bu
   if (!/^Status:\s*ok\s*$/m.test(launch) || /^\s*(?:Error|Warning|Exception|Failure)\b/im.test(launch)) {
     throw new Error(`The real app ${id} did not launch successfully: ${launch.trim()}`);
   }
-  log(`Checking the process and foreground screen for ${id}`);
-  if (!/^\d+(?:\s+\d+)*$/.test((await adb(['pidof', id])).trim())) {
-    throw new Error(`The real app ${id} has no running process after launch.`);
-  }
-  const activities = (await adb(['dumpsys', 'activity', 'activities'])).split(/\r?\n/);
-  const resumed = activities.find(line => /^\s*topResumedActivity=/.test(line))
-    ?? activities.find(line => /^\s*mResumedActivity:/.test(line));
-  if (/\su\d+\s+([^\s/]+)\//.exec(resumed ?? '')?.[1] !== id) {
-    throw new Error(`The real app ${id} has no foreground screen after launch: ${resumed?.trim() ?? 'no resumed activity'}`);
+  const entry = activityClass(id, component.slice(id.length + 1));
+  const eventTag = 'wm_on_top_resumed_gained_called';
+  const filters = [`${eventTag}:I`, "'*:S'"];
+  const processIdPattern = /^[1-9]\d*$/;
+  const processId = async () => (await adb(['pidof', id])).trim();
+  let pid;
+  let step = 'checking the launched process';
+  try {
+    log(`Checking the launched process for ${id}`);
+    pid = await processId();
+    if (!processIdPattern.test(pid)) {
+      throw new Error(`The real app ${id} must have exactly one running process after launch: ${pid || 'no process'}.`);
+    }
+    step = 'waiting for the destination screen';
+    log(`Waiting for a foreground screen other than ${entry} in ${id}, process ${pid}`);
+    const payload = `\\[\\d+,((?!${escapePattern(entry)},)[\\w.$]+),[^\\]\\r\\n]+\\]`;
+    const event = await adb(['logcat', '-b', 'events', `--pid=${pid}`, '-m', '1', '-e', `'${payload}'`, ...filters]);
+    const screen = new RegExp(`${eventTag}\\s*:\\s*${payload}\\s*$`, 'm').exec(event)?.[1];
+    if (!screen || screen === entry) throw new Error(`No destination screen event for ${id}: ${event.trim() || 'no event'}`);
+
+    step = 'checking the process and foreground screen after the destination event';
+    log(`Android reported ${screen} in front; checking the process and foreground screen for ${id}`);
+    if (await processId() !== pid) throw new Error(`The real app ${id} exited or restarted while opening its screen.`);
+    const resumed = resumedActivity(await adb(['dumpsys', 'activity', 'activities']));
+    const foreground = /\su\d+\s+([\w.]+)\/([\w.$]+)(?:\s|})/.exec(resumed ?? '');
+    if (foreground?.[1] !== id || activityClass(id, foreground[2]) === entry) {
+      throw new Error(`The real app ${id} has no destination screen in front: ${resumed?.trim() ?? 'no resumed activity'}`);
+    }
+  } catch (error) {
+    const diagnostics = [];
+    const collect = async (name, read) => {
+      try {
+        diagnostics.push(`${name}: ${await read()}`);
+      } catch (diagnosticError) {
+        diagnostics.push(`${name} diagnostic failed: ${messageOf(diagnosticError)}`);
+      }
+    };
+    if (processIdPattern.test(pid ?? '')) {
+      await collect('Screen events', async () => (await adb(['logcat', '-d', '-b', 'events', `--pid=${pid}`, ...filters])).trim() || 'no events');
+    } else {
+      diagnostics.push('Screen events unavailable: no single app process was found.');
+    }
+    await collect('Foreground screen', async () => resumedActivity(await adb(['dumpsys', 'activity', 'activities']))?.trim() ?? 'no resumed activity');
+    throw new Error(`Android startup failed while ${step}: ${messageOf(error)} ${diagnostics.join(' ')}`, { cause: error });
   }
   log(`Real Android app startup passed: ${id}`);
 }

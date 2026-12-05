@@ -207,8 +207,16 @@ const launcher = `${applicationId}/crc64f00d.EntryActivity`;
 
 function fakeCommands(options = {}) {
   const calls = [];
-  const { fail = () => false, id = applicationId, framework = 'net11.0-android', pid = '4321\n', sdk, launch, foreground, resolved } = options;
+  const { fail = () => false, id = applicationId, framework = 'net11.0-android', pid = '4321\n', sdk, launch, foreground, resolved, events, waitOutput } = options;
   const component = launcher.replace(applicationId, id);
+  const screen = `${id}/crc64f00d.ConfigureActivity`;
+  const eventTag = 'wm_on_top_resumed_gained_called';
+  const retainedEvents = events ?? [
+    `${eventTag}: [123,crc64f00d.EntryActivity,topStateChangedWhenResumed]`,
+    `${eventTag}: [456,crc64f00d.ConfigureActivity,topStateChangedWhenResumed]`,
+  ];
+  let pidReads = 0;
+  let screenReady = false;
   const answer = ({ file, args, text }) => {
     const adb = /(^|[\\/])adb(\.exe)?$/.test(file);
     if (file === 'dotnet' && args[0] === 'msbuild') {
@@ -219,9 +227,22 @@ function fakeCommands(options = {}) {
     if (!adb) return '';
     if (text.includes('pm clear')) return 'Success\n';
     if (text.includes('resolve-activity')) return resolved ?? `priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n${component}\n`;
-    if (text.includes('pidof')) return pid;
+    if (text.includes('pidof')) return Array.isArray(pid) ? pid[Math.min(pidReads++, pid.length - 1)] : pid;
+    if (args.includes('logcat')) {
+      if (args.includes('-d')) return retainedEvents.join('\n');
+      if (waitOutput !== undefined) return waitOutput;
+      const quoted = args[args.indexOf('-e') + 1];
+      assert.ok(quoted?.startsWith("'") && quoted.endsWith("'"), 'adb shell must preserve the event expression');
+      const expression = new RegExp(quoted.slice(1, -1));
+      const matching = retainedEvents.find(line => line.startsWith(`${eventTag}:`) && expression.test(line.slice(eventTag.length + 1).trim()));
+      if (!matching) throw new Error('the screen event wait reached its bound');
+      screenReady = true;
+      return matching;
+    }
     if (text.includes('dumpsys')) {
-      return foreground ?? `  topResumedActivity=ActivityRecord{1a2b u0 ${component} t12}\n  mResumedActivity: ActivityRecord{1a2b u0 ${component} t12}\n`;
+      return foreground ?? (screenReady
+        ? `  ResumedActivity: ActivityRecord{1a2b u0 ${screen} t12}\n`
+        : `    * Hist #0: ActivityRecord{1a2b u0 ${component} t12}\n`);
     }
     if (/\bstart\b/.test(text)) {
       return launch ?? `Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=${component} }\nStatus: ok\nLaunchState: COLD\nActivity: ${component}\nTotalTime: 812\nWaitTime: 820\nComplete\n`;
@@ -316,12 +337,99 @@ describe('Android app startup check (unit)', () => {
     ['the launch reports no status', { launch: 'Starting: Intent { cmp=x }\n' }],
     ['the app process is gone, as after a crash', { pid: '' }],
     ['another app is in front', {
-      foreground: `  topResumedActivity=ActivityRecord{9c u0 com.android.launcher3/.Launcher t1}\n  mResumedActivity: ActivityRecord{9c u0 com.android.launcher3/.Launcher t1}\n    * Hist #0: ActivityRecord{1a2b u0 ${launcher} t12}\n` }],
+      foreground: `  ResumedActivity: ActivityRecord{9c u0 com.android.launcher3/.Launcher t1}\n    * Hist #0: ActivityRecord{1a2b u0 ${launcher} t12}\n` }],
   ]) {
     test(`rejects when ${what}`, async () => {
       await assert.rejects(run(fakeCommands(overrides)));
     });
   }
+
+  test('accepts startup only after the launcher hands off to an app screen', async () => {
+    const fake = fakeCommands();
+    await run(fake);
+    const wait = fake.adb().find(call => call.args.includes('logcat') && !call.args.includes('-d'));
+    assert.ok(wait, 'startup waits for Android to report the destination screen');
+    assert.ok(wait.args.includes('events') && wait.args.includes('--pid=4321') && wait.args.includes('-m') && wait.args.includes('1'));
+    assert.ok(wait.args.includes('wm_on_top_resumed_gained_called:I') && wait.args.includes("'*:S'"), 'only the foreground lifecycle event completes the wait');
+    assert.ok(!wait.args.includes('-T') && !wait.args.includes('-t'), 'events already recorded before the wait must remain eligible');
+  });
+
+  test('accepts a destination event retained before the wait even when newer events are unrelated', async () => {
+    const fake = fakeCommands({ events: [
+      'wm_on_top_resumed_gained_called: [456,crc64f00d.ConfigureActivity,topStateChangedWhenResumed]',
+      ...Array.from({ length: 20 }, (_, i) => `wm_on_paused_called: [${i},crc64f00d.EntryActivity,performPause]`),
+    ] });
+    await run(fake);
+  });
+
+  for (const [what, overrides] of [
+    ['the launcher is the only screen that became foreground', { events: ['wm_on_top_resumed_gained_called: [123,crc64f00d.EntryActivity,topStateChangedWhenResumed]'] }],
+    ...[
+      ['the wait reports the launcher instead of a destination', 'wm_on_top_resumed_gained_called: [123,crc64f00d.EntryActivity,topStateChangedWhenResumed]'],
+      ['the wait returns an unreadable event', 'unexpected event output'],
+      ['the wait returns no event', ''],
+    ].map(([what, waitOutput]) => [what, {
+      waitOutput,
+      foreground: `  ResumedActivity: ActivityRecord{1a2b u0 ${applicationId}/crc64f00d.ConfigureActivity t12}\n`,
+    }]),
+    ['the process restarts during the wait', { pid: ['4321\n', '9876\n'] }],
+    ['the process exits during the wait', { pid: ['4321\n', ''] }],
+    ['the app has more than one process id', { pid: '4321 9876\n' }],
+    ['only a task-local resumed activity names the app', { foreground: `  topResumedActivity=ActivityRecord{1a2b u0 ${applicationId}/crc64f00d.ConfigureActivity t12}\n` }],
+    ['the entry screen remains in front', { foreground: `  ResumedActivity: ActivityRecord{1a2b u0 ${launcher} t12}\n` }],
+    ['no system-wide resumed activity exists', { foreground: '  ResumedActivity: null\n' }],
+  ]) {
+    test(`rejects redirected startup when ${what}`, async () => {
+      await assert.rejects(run(fakeCommands(overrides)));
+    });
+  }
+
+  test('normalizes a relative launcher name and excludes it from destination events', async () => {
+    const fake = fakeCommands({
+      resolved: `${applicationId}/.EntryActivity\n`,
+      events: [
+        `wm_on_top_resumed_gained_called: [123,${applicationId}.EntryActivity,topStateChangedWhenResumed]`,
+        `wm_on_top_resumed_gained_called: [456,${applicationId}.ConfigureActivity,topStateChangedWhenResumed]`,
+      ],
+      foreground: `  ResumedActivity: ActivityRecord{1a2b u0 ${applicationId}/.ConfigureActivity t12}\n`,
+    });
+    await run(fake);
+    assert.ok(fake.adb().some(call => call.args.includes('logcat') && !call.args.includes('-d')));
+  });
+
+  test('treats launcher class punctuation literally when waiting for another screen', async () => {
+    const fake = fakeCommands({
+      resolved: `${applicationId}/crc64f00d.Entry$Activity\n`,
+      events: [
+        'wm_on_top_resumed_gained_called: [123,crc64f00d.Entry$Activity,topStateChangedWhenResumed]',
+        'wm_on_top_resumed_gained_called: [456,crc64f00d.ConfigureActivity,topStateChangedWhenResumed]',
+      ],
+    });
+    await run(fake);
+  });
+
+  test('includes screen events and foreground state when the destination wait fails', async () => {
+    const fake = fakeCommands({
+      fail: call => call.args.includes('logcat') && !call.args.includes('-d'),
+      foreground: '  ResumedActivity: null\n',
+    });
+    await assert.rejects(run(fake), error => {
+      assert.match(error.message, /made-up failure/);
+      assert.match(error.message, /wm_on_top_resumed_gained_called/);
+      assert.match(error.message, /ResumedActivity: null/);
+      return true;
+    });
+  });
+
+  test('preserves the startup failure when reading diagnostic events also fails', async () => {
+    const fake = fakeCommands({ fail: call => call.args.includes('logcat'), foreground: '  ResumedActivity: null\n' });
+    await assert.rejects(run(fake), error => {
+      assert.match(error.message, /made-up failure/);
+      assert.match(error.message, /diagnostic.*failed|could not.*events/i);
+      assert.match(error.message, /ResumedActivity: null/);
+      return true;
+    });
+  });
 });
 
 const inFolder = async body => {
