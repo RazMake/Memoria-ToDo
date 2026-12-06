@@ -83,8 +83,8 @@ internal abstract class ContactPicking
     /// <summary>The rows, parallel to the list's items; empty while this field's list is closed.</summary>
     public IReadOnlyList<MentionRow> Rows => IsShowing ? _rows : [];
 
-    /// <summary>The place of the typed "@" in the field's text, which follows edits; null while no "@" is being typed.</summary>
-    public int? AtOffset => _at is { IsDeleted: false } at ? at.Offset : null;
+    /// <summary>Where the popup list opens: the typed "@", which follows edits; null while no "@" is being typed.</summary>
+    public ListAnchor? Anchor => _at is { IsDeleted: false } at ? ListAnchor.At(Field, at.Offset) : null;
 
     /// <summary>The line at the top of the list; empty for a list with none.</summary>
     public virtual string Header => "";

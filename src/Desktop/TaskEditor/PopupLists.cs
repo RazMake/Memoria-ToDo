@@ -10,10 +10,14 @@ internal sealed class PopupLists
 
     public PopupLists(params ChoiceList[] lists) => _all = lists;
 
-    /// <summary>Shows the items in the list, closing whichever list was open.</summary>
+    /// <summary>Shows the items in the list, closing whichever other list was open. A list that is open stays open, with the new items.</summary>
     public void Show(ChoiceList list, IReadOnlyList<string> items)
     {
-        CloseOpen();
+        if (!list.IsOpen)
+        {
+            CloseOpen();
+        }
+
         list.Show(items);
     }
 

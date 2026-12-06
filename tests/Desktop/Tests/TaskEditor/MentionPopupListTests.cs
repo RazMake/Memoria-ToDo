@@ -58,6 +58,46 @@ public class MentionPopupListTests
     private bool HintShows => Hint.Visibility == Visibility.Visible && Hint.ActualHeight > 0;
 
     [WpfFact]
+    public void The_list_itself_has_the_MentionList_automation_id()
+    {
+        Open(Italic, Plain);
+
+        Assert.Equal(EditorFields.MentionList, AutomationProperties.GetAutomationId(_popup));
+    }
+
+    [WpfFact]
+    public void The_list_itself_is_an_items_control_listing_the_shown_contacts()
+    {
+        Open(Italic, Plain);
+
+        var items = Assert.IsAssignableFrom<ItemsControl>(_popup);
+        Assert.Equal(["Ana Pop (anap)"], items.Items.Cast<string>());
+    }
+
+    [WpfFact]
+    public void The_header_and_the_hint_are_inside_the_MentionList_element()
+    {
+        Open(Italic, Plain);
+
+        Assert.True(IsInsideTheList(Header), "The header is outside the MentionList element.");
+        Assert.True(IsInsideTheList(Hint), "The hint is outside the MentionList element.");
+    }
+
+    // The nearest element with the MentionList id, from the element up, must be the popup itself.
+    private bool IsInsideTheList(DependencyObject element)
+    {
+        for (var parent = element; parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            if (AutomationProperties.GetAutomationId(parent) == EditorFields.MentionList)
+            {
+                return ReferenceEquals(parent, _popup);
+            }
+        }
+
+        return false;
+    }
+
+    [WpfFact]
     public void The_hint_line_is_in_the_themes_tertiary_text_color_not_the_secondary_one()
     {
         var tertiary = new SolidColorBrush(Colors.Red);

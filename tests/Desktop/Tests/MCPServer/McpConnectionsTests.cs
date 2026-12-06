@@ -37,50 +37,36 @@ public partial class McpConnectionsTests
 
         var text = other.Connections.Single(connection => connection.Assistant == "GitHub Copilot CLI").Text;
 
-        Assert.Equal(@"copilot mcp add memoria-todo -- ""D:\\Other place\\Memoria.ToDo.Desktop.App.exe"" --mcp", text);
+        Assert.Equal(@"copilot mcp add memoria-todo -- ""D:\\Other place\\Memoria.ToDo.Desktop.App.exe""", text);
     }
 
     [Fact]
-    public void Every_line_holds_the_path_of_the_bridge_and_asks_it_to_run_as_an_MCP_bridge()
+    public void Every_line_holds_the_path_of_the_bridge_and_gives_it_no_argument()
     {
         var app = new McpHarness();
 
         Assert.All(app.Server.Connections, connection =>
         {
             Assert.True(HoldsBridgePath(connection.Text), $"{connection.Assistant}: {connection.Text}");
-            Assert.Contains("--mcp", connection.Text);
+            Assert.DoesNotContain("--mcp", connection.Text);
         });
     }
 
     [Fact]
-    public void The_bridge_argument_is_the_one_the_app_recognizes()
-    {
-        Assert.Equal("--mcp", McpServer.BridgeArgument);
-    }
-
-    [Fact]
-    public void Every_text_holds_the_bridge_argument()
-    {
-        var app = new McpHarness();
-
-        Assert.All(app.Server.Connections, connection =>
-            Assert.True(connection.Text.Contains(McpServer.BridgeArgument, StringComparison.Ordinal), $"{connection.Assistant}: {connection.Text}"));
-    }
-
-    [Fact]
-    public void The_VS_Code_text_is_one_JSON_document_that_runs_the_bridge()
+    public void The_VS_Code_text_is_one_JSON_document_that_runs_the_bridge_over_stdio_without_arguments()
     {
         var app = new McpHarness();
 
         using var document = JsonDocument.Parse(TextOf(app, "VS Code"));
 
         var server = document.RootElement.GetProperty("servers").EnumerateObject().Single().Value;
+        Assert.Equal("stdio", server.GetProperty("type").GetString());
         Assert.Equal(McpHarness.BridgePath, server.GetProperty("command").GetString());
-        Assert.Equal(new[] { McpServer.BridgeArgument }, server.GetProperty("args").EnumerateArray().Select(argument => argument.GetString()));
+        Assert.False(server.TryGetProperty("args", out _));
     }
 
     [Fact]
-    public void The_Claude_Desktop_text_is_one_JSON_document_that_runs_the_bridge()
+    public void The_Claude_Desktop_text_is_one_JSON_document_that_runs_the_bridge_without_arguments()
     {
         var app = new McpHarness();
 
@@ -88,18 +74,30 @@ public partial class McpConnectionsTests
 
         var server = document.RootElement.GetProperty("mcpServers").EnumerateObject().Single().Value;
         Assert.Equal(McpHarness.BridgePath, server.GetProperty("command").GetString());
-        Assert.Equal(new[] { McpServer.BridgeArgument }, server.GetProperty("args").EnumerateArray().Select(argument => argument.GetString()));
+        Assert.False(server.TryGetProperty("args", out _));
     }
 
     [Fact]
-    public void The_Claude_Code_text_is_a_single_command_line()
+    public void The_Claude_Code_text_is_a_single_command_that_adds_the_bridge_with_a_quoted_path()
+    {
+        var app = new McpHarness();
+        var other = app.Create(bridgePath: @"D:\Other place\Memoria.ToDo.Desktop.App.exe");
+
+        var text = other.Connections.Single(connection => connection.Assistant == "Claude Code").Text.Trim();
+
+        Assert.Equal(@"claude mcp add memoria-todo -- ""D:\\Other place\\Memoria.ToDo.Desktop.App.exe""", text);
+    }
+
+    [Fact]
+    public void The_Codex_text_sets_the_bridge_as_the_command_without_arguments()
     {
         var app = new McpHarness();
 
-        var text = TextOf(app, "Claude Code").Trim();
+        var lines = TextOf(app, "Codex").Split('\n').Select(line => line.Trim()).ToList();
 
-        Assert.DoesNotContain('\n', text);
-        Assert.StartsWith("claude mcp add", text, StringComparison.Ordinal);
+        Assert.Contains("[mcp_servers.memoria-todo]", lines);
+        Assert.Contains($@"command = ""{Escaped(McpHarness.BridgePath)}""", lines);
+        Assert.DoesNotContain(lines, line => line.StartsWith("args", StringComparison.Ordinal));
     }
 
     [Fact]

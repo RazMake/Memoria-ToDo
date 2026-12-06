@@ -9,8 +9,8 @@ using Serilog;
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
 /// <summary>
-/// The lists an editor's text fields pop up: colors, snippets, and tasks to link to. At most one is open; Down and Enter
-/// act on it, and Esc closes it. Fields that share an editor share these.
+/// The lists an editor's text fields pop up: colors, snippets, tasks to link to, and contacts. Each opens in a popup at the cursor,
+/// as <see cref="ListPopup"/> says. At most one is open; Down and Enter act on it, and Esc closes it. Fields that share an editor share these.
 /// </summary>
 internal sealed class PickerLists
 {
@@ -20,8 +20,8 @@ internal sealed class PickerLists
     private readonly ChoiceList _snippetChoices = new();
     private readonly ChoiceList _taskChoices = new();
     private readonly ChoiceList _mentionChoices = new();
+    private readonly List<SnippetPicking> _snippetPickings = [];
     private readonly List<MentionPicking> _mentionPickings = [];
-    private readonly Dictionary<ITextField, IPopupPlace> _mentionPlaces = [];
 
     public PickerLists(ITasks tasks, IContacts contacts, IReadOnlyList<PaletteColor> palette, ITheme theme, ILogger logger)
     {
@@ -47,7 +47,12 @@ internal sealed class PickerLists
     {
         ArgumentNullException.ThrowIfNull(report);
         _mentionPickings.Add(new MentionPicking(field, _mentionChoices, Popups, Contacts, _logger, report));
-        _mentionPlaces.Add(field, field);
+    }
+
+    /// <summary>Makes "/" in the field open the snippet list in a popup under it, of the snippets the field offers.</summary>
+    public void PickSnippetsIn(StyledTextEditor field, SnippetInserter snippets, bool isTitle)
+    {
+        _snippetPickings.Add(new SnippetPicking(field, _snippetChoices, Popups, snippets, isTitle, _logger));
     }
 
     public PopupLists Popups { get; }
@@ -56,21 +61,27 @@ internal sealed class PickerLists
 
     public TaskReferencePicking TaskReferences { get; }
 
-    /// <summary>The list the "/" key opens in a Description.</summary>
+    /// <summary>The list the "/" key opens.</summary>
     public ChoiceList SnippetChoices => _snippetChoices;
 
     /// <summary>Down, Up, Enter, and Tab, which act on the open list; to run before a field's own keys.</summary>
     public KeyMap Keys { get; }
 
-    /// <summary>Adds the lists to the panel, where they show when open; the contact list is a popup, which goes with the panel.</summary>
+    /// <summary>Adds the lists' popups to the panel, which they go with. A list shows only while open, and takes no room in the panel.</summary>
     public void AddTo(Panel panel)
     {
-        panel.Children.Add(new PopupList("ColorList", _colorChoices));
-        panel.Children.Add(new PopupList("SnippetList", _snippetChoices));
-        panel.Children.Add(new PopupList("TaskReferenceList", _taskChoices));
-        var popup = new MentionPopup(_mentionChoices, ShowingMentions, _mentionPlaces,         NextMentionTemplate, _theme);
+        Add(panel, _colorChoices, new PopupList("ColorList", _colorChoices, PopupList.Row()), () => Colors.Anchor);
+        Add(panel, _snippetChoices, new PopupList("SnippetList", _snippetChoices, PopupList.Row()),
+            () => _snippetPickings.Select(picking => picking.Anchor).FirstOrDefault(anchor => anchor is not null));
+        Add(panel, _taskChoices, new PopupList("TaskReferenceList", _taskChoices, PopupList.Row()), () => TaskReferences.Anchor);
+        Add(panel, _mentionChoices, new MentionPopupList(_mentionChoices, ShowingMentions, NextMentionTemplate, _theme), () => ShowingMentions()?.Anchor);
+    }
+
+    private void Add(Panel panel, ChoiceList list, System.Windows.UIElement content, Func<ListAnchor?> anchor)
+    {
+        var popup = new ListPopup(list, content, anchor, _logger);
         panel.Children.Add(popup);
-        PopupClosers.Attach(popup, () => _mentionChoices.Close());
+        PopupClosers.Attach(popup, () => list.Close());
     }
 
     private bool NextMentionTemplate() => _mentionPickings.Any(picking => picking.NextTemplate());

@@ -14,12 +14,9 @@ namespace Memoria.ToDo.Desktop.MCPServer;
 /// <summary>Makes the MCP server, which lets AI assistants read and change tasks and contacts, over a named pipe only the current user can open.</summary>
 public static class McpServer
 {
-    /// <summary>The argument that starts the app's program as the bridge: <c>--mcp</c>.</summary>
-    public const string BridgeArgument = "--mcp";
-
     /// <summary>
     /// Makes the server, not started and not listening. <paramref name="deviceFolder"/> keeps its on/off switch, <paramref name="pipeName"/>
-    /// is the named pipe it listens on, and <paramref name="bridgePath"/> is the app's executable that the connection lines run.
+    /// is the named pipe it listens on, and <paramref name="bridgePath"/> is the bridge program the connection lines run, with no arguments.
     /// </summary>
     /// <exception cref="ArgumentNullException">Any argument is null.</exception>
     /// <exception cref="ArgumentException">A folder or path isn't fully qualified, or the pipe name is empty.</exception>

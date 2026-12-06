@@ -51,7 +51,8 @@ Each module's project and its tests sit in two matching trees at the repository 
 - **Each part's [platform](modules.md#the-platform-serves-every-module-and-knows-none) is one project, `Memoria.ToDo.<Part>.Platform`, in `src/<Part>/Platform/`.**
 - **Each app's composition root is one project, `Memoria.ToDo.<Part>.App`, in `src/<Part>/App/`.** It builds the app you install.
 - **The Android app's [adapters for Sync](modules.md#the-android-apps-adapters-for-sync-have-their-own-project) are one project, `Memoria.ToDo.Android.SyncAdapters`, in `src/Android/SyncAdapters/`.**
-- **A platform's or composition root's tests sit in `Platform/` or `App/` in its part's test project**, as a module's do, and the adapters' tests in `SyncAdapters/`.
+- **The desktop app's [MCP bridge](modules.md#the-desktop-apps-mcp-bridge-has-its-own-project) is one project, `Memoria.ToDo.Desktop.McpBridge`, in `src/Desktop/McpBridge/`.**
+- **A platform's or composition root's tests sit in `Platform/` or `App/` in its part's test project**, as a module's do, the adapters' tests in `SyncAdapters/`, and the MCP bridge's tests in `McpBridge/`.
 - **One solution, `Memoria.ToDo.slnx` at the repository root, holds every project.** The `.slnx` format is the default since .NET 10 ([`dotnet new sln`](https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default)).
 
 ### Three files pin every version
@@ -493,6 +494,7 @@ The user decided these with the [Local API](local-api.md) design:
 The desktop app is self-contained: it carries the .NET runtime it runs on, so installing it needs no runtime install and no administrator rights, as the [desktop Shell](desktop/shell.md#velopack-installs-the-app-and-keeps-it-up-to-date)'s per-user install requires.
 
 - **A .NET security fix reaches users only in a release of ours**, since a self-contained app's runtime is upgraded only by releasing a new version of the app ([self-contained apps](https://learn.microsoft.com/en-us/dotnet/core/deploying/#publish-as-self-contained)).
+- **The [MCP bridge](desktop/mcp-server.md#an-assistant-reaches-it-through-a-pipe-and-a-bridge-the-app-provides) compiles to one native executable (`memoria-todo-mcp-bridge.exe`) with NativeAOT** when the desktop app is published, and is placed in the app's publish output so no separate release workflow step is needed. Ordinary builds and test runs use its normal managed build so they don't wait for native compilation. Publishing the desktop app requires Visual Studio's C++ build tools, which GitHub's `windows-2025` runners include.
 - Likely, but not confirmed: the runtime mostly costs size on the first install. Velopack's later updates are delta packages, binary patches of the files that changed ([delta updates](https://docs.velopack.io/packaging/deltas)), so a runtime that didn't change adds little to them.
 
 ### Three GitHub Actions workflows check pushes, run every test, and publish releases

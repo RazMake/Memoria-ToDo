@@ -30,6 +30,16 @@ public class ColorPickingTests
     }
 
     [Fact]
+    public void Opening_with_a_selection_anchors_the_list_at_the_start_of_the_selection()
+    {
+        var field = new FakeTextField("abcdefghij", 3, 4);
+
+        _picking.Open(field);
+
+        Assert.Equal(3, _picking.Anchor?.Offset);
+    }
+
+    [Fact]
     public void Opening_closes_another_open_list()
     {
         _popups.Show(_other, ["x"]);
@@ -37,6 +47,18 @@ public class ColorPickingTests
         _picking.Open(new FakeTextField());
 
         Assert.False(_other.IsOpen);
+    }
+
+    [Fact]
+    public void The_list_closes_when_the_field_loses_the_keyboard_focus()
+    {
+        var field = new FakeTextField("urgent", 0, 6);
+        _picking.Open(field);
+
+        field.LoseFocus();
+
+        Assert.False(_colors.IsOpen);
+        Assert.Equal("urgent", field.Text);
     }
 
     [Fact]

@@ -1,17 +1,21 @@
-using System.IO;
-
-namespace Memoria.ToDo.Desktop.App;
+namespace Memoria.ToDo.Desktop.McpBridge;
 
 /// <summary>
-/// The bridge an AI assistant starts with <c>--mcp</c>: it copies the assistant's standard input to the app's pipe and the
-/// pipe to standard output, byte for byte. It connects at once when the pipe exists. Otherwise it starts the app, unless the
-/// app already runs, and waits at most 30 seconds for the pipe. A failure goes to standard error, with exit code 1.
+/// The standalone bridge an AI assistant starts: it copies the assistant's standard input to the app's pipe and the
+/// pipe to standard output, byte for byte. It never starts the app. It connects at once when the pipe exists, ends at
+/// once when the app isn't running, and waits at most 2 seconds for the pipe when the app runs. A failure goes to
+/// standard error, with exit code 1.
 /// </summary>
 internal sealed class McpBridge(IBridgeApp app, IBridgePipe pipe, TimeProvider time)
 {
-    private static readonly TimeSpan PipeWait = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan PollEvery = TimeSpan.FromMilliseconds(250);
+    private const string Prefix = "Memoria ToDo's MCP bridge failed: ";
+    private const string NotRunning = "Memoria ToDo isn't running. Start it, then restart this MCP server.";
+    private const string NotLettingIn =
+        "Memoria ToDo is running but isn't letting AI assistants in. Turn on AI assistant access in its Configure window, or read there why it's off. If the app has just started, restart this MCP server in a moment.";
     private const int BufferSize = 16 * 1024;
+
+    private static readonly TimeSpan PipeWait = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan PollEvery = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     /// Runs until the assistant closes <paramref name="input"/> or the app closes the pipe, and returns 0; or until a
@@ -24,50 +28,56 @@ internal sealed class McpBridge(IBridgeApp app, IBridgePipe pipe, TimeProvider t
         ArgumentNullException.ThrowIfNull(error);
         try
         {
-            await using var connection = await ConnectAsync(cancellationToken);
-            await CopyBothWaysAsync(input, output, connection, cancellationToken);
+            var connection = await ConnectAsync(cancellationToken);
+            if (connection is null)
+            {
+                return await FailAsync(error, app.IsRunning() ? NotLettingIn : NotRunning);
+            }
+
+            await using (connection)
+            {
+                await CopyBothWaysAsync(input, output, connection, cancellationToken);
+            }
+
             return 0;
+        }
+        catch (UnauthorizedAccessException failure)
+        {
+            return await FailAsync(
+                error,
+                $"{failure.Message} The pipe belongs to another user, or this program runs as administrator while the app doesn't.");
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
-            await error.WriteLineAsync($"Memoria ToDo's MCP bridge failed: {Describe(failure)}");
-            return 1;
+            return await FailAsync(error, failure.Message);
         }
     }
 
-    private static string Describe(Exception failure) => failure is UnauthorizedAccessException
-        ? $"{failure.Message} The pipe belongs to another user, or this program runs as administrator while the app doesn't."
-        : failure.Message;
+    private static async Task<int> FailAsync(TextWriter error, string reason)
+    {
+        await error.WriteLineAsync(Prefix + reason);
+        return 1;
+    }
 
-    private async Task<Stream> ConnectAsync(CancellationToken cancellationToken)
+    /// <summary>The pipe's stream, or null when it isn't there and the app isn't running or doesn't open it within the wait.</summary>
+    private async Task<Stream?> ConnectAsync(CancellationToken cancellationToken)
     {
         if (await pipe.TryConnectAsync(cancellationToken) is { } connected)
         {
             return connected;
         }
 
-        var running = app.IsRunning();
-        if (!running)
-        {
-            app.Start();
-        }
-
         var started = time.GetTimestamp();
-        while (true)
+        while (app.IsRunning() && time.GetElapsedTime(started) < PipeWait)
         {
             await Task.Delay(PollEvery, time, cancellationToken);
             if (await pipe.TryConnectAsync(cancellationToken) is { } stream)
             {
                 return stream;
             }
-
-            if (time.GetElapsedTime(started) >= PipeWait)
-            {
-                throw new TimeoutException(running
-                    ? "The app is running but its pipe isn't there. Turn on AI assistant access in Memoria ToDo's Configure window, or read there why it's off."
-                    : "The app was started but its pipe didn't appear within 30 seconds.");
-            }
         }
+
+        return null;
     }
 
     private static async Task CopyBothWaysAsync(Stream input, Stream output, Stream pipe, CancellationToken cancellationToken)

@@ -39,15 +39,13 @@ public sealed class DescriptionEditor : UserControl
         ListKeys.AddTo(_description.Keys, editor, () => Leave(FocusNavigationDirection.Next), () => Leave(FocusNavigationDirection.Previous));
         var save = SaveButton.Create(saveKeys, () => SaveRequested?.Invoke(this, EventArgs.Empty));
         save.Margin = new Thickness(0, 8, 0, 0);
-        var listPanel = new StackPanel();
-        lists.AddTo(listPanel);
 
         // Every row takes its content's height but the Description's, which takes the rest when the height is set.
         var panel = new Grid();
         AddRow(panel, editor, fillsRest: true);
-        AddRow(panel, listPanel);
         AddRow(panel, message);
         AddRow(panel, save);
+        lists.AddTo(panel); // The lists are popups, which take no row.
         Content = panel;
         FocusVisualStyle = null;
         _editing = new SingleFieldEditing(this, editor, lists, message, saveKeys, router,

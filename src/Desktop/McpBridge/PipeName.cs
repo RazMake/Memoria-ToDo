@@ -1,11 +1,10 @@
 using System.Diagnostics;
 using System.Security.Principal;
-using Memoria.ToDo.Desktop.Platform;
 
-namespace Memoria.ToDo.Desktop.App;
+namespace Memoria.ToDo.Desktop.McpBridge;
 
-/// <summary>The name of the MCP server's pipe, which the app and its bridge both get here, so two sign-ins never share a pipe.</summary>
-internal static class PipeName
+/// <summary>The name of the MCP server's pipe, shared by the desktop app and its bridge, so two sign-ins never share a pipe.</summary>
+public static class PipeName
 {
     /// <summary>The app's name, the user's security ID, and the Windows session's number, joined.</summary>
     public static string For(string appName, string userSid, int sessionId)
@@ -19,6 +18,6 @@ internal static class PipeName
     public static string ForCurrentUser()
     {
         using var process = Process.GetCurrentProcess();
-        return For(AppName.Value, WindowsIdentity.GetCurrent().User!.Value, process.SessionId);
+        return For(BridgeAppName.Value, WindowsIdentity.GetCurrent().User!.Value, process.SessionId);
     }
 }

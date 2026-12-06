@@ -1,0 +1,10 @@
+#nullable enable
+Memoria.ToDo.Desktop.McpBridge.BridgeExecutable
+const Memoria.ToDo.Desktop.McpBridge.BridgeExecutable.FileName = "memoria-todo-mcp-bridge.exe" -> string!
+Memoria.ToDo.Desktop.McpBridge.OneInstanceSignal
+static Memoria.ToDo.Desktop.McpBridge.OneInstanceSignal.AppSignalName.get -> string!
+static Memoria.ToDo.Desktop.McpBridge.OneInstanceSignal.IsClaimed(string! signalName) -> bool
+static Memoria.ToDo.Desktop.McpBridge.OneInstanceSignal.ScopedName(string! signalName) -> string!
+Memoria.ToDo.Desktop.McpBridge.PipeName
+static Memoria.ToDo.Desktop.McpBridge.PipeName.For(string! appName, string! userSid, int sessionId) -> string!
+static Memoria.ToDo.Desktop.McpBridge.PipeName.ForCurrentUser() -> string!

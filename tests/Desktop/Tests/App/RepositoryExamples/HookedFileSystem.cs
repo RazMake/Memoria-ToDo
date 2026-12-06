@@ -4,8 +4,8 @@ using Memoria.ToDo.Shared.Platform;
 namespace Memoria.ToDo.Desktop.App.Tests;
 
 /// <summary>
-/// The shared in-memory file system, with two hooks for the moments a test needs to interfere: just before each write, which can
-/// fail it or make another writer's file appear, and each delete, which can fail it. Everything else is the wrapped fake.
+/// The shared in-memory file system, with hooks for the moments a test needs to interfere: just before each write, which can
+/// fail it or make another writer's file appear, and each delete or move, which can fail it. Everything else is the wrapped fake.
 /// </summary>
 internal sealed class HookedFileSystem(FakeFileSystem inner) : IFileSystem
 {
@@ -33,7 +33,15 @@ internal sealed class HookedFileSystem(FakeFileSystem inner) : IFileSystem
 
     public IReadOnlyList<string> ListFolders(string folder) => inner.ListFolders(folder);
 
-    public void MoveFile(string sourcePath, string targetPath) => inner.MoveFile(sourcePath, targetPath);
+    /// <summary>Gives the failure a move from the source path to the target path should throw, or null to let it through.</summary>
+    public Func<string, string, Exception?>? MoveFailure { get; set; }
+
+    public void MoveFile(string sourcePath, string targetPath)
+    {
+        if (MoveFailure?.Invoke(sourcePath, targetPath) is { } failure)
+            throw failure;
+        inner.MoveFile(sourcePath, targetPath);
+    }
 
     public void DeleteFile(string path)
     {

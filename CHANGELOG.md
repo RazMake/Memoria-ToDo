@@ -6,6 +6,12 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+# 1.10.0
+
+- AI assistants now connect through `memoria-todo-mcp-bridge.exe`, a small program of its own that the app keeps in `%LocalAppData%\Memoria-ToDo\`, and the app no longer starts when an assistant connects. Start Memoria-ToDo first: if it isn't running, the assistant now says so at once, and if it runs but AI assistant access is off, the assistant says that after 2 seconds. **If you already connected an assistant, open Configure, click Examples… in the AI assistants row, and copy the connection lines again**; the old ones stop working and tell you so.
+
+- The lists you get from the editor now open in a box at the cursor, as the "@" list does, and no longer push the fields down. This covers the snippet list that "/" opens, the list of colors, and the list of tasks to link to. The boxes now use the colors of your Windows theme, so their text reads well in dark mode, and each list shows one choice per line. All snippets show at once, and a longer list, such as many tasks, scrolls and follows the choice you move to with Down and Up. A list closes when focus leaves the field. Typing "/" now works in the Title too, where it offers only the snippets that fit in a title.
+
 ## 1.9.0
 
 - On Windows, the app now keeps this PC's sync key, trusted hosts, and device name in `%LocalAppData%\Memoria\`, so the Memoria Obsidian plugin can share them and you register one key per PC. At start, the app moves them there from `%LocalAppData%\Memoria-ToDo\`; if both folders already have a different sync key, the app keeps the shared one and renames the old one to `device-key.unused.json`.

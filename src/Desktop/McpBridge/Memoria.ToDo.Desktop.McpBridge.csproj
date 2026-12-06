@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(MemoriaPcTargetFramework)-windows</TargetFramework>
+    <AssemblyName>memoria-todo-mcp-bridge</AssemblyName>
+    <RootNamespace>Memoria.ToDo.Desktop.McpBridge</RootNamespace>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Memoria.ToDo.Desktop.Tests" />
+  </ItemGroup>
+
+</Project>

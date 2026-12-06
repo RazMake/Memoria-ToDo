@@ -113,6 +113,9 @@ internal sealed class FieldEditorHost<TEditor> : IDisposable
     /// <summary>Gives the window the theme the platform gives the app's windows, so the theme's resources resolve.</summary>
     public void UseTheme(bool dark) => OpenWindows.UseTheme(window, dark);
 
+    /// <summary>Waits until WPF has run what a change of theme queued for the next draw: the window's controls unload and load again, which closes a list that is open.</summary>
+    public void SettleTheme() => window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+
     /// <summary>Lays the window out, as on screen.</summary>
     public void Layout() => window.UpdateLayout();
 

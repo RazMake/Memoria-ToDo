@@ -9,17 +9,9 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 internal static class ClickableItems
 {
     /// <summary>
-    /// An items control that lays its string items out in a wrapping row, each drawn as <paramref name="itemVisual"/>.
+    /// Makes an items control lay its string items out in a wrapping row, each drawn as <paramref name="itemVisual"/>.
     /// Clicking a button inside an item calls <paramref name="clicked"/> with that item.
     /// </summary>
-    public static ItemsControl Create(FrameworkElementFactory itemVisual, Action<string> clicked)
-    {
-        var items = new ItemsControl();
-        Attach(items, itemVisual, clicked);
-        return items;
-    }
-
-    /// <summary>Makes an existing items control behave as <see cref="Create"/> describes, for a control that is itself the list.</summary>
     public static void Attach(ItemsControl items, FrameworkElementFactory itemVisual, Action<string> clicked) =>
         AttachByPosition(items, itemVisual, position =>
         {

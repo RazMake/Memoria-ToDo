@@ -48,7 +48,7 @@ internal sealed class TaskEditorControl : UserControl, IDraftEditor
         var panel = new StackPanel { Margin = new Thickness(16) };
         Add(panel, "Title", _title.Editor);
         Add(panel, "Description", _description.Editor);
-        _lists.AddTo(panel);
+        _lists.AddTo(panel); // The lists are popups, which take no room.
         Add(panel, "Tag", _tags);
         panel.Children.Add(_message);
         Content = panel;

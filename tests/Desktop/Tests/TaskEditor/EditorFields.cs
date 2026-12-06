@@ -104,6 +104,112 @@ internal static class EditorFields
     public static IReadOnlyList<string> ShownPopupMentions() =>
         ShownPopupMentionList() is System.Windows.Controls.ItemsControl list ? [.. list.Items.Cast<string>()] : [];
 
+    /// <summary>Whether the open list with the automation id shows in a window of its own, as a menu does, not inside the window that holds <paramref name="root"/>.</summary>
+    public static bool ListIsInAPopup(DependencyObject root, string listId) =>
+        PresentationSource.FromDependencyObject(Field(root, listId)) is { } source
+        && !ReferenceEquals(source, PresentationSource.FromDependencyObject(root));
+
+    /// <summary>The open list's rectangle on the screen, in device pixels.</summary>
+    public static Rect ListOnScreen(DependencyObject root, string listId)
+    {
+        var list = Field(root, listId);
+        list.UpdateLayout();
+        return new Rect(list.PointToScreen(new Point(0, 0)), list.PointToScreen(new Point(list.ActualWidth, list.ActualHeight)));
+    }
+
+    /// <summary>The rows of the open list, one rectangle each in the list's coordinates, in order: a row is the button that holds an item.</summary>
+    public static IReadOnlyList<Rect> RowPlaces(DependencyObject root, string listId)
+    {
+        var list = Field(root, listId);
+        list.UpdateLayout();
+        return [.. VisualButtons(list).Select(button => new Rect(button.TranslatePoint(new Point(0, 0), list), new Size(button.ActualWidth, button.ActualHeight)))];
+    }
+
+    /// <summary>The texts of the text blocks the open list shows, which are its rows' names when it has no header and no help line.</summary>
+    public static IReadOnlyList<string> TextsInList(DependencyObject root, string listId)
+    {
+        var list = Field(root, listId);
+        list.UpdateLayout();
+        return
+        [
+            .. VisualTree.Visuals(list).OfType<System.Windows.Controls.TextBlock>()
+                .Where(block => block.IsVisible)
+                .Select(OpenWindows.TextOf)
+                .Where(text => text.Length > 0),
+        ];
+    }
+
+    /// <summary>The text color of the open list's first row.</summary>
+    public static Brush FirstRowTextBrush(DependencyObject root, string listId)
+    {
+        var list = Field(root, listId);
+        list.UpdateLayout();
+        var block = VisualTree.Visuals(VisualButtons(list).First()).OfType<System.Windows.Controls.TextBlock>().First();
+        return block.Foreground;
+    }
+
+    /// <summary>The surface the open list is drawn on: the background of the nearest border around it that has one.</summary>
+    public static Brush? SurfaceOfList(DependencyObject root, string listId) => FrameOf(root, listId)?.Background;
+
+    /// <summary>The rectangle of the frame around the open list, which the popup lines up with its anchor, on the screen, in device pixels.</summary>
+    public static Rect FrameOnScreen(DependencyObject root, string listId)
+    {
+        var frame = FrameOf(root, listId) ?? throw new InvalidOperationException($"The {listId} list has no frame.");
+        frame.UpdateLayout();
+        return new Rect(frame.PointToScreen(new Point(0, 0)), frame.PointToScreen(new Point(frame.ActualWidth, frame.ActualHeight)));
+    }
+
+    // The nearest border around the list: the popup's frame, whose background is null only in an unthemed test window.
+    private static System.Windows.Controls.Border? FrameOf(DependencyObject root, string listId)
+    {
+        for (var parent = VisualTreeHelper.GetParent(Field(root, listId)); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            if (parent is System.Windows.Controls.Border border)
+            {
+                return border;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the open list can scroll: some scroll viewer in it holds more than it shows.</summary>
+    public static bool ListScrolls(DependencyObject root, string listId)
+    {
+        var list = Field(root, listId);
+        list.UpdateLayout();
+        return VisualTree.Visuals(list).OfType<System.Windows.Controls.ScrollViewer>().Any(viewer => viewer.ScrollableHeight > 0);
+    }
+
+    /// <summary>Whether the row of the item in the open list lies wholly in what its scroll viewer shows.</summary>
+    public static bool RowIsInView(DependencyObject root, string listId, string item)
+    {
+        var button = ItemButton(root, listId, item);
+        var viewer = VisualTree.Visuals(Field(root, listId)).OfType<System.Windows.Controls.ScrollViewer>().First(viewer => viewer.ScrollableHeight > 0);
+        var bounds = button.TransformToAncestor(viewer).TransformBounds(new Rect(0, 0, button.ActualWidth, button.ActualHeight));
+        return bounds.Top >= -0.5 && bounds.Bottom <= viewer.ActualHeight + 0.5;
+    }
+
+    /// <summary>The left edge and the bottom of the line at the offset in the text field, on the screen, in device pixels.</summary>
+    public static (double Left, double LineBottom) PlaceOnScreen(DependencyObject root, string field, int offset)
+    {
+        var view = Editor(root, field).TextArea.TextView;
+        var location = Editor(root, field).Document.GetLocation(offset);
+        var position = new ICSharpCode.AvalonEdit.TextViewPosition(location.Line, location.Column);
+        var bottom = view.GetVisualPosition(position, ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineBottom) - view.ScrollOffset;
+        var onScreen = view.PointToScreen(new Point(bottom.X, bottom.Y));
+        return (onScreen.X, onScreen.Y);
+    }
+
+    /// <summary>The height of the text field's first line, in device pixels.</summary>
+    public static double LineHeightOnScreen(DependencyObject root, string field)
+    {
+        var view = Editor(root, field).TextArea.TextView;
+        var top = view.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 1), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineTop);
+        var bottom = view.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 1), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineBottom);
+        return view.PointToScreen(new Point(0, bottom.Y)).Y - view.PointToScreen(new Point(0, top.Y)).Y;
+    }
+
     /// <summary>The colors on offer, in order: empty while the color list is closed.</summary>
     public static IReadOnlyList<string> ShownColors(DependencyObject root) => ShownItems(root, ColorList);
 

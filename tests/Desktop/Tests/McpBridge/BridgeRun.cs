@@ -1,35 +1,14 @@
 using Memoria.ToDo.Shared.Fakes;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Desktop.McpBridge.Tests;
 
-/// <summary>The app as the bridge sees it: whether it runs, and a start that can make its pipe appear.</summary>
+/// <summary>The app as the bridge sees it: only whether it runs, which the bridge may read but never change.</summary>
 internal sealed class FakeBridgeApp : IBridgeApp
 {
-    private int _starts;
-
     /// <summary>What the one-instance signal says.</summary>
     public bool Running { get; set; }
 
-    /// <summary>What a start does, such as making the pipe exist. Null does nothing.</summary>
-    public Action? OnStart { get; set; }
-
-    /// <summary>The failure a start throws, or null.</summary>
-    public Exception? StartFails { get; set; }
-
-    public int Starts => Volatile.Read(ref _starts);
-
     public bool IsRunning() => Running;
-
-    public void Start()
-    {
-        Interlocked.Increment(ref _starts);
-        if (StartFails is not null)
-        {
-            throw StartFails;
-        }
-
-        OnStart?.Invoke();
-    }
 }
 
 /// <summary>
@@ -79,7 +58,8 @@ internal sealed class FakeBridgePipe : IBridgePipe
 /// <summary>One run of the bridge over in-memory input, output, and error, on a fake clock.</summary>
 internal sealed class BridgeRun
 {
-    private static readonly TimeSpan Step = TimeSpan.FromSeconds(1);
+    // Small enough to resolve the bridge's 2-second wait, whatever interval it polls at.
+    private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(100);
 
     private readonly StringWriter _error = new();
     private readonly CancellationTokenSource _cancel = new();
@@ -122,7 +102,7 @@ internal sealed class BridgeRun
     public Task<int> ExitCodeAsync() => _run!.WaitAsync(TestWait.ForSignal);
 
     /// <summary>
-    /// Moves the fake clock forward second by second until the bridge ends, and returns how far it moved. Fails when
+    /// Moves the fake clock forward step by step until the bridge ends, and returns how far it moved. Fails when
     /// the bridge is still running after <paramref name="limit"/>.
     /// </summary>
     public async Task<TimeSpan> ElapseUntilEndedAsync(TimeSpan limit)
@@ -132,7 +112,7 @@ internal sealed class BridgeRun
     }
 
     /// <summary>
-    /// Moves the fake clock forward second by second until <paramref name="done"/> completes, and returns how far it
+    /// Moves the fake clock forward step by step until <paramref name="done"/> completes, and returns how far it
     /// moved. Fails when it's still not done after <paramref name="limit"/>.
     /// </summary>
     public async Task<TimeSpan> ElapseUntilAsync(Task done, TimeSpan limit)
@@ -160,7 +140,7 @@ internal sealed class BridgeRun
         return moved;
     }
 
-    /// <summary>Moves the fake clock forward by <paramref name="by"/> in one-second steps.</summary>
+    /// <summary>Moves the fake clock forward by <paramref name="by"/> in small steps.</summary>
     public async Task ElapseAsync(TimeSpan by)
     {
         for (var moved = TimeSpan.Zero; moved < by && !_run!.IsCompleted; moved += Step)

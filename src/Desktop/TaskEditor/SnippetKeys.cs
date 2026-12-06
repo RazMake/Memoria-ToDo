@@ -26,9 +26,10 @@ internal static class SnippetKeys
     /// <summary>Registers the snippet keys that work in the field. The Title gets only the snippets that work in a Title.</summary>
     public static void AddTo(KeyMap keys, ITextField field, bool isTitle, SnippetInserter inserter)
     {
+        var offered = SnippetsOffered.In(isTitle);
         foreach (var (modifiers, key, snippet) in Chords)
         {
-            if (!isTitle || snippet.WorksInTitle)
+            if (offered.Contains(snippet))
             {
                 keys.On(modifiers, key, () => inserter.Insert(field, snippet, null));
             }

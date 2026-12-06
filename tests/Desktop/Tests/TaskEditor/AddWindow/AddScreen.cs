@@ -256,42 +256,17 @@ internal sealed class AddScreen : IDisposable
         (System.Windows.Controls.TextBlock)EditorFields.Field(EditorFields.Field(Window, EditorFields.MentionList), EditorFields.MentionHint);
 
     /// <summary>The open mention list's rectangle on the screen, in device pixels.</summary>
-    public Rect MentionListOnScreen
-    {
-        get
-        {
-            var list = EditorFields.Field(Window, EditorFields.MentionList);
-            list.UpdateLayout();
-            return new Rect(list.PointToScreen(new Point(0, 0)), list.PointToScreen(new Point(list.ActualWidth, list.ActualHeight)));
-        }
-    }
+    public Rect MentionListOnScreen => EditorFields.ListOnScreen(Window, EditorFields.MentionList);
 
     /// <summary>Whether the open mention list shows in a window of its own, as a menu does, not inside the Add window.</summary>
-    public bool MentionListIsInAPopup =>
-        PresentationSource.FromVisual(EditorFields.Field(Window, EditorFields.MentionList)) is { } source
-        && !ReferenceEquals(source, PresentationSource.FromVisual(Window));
+    public bool MentionListIsInAPopup => EditorFields.ListIsInAPopup(Window, EditorFields.MentionList);
 
     /// <summary>The left edge and the bottom of the line at the offset in the field, on the screen, in device pixels.</summary>
-    public (double Left, double LineBottom) PlaceOnScreen(string field, int offset)
-    {
-        var editor = (ICSharpCode.AvalonEdit.TextEditor)EditorFields.Field(Window, field);
-        var view = editor.TextArea.TextView;
-        var location = editor.Document.GetLocation(offset);
-        var position = new ICSharpCode.AvalonEdit.TextViewPosition(location.Line, location.Column);
-        var bottom = view.GetVisualPosition(position, ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineBottom) - view.ScrollOffset;
-        var onScreen = view.PointToScreen(new Point(bottom.X, bottom.Y));
-        return (onScreen.X, onScreen.Y);
-    }
+    public (double Left, double LineBottom) PlaceOnScreen(string field, int offset) =>
+        EditorFields.PlaceOnScreen(Window, field, offset);
 
-    /// <summary>The height of the Description's text line, in device pixels.</summary>
-    public double LineHeightOnScreen(string field)
-    {
-        var editor = (ICSharpCode.AvalonEdit.TextEditor)EditorFields.Field(Window, field);
-        var view = editor.TextArea.TextView;
-        var top = view.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 1), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineTop);
-        var bottom = view.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 1), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineBottom);
-        return view.PointToScreen(new Point(0, bottom.Y)).Y - view.PointToScreen(new Point(0, top.Y)).Y;
-    }
+    /// <summary>The height of the field's text line, in device pixels.</summary>
+    public double LineHeightOnScreen(string field) => EditorFields.LineHeightOnScreen(Window, field);
 
     /// <summary>The row's text blocks: the row's button holds the full name in bold and the alias in italics.</summary>
     public IReadOnlyList<System.Windows.Documents.Run> RowRuns(string text) =>

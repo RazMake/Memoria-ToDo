@@ -139,6 +139,66 @@ public sealed class ProjectRulesTests
         Assert.Contains($"{user} references {Adapters}", violations);
     }
 
+    private const string Bridge = "Memoria.ToDo.Desktop.McpBridge";
+
+    [Fact]
+    public void recognises_the_desktop_mcp_bridge_by_its_name_without_a_module_map_row()
+    {
+        Assert.DoesNotContain(Map.Modules, module => module.ProjectName == Bridge);
+
+        Assert.True(ProjectRules.IsKnown(Project(Bridge), Map));
+    }
+
+    [Theory]
+    [InlineData("Memoria.ToDo.Android.McpBridge")]
+    [InlineData("Memoria.ToDo.Shared.McpBridge")]
+    [InlineData("Memoria.ToDo.Desktop.McpBridges")]
+    public void does_not_recognise_a_project_that_only_looks_like_the_desktop_mcp_bridge(string name)
+    {
+        Assert.False(ProjectRules.IsKnown(Project(name), Map));
+    }
+
+    [Fact]
+    public void a_repository_with_the_desktop_mcp_bridge_referenced_by_the_desktop_composition_root_has_no_violations()
+    {
+        var app = Project("Memoria.ToDo.Desktop.App", "Memoria.ToDo.Desktop.Shell", Bridge);
+
+        Assert.Empty(ProjectRules.Violations(ProjectsWith(Project(Bridge), app), Map));
+    }
+
+    [Theory]
+    [InlineData("Memoria.ToDo.Shared.Platform")]
+    [InlineData("Memoria.ToDo.Desktop.Platform")]
+    [InlineData("Memoria.ToDo.Desktop.Shell")]
+    [InlineData("Memoria.ToDo.Desktop.App")]
+    [InlineData("Memoria.ToDo.Android.Platform")]
+    public void reports_a_desktop_mcp_bridge_reference_to_any_project(string other)
+    {
+        var bridge = Project(Bridge, other);
+
+        var violations = ProjectRules.Violations(ProjectsWith(bridge), Map);
+
+        Assert.Contains($"{Bridge} references {other}", violations);
+    }
+
+    [Theory]
+    [InlineData("Memoria.ToDo.Desktop.Shell")]
+    [InlineData("Memoria.ToDo.Desktop.Platform")]
+    [InlineData("Memoria.ToDo.Shared.Platform")]
+    [InlineData("Memoria.ToDo.Shared.Sync")]
+    [InlineData("Memoria.ToDo.Android.App")]
+    [InlineData("Memoria.ToDo.Android.Shell")]
+    [InlineData("Memoria.ToDo.Android.SyncAdapters")]
+    public void reports_any_other_project_that_references_the_desktop_mcp_bridge(string user)
+    {
+        var references = ProjectsWith().Single(project => project.Name == user).ProjectReferences;
+        var referencing = Project(user, [.. references, Bridge]);
+
+        var violations = ProjectRules.Violations(ProjectsWith(Project(Bridge), referencing), Map);
+
+        Assert.Contains($"{user} references {Bridge}", violations);
+    }
+
     [Fact]
     public void reports_nothing_else_when_a_module_references_the_adapters()
     {

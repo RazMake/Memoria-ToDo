@@ -60,16 +60,60 @@ public class AddWindowEditingTests
         screen.Press(Key.LeftCtrl, Key.K);
         Assert.Equal("see [docs](https://example.com/docs) now", screen.TextOf(EditorFields.Description));
 
-        // The snippet list opens only in the Description.
+        // The snippet list opens in the Title too, with only the snippets that work there, in a popup at the slash.
+        screen.Edit(EditorFields.Title, "Call ", 5);
+        screen.Type("/");
+        Assert.Equal(["Date stamp", "Date and time stamp", "Link", "Task reference"], screen.ShownSnippets);
+        Assert.True(EditorFields.ListIsInAPopup(screen.Window, EditorFields.SnippetList), "The Title's snippet list is inside the window, not in a popup.");
+        var (titleLeft, titleBottom) = screen.PlaceOnScreen(EditorFields.Title, 5);
+        var titleList = EditorFields.FrameOnScreen(screen.Window, EditorFields.SnippetList);
+        Assert.InRange(titleList.Left, titleLeft - 2, titleLeft + 2);
+        Assert.InRange(titleList.Top, titleBottom - 2, titleBottom + 4);
+
+        screen.Type("code");
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal("Call /code", screen.TextOf(EditorFields.Title));
+
+        screen.Edit(EditorFields.Title, "", 0);
+        screen.Type("/ta");
+        screen.Press(Key.Down);
+        screen.Press(Key.Enter);
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal(["Call mom", "Buy milk"], screen.ShownTaskReferences);
+        Assert.True(EditorFields.ListIsInAPopup(screen.Window, EditorFields.TaskReferenceList), "The task list is inside the window, not in a popup.");
+        screen.ClickTaskReference("Buy milk");
+        Assert.Equal($"[Buy milk](task:{task.Id})", screen.TextOf(EditorFields.Title));
+
         screen.Edit(EditorFields.Title, "", 0);
         screen.Type("/");
+        Assert.Equal(4, screen.ShownSnippets.Count);
+        screen.Focus(EditorFields.Description);
         Assert.Empty(screen.ShownSnippets);
 
+        screen.Edit(EditorFields.Title, "", 0);
+        screen.Type("/");
+        screen.Press(Key.Enter);
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal(EditorFields.Description, screen.FocusedField);
+        Assert.Equal("/", screen.TextOf(EditorFields.Title));
+
+        screen.Edit(EditorFields.Title, "", 0);
+        screen.Type("/");
+        screen.Window.Left += 20;
+        screen.Window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        Assert.Empty(screen.ShownSnippets);
+
+        // In the Description every snippet is offered, in a popup at the slash.
         screen.Edit(EditorFields.Description, "", 0);
         screen.Type("/");
         Assert.Equal(
             ["Date stamp", "Date and time stamp", "Note", "Tip", "Warning", "Link", "Image", "Code block", "Task reference", "Table", "Horizontal line"],
             screen.ShownSnippets);
+        Assert.True(EditorFields.ListIsInAPopup(screen.Window, EditorFields.SnippetList), "The snippet list is inside the window, not in a popup.");
+        var (slashLeft, slashBottom) = screen.PlaceOnScreen(EditorFields.Description, 0);
+        var snippetList = EditorFields.FrameOnScreen(screen.Window, EditorFields.SnippetList);
+        Assert.InRange(snippetList.Left, slashLeft - 2, slashLeft + 2);
+        Assert.InRange(snippetList.Top, slashBottom - 2, slashBottom + 4);
         Assert.Equal("/", screen.TextOf(EditorFields.Description));
         screen.Type("no");
         screen.Press(Key.Down);

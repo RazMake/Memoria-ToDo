@@ -15,7 +15,7 @@ An AI assistant on your PC can work with your tasks and contacts in Memoria-ToDo
 
    Click Close, or press Esc, when you're done. Restart the assistant, or reload its MCP servers, so it finds Memoria-ToDo. If the file already lists other servers, merge in only the `memoria-todo` entry.
 
-The copied text starts the app's own program with `--mcp`. If the app isn't running, this starts it with only its tray icon. Copy the text from the Examples window: it holds the app's path on your PC.
+The copied text starts `memoria-todo-mcp-bridge.exe`, a small program of its own that the app keeps in its `%LocalAppData%\Memoria-ToDo\` folder. It passes the assistant's requests to the app and doesn't start the app. **Start Memoria-ToDo before the assistant connects.** Copy the text from the Examples window: it holds the bridge's path on your PC.
 
 ## What to know
 
@@ -29,6 +29,7 @@ The copied text starts the app's own program with `--mcp`. If the app isn't runn
 
 - **The row says "Off"**: turn on the check box.
 - **The row shows an error in red**: the error says what went wrong.
-- **The assistant says the app is running but AI access is off**: turn it on in Configure.
-- **The assistant says it gave up waiting for the app**: the app didn't start within 30 seconds. Start it from the Start menu, then try again.
+- **The assistant says Memoria ToDo isn't running**: start the app, then restart the assistant's MCP server. The bridge doesn't start the app, and it says this at once.
+- **The assistant says the app is running but isn't letting AI assistants in**: turn on AI assistant access in Configure, or read there why it's off. If the app has just started, restart the MCP server. The bridge waits 2 seconds for the app before it says this.
+- **The assistant says "--mcp" or the bridge moved to its own program**: your settings are from an older version. Copy the new text from Configure's **Examples…** window.
 - **Still stuck**: open Logs from the tray icon and look for entries from the MCP server.

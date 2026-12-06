@@ -97,6 +97,17 @@ public class SnippetPickingTests
     }
 
     [Fact]
+    public void The_list_closes_when_the_field_loses_the_keyboard_focus()
+    {
+        _field.Type("/t");
+
+        _field.LoseFocus();
+
+        Assert.False(_list.IsOpen);
+        Assert.Equal("/t", _field.Text);
+    }
+
+    [Fact]
     public void Typing_a_slash_again_after_the_list_closed_opens_it_again()
     {
         _field.Type("/zzz");

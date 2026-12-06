@@ -34,6 +34,7 @@
     <ProjectReference Include="..\Logs\Memoria.ToDo.Desktop.Logs.csproj" />
     <ProjectReference Include="..\LocalAPI\Memoria.ToDo.Desktop.LocalAPI.csproj" />
     <ProjectReference Include="..\MCPServer\Memoria.ToDo.Desktop.MCPServer.csproj" />
+    <ProjectReference Include="..\McpBridge\Memoria.ToDo.Desktop.McpBridge.csproj" />
     <PackageReference Include="H.NotifyIcon.Wpf" />
     <PackageReference Include="Velopack" />
     <PackageReference Include="Serilog" />
@@ -49,5 +50,18 @@
     <!-- The tests of the App's internal adapters. -->
     <InternalsVisibleTo Include="Memoria.ToDo.Desktop.Tests" />
   </ItemGroup>
+
+  <!-- The bridge ships as its own NativeAOT program beside the app; the managed memoria-todo-mcp-bridge.dll stays, since the app loads the names it shares with the bridge from it. -->
+  <Target Name="PublishMcpBridgeAot" AfterTargets="Publish" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_McpBridgeRid>$(RuntimeIdentifier)</_McpBridgeRid>
+      <_McpBridgeRid Condition="'$(_McpBridgeRid)' == ''">win-x64</_McpBridgeRid>
+      <_McpBridgeDotnet>$(DOTNET_HOST_PATH)</_McpBridgeDotnet>
+      <_McpBridgeDotnet Condition="'$(_McpBridgeDotnet)' == ''">dotnet</_McpBridgeDotnet>
+      <_McpBridgeAotFolder>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)mcp-bridge-aot\', '$(MSBuildProjectDirectory)'))</_McpBridgeAotFolder>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_McpBridgeDotnet)&quot; publish &quot;$(MSBuildThisFileDirectory)..\McpBridge\Memoria.ToDo.Desktop.McpBridge.csproj&quot; -p:PublishAot=true -c $(Configuration) -r $(_McpBridgeRid) -p:Version=$(Version) -o &quot;$(_McpBridgeAotFolder)&quot;" />
+    <Copy SourceFiles="$(_McpBridgeAotFolder)memoria-todo-mcp-bridge.exe" DestinationFiles="$(PublishDir)memoria-todo-mcp-bridge.exe" />
+  </Target>
 
 </Project>

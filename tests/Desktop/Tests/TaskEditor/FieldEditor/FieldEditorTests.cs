@@ -322,6 +322,91 @@ public class FieldEditorTests
         host.Editor.FocusEnd();
         Assert.True(host.FieldHasFocus);
         Assert.Equal((8, 0), host.Selection);
+
+        // The snippet list opens in the Title too, with the snippets that work there; Enter with nothing chosen saves.
+        host.Edit("", 0);
+        host.Type("/");
+        Assert.Equal(["Date stamp", "Date and time stamp", "Link", "Task reference"], EditorFields.ShownSnippets(host.Editor));
+        Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.SnippetList), "The snippet list is inside the editor, not in a popup.");
+        var savesBefore = host.Saves;
+        host.Press(Key.Enter);
+        Assert.Empty(EditorFields.ShownSnippets(host.Editor));
+        Assert.Equal(savesBefore + 1, host.Saves);
+        Assert.Equal("/", host.Text);
+
+        host.Edit("", 0);
+        host.Type("/code");
+        Assert.Empty(EditorFields.ShownSnippets(host.Editor));
+        Assert.Equal("/code", host.Text);
+    }
+
+    [WpfFact]
+    public void The_snippet_color_and_task_lists_are_popups_that_stack_their_rows_scroll_follow_the_theme_and_close_with_the_field_focus()
+    {
+        using var host = FieldEditorHost.OpenDescription(height: 400);
+        host.UseTheme(dark: false);
+        host.SettleTheme();
+        for (var i = 1; i <= 60; i++)
+        {
+            host.Services.AddTaskTitled($"Task {i}");
+        }
+
+        host.Edit("note ", 5);
+        host.Type("/");
+        Assert.Equal(11, EditorFields.ShownSnippets(host.Editor).Count);
+        Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.SnippetList), "The snippet list is inside the editor, not in a popup.");
+        var (left, lineBottom) = EditorFields.PlaceOnScreen(host.Editor, EditorFields.Description, 5);
+        var place = EditorFields.FrameOnScreen(host.Editor, EditorFields.SnippetList);
+        Assert.InRange(place.Left, left - 2, left + 2);
+        Assert.InRange(place.Top, lineBottom - 2, lineBottom + 4);
+
+        // No header and no help line: the only texts are the item names. The rows stack, and all fit without scrolling.
+        Assert.All(EditorFields.TextsInList(host.Editor, EditorFields.SnippetList), text => Assert.Contains(text, EditorFields.ShownSnippets(host.Editor)));
+        var rows = EditorFields.RowPlaces(host.Editor, EditorFields.SnippetList);
+        Assert.Equal(11, rows.Count);
+        for (var i = 1; i < rows.Count; i++)
+        {
+            Assert.True(rows[i].Top > rows[i - 1].Top, "The rows are not one under another.");
+            Assert.Equal(rows[0].Left, rows[i].Left, 0.5);
+        }
+
+        Assert.False(EditorFields.ListScrolls(host.Editor, EditorFields.SnippetList), "The snippet list scrolls though every snippet fits.");
+
+        // Its text is readable on its surface, and follows a theme switch while open.
+        Assert.True(Luminance(EditorFields.FirstRowTextBrush(host.Editor, EditorFields.SnippetList)) < 0.5, "Light theme text is not dark.");
+        host.UseTheme(dark: true);
+        host.Layout();
+        Assert.True(Luminance(EditorFields.FirstRowTextBrush(host.Editor, EditorFields.SnippetList)) > 0.5, "Dark theme text is not light.");
+        Assert.True(Luminance(EditorFields.SurfaceOfList(host.Editor, EditorFields.SnippetList)!) < 0.5, "Dark theme surface is not dark.");
+        host.SettleTheme();
+
+        // The task list: long, in a popup, and the moved-to row stays in view.
+        host.Edit("note ", 5);
+        host.Press(Key.LeftCtrl, Key.LeftShift, Key.R);
+        Assert.Equal(60, EditorFields.ShownTaskReferences(host.Editor).Count);
+        Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.TaskReferenceList), "The task list is inside the editor, not in a popup.");
+        Assert.True(EditorFields.ListScrolls(host.Editor, EditorFields.TaskReferenceList), "The long task list does not scroll.");
+        for (var i = 0; i < 55; i++)
+        {
+            host.Press(Key.Down);
+        }
+
+        var moved = EditorFields.ShownTaskReferences(host.Editor)[54];
+        Assert.True(EditorFields.RowIsInView(host.Editor, EditorFields.TaskReferenceList, moved), "The moved-to row is out of view.");
+
+        // The color list, then the focus leaving the field closes whichever list is open.
+        host.Edit("do urgent now", 3, 6);
+        host.Press(Key.LeftCtrl, Key.LeftShift, Key.C);
+        Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.ColorList), "The color list is inside the editor, not in a popup.");
+        Assert.Empty(EditorFields.ShownTaskReferences(host.Editor));
+        host.SaveButton.Focus();
+        Assert.Empty(EditorFields.ShownColors(host.Editor));
+    }
+
+    private static double Luminance(System.Windows.Media.Brush brush)
+    {
+        var color = ((System.Windows.Media.SolidColorBrush)brush).Color;
+        return (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255;
     }
 
     [WpfFact]

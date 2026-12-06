@@ -23,6 +23,7 @@ internal sealed class TitleField
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
+        lists.PickSnippetsIn(Editor, snippets, isTitle: true);
         lists.TaskReferences.Watch(Editor);
         lists.PickMentionsIn(Editor, report);
         Editor.Chips.AddKeysTo(Keys);

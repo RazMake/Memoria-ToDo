@@ -98,14 +98,14 @@ Proposed, each a decision to confirm:
 
 ### Typing a slash opens the snippet picker
 
-Each snippet has a key, and a picker offers them all. Typing "/" at the start of a line or after a space opens a list of snippets, filtered as the user types. Enter inserts the chosen snippet in place of the "/" and the filter text, and Esc closes the list. The picker works only in the Description, and the same way [on the phone](android/task-editor.md#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter), whose keyboard has no Ctrl keys.
+Each snippet has a key, and a picker offers them all. Typing "/" at the start of a line or after a space opens a list of snippets, filtered as the user types. Enter inserts the chosen snippet in place of the "/" and the filter text, and Esc closes the list. On December 5, 2026 the user decided the picker works in both the Title and the Description on both apps, offering only the snippets that [work in a Title](#snippets-insert-common-blocks) in the Title, as the desktop [Task editor](desktop/task-editor.md#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too) says; [on the phone](android/task-editor.md#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter), whose keyboard has no Ctrl keys, the Title picker is tracked for [delivery step 13](android/README.md#delivery-backlog) and leaves out the task reference while the phone has no task picker.
 
 Editing decides which snippets match the typed text; each app draws the list. Proposed, each a decision to confirm:
 
 - A snippet matches when any word of its name starts with the typed text, ignoring case.
 - When nothing matches, the list closes and the typed text stays.
 
-The user decided on 2026-11-28 that **`SnippetPicker.ShownAt` decides what the list shows and when it closes**, for both apps' lists: the cursor at or before the "/", a "/" that no longer opens the list, or nothing matching closes it. Each app passes the snippets it offers, so "nothing matches" counts only those: the phone leaves out the task reference, and the desktop passes `Snippets.All`. No `SlashBefore`, like the mention list's `AtBefore`, is added: each app keeps track of its "/" itself, as the desktop's text anchor does, so a "/" that's deleted never reopens the list at an earlier "/" on the line, and the snippet list doesn't reopen after an erase, which is what `AtBefore` is for.
+The user decided on 2026-11-28 that **`SnippetPicker.ShownAt` decides what the list shows and when it closes**, for both apps' lists: the cursor at or before the "/", a "/" that no longer opens the list, or nothing matching closes it. Each app passes the snippets it offers, so "nothing matches" counts only those: the phone leaves out the task reference, and the desktop passes `Snippets.All` in the Description and, in the Title, the snippets whose `WorksInTitle` is true. No `SlashBefore`, like the mention list's `AtBefore`, is added: each app keeps track of its "/" itself, as the desktop's text anchor does, so a "/" that's deleted never reopens the list at an earlier "/" on the line, and the snippet list doesn't reopen after an erase, which is what `AtBefore` is for.
 
 ### Typing an at sign opens the mention list
 
@@ -328,7 +328,6 @@ The options below were considered and rejected, grouped by decision.
 - Which parentheses the color command escapes; the user chose Rendering's `ColorText.Escaped` on December 4, 2026:
   - **Editing skips complete inline code spans itself**, by Markdown's backtick rule: which parentheses count would live in two places, and a typed web address with a `(` that never closes, such as `https://x.org/a(b`, would take the color's `)`.
   - **Escape every parenthesis that doesn't pair, wherever it is**: inside inline code the backslash shows, so `` `f(` `` would show `f\(`.
-
-## Open questions
-
-None.
+- Whether the phone's Title opens the snippet list too (the user chose one shared rule for both apps, built in Android delivery step 13, on December 5, 2026):
+  - **Built alongside the desktop fix**: would add a second module (Android Task editor) and Android tests for a bug reported only on the desktop.
+  - **No: each app decides which fields offer the picker**: the two apps would differ on purpose, against Editing's promise.

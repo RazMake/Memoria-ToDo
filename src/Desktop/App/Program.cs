@@ -4,6 +4,7 @@ using Memoria.ToDo.Desktop.FormattedView;
 using Memoria.ToDo.Api.Contract;
 using Memoria.ToDo.Desktop.LocalAPI;
 using Memoria.ToDo.Desktop.Logs;
+using Memoria.ToDo.Desktop.McpBridge;
 using Memoria.ToDo.Desktop.Platform;
 using Memoria.ToDo.Desktop.Shell;
 using Memoria.ToDo.Desktop.TaskEditor;
@@ -32,14 +33,23 @@ internal static class Program
         // Each hook builds its steps when it runs, so the starter's path is read once Velopack has found its install.
         VelopackApp.Build()
             .SetAutoApplyOnStartup(false) // Updates applies an update when the user or the night run says so, never at a start.
-            .OnAfterInstallFastCallback(_ => HookSteps().Install())
-            .OnBeforeUninstallFastCallback(_ => HookSteps().Uninstall())
+            .OnAfterInstallFastCallback(_ =>
+            {
+                HookSteps().Install();
+                SyncBridgeForVelopack();
+            })
+            .OnAfterUpdateFastCallback(_ => SyncBridgeForVelopack())
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                HookSteps().Uninstall();
+                UninstallBridgeForVelopack();
+            })
             .Run();
 
         if (StartArguments.IsMcpBridge(args))
         {
-            // The bridge is no app: no log files, no one-instance claim, and no WPF. Without a message pump, blocking on its one task is safe.
-            return RunMcpBridge();
+            // Old AI-assistant configs still launch the main app with --mcp; tell them where to copy the new connection lines and exit.
+            return LegacyMcpBridge.Run(Console.Error);
         }
 
         // The log is made after Velopack's steps, so an install or uninstall hook, which logs to Velopack's own log, leaves no file here.
@@ -65,6 +75,11 @@ internal static class Program
             // The identity files (key, trusted hosts, device name) live in the folder both apps share; everything else stays in deviceFolder.
             var sharedFolder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Memoria");
             DeviceFolderMove.Run(files, deviceFolder, sharedFolder, appLog);
+            var isInstalled = InstalledStarter.Find() is not null;
+            if (isInstalled)
+            {
+                McpBridgeCopy.Sync(files, new WindowsBridgeProcesses(), System.IO.Path.Combine(AppContext.BaseDirectory, BridgeExecutable.FileName), deviceFolder, appLog);
+            }
             // Load calls this only after the whole composition is built, when the reloads exist; they need Sync, which needs this selection.
             var repositories = SavedRepositorySelection.Create(
                 files,
@@ -128,7 +143,8 @@ internal static class Program
             var startWithWindows = StartWithWindows(appLog);
             var mcpServer = MCPServer.McpServer.Create(
                 tasks, tasks.Direct, tasks.TagColors, tasks.TagOrder, tasks.Settings, contacts.Contacts, sync, updates, startWithWindows, logSource, files,
-                deviceFolder, PipeName.ForCurrentUser(), Environment.ProcessPath!, TimeProvider.System, log.ForModule("MCP server"));
+                deviceFolder, PipeName.ForCurrentUser(), McpBridgeCopy.BridgePath(AppContext.BaseDirectory, deviceFolder, isInstalled), TimeProvider.System,
+                log.ForModule("MCP server"));
             return TrayApp.Create(
                 new TrayIcon(),
                 add,
@@ -165,13 +181,6 @@ internal static class Program
         return exitCode;
     }
 
-    private static int RunMcpBridge() => new McpBridge(
-            new ProcessBridgeApp(InstalledStarter.Find(), Environment.ProcessPath!),
-            new NamedPipeBridgePipe(PipeName.ForCurrentUser()),
-            TimeProvider.System)
-        .RunAsync(Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.Error, CancellationToken.None)
-        .GetAwaiter().GetResult();
-
     private static RunKeyStartWithWindows StartWithWindows(Serilog.ILogger logger) => new(RunKeyPath, InstalledStarter.Find(), logger);
 
     // Under %LocalAppData%, apart from Velopack's install folder, so updating or uninstalling leaves it. The one
@@ -186,6 +195,20 @@ internal static class Program
     // The web view's browser data lives on this device only, apart from Velopack's install folder.
     private static string BrowserDataFolder() => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName.Value, "WebView2");
+
+    // The bridge steps of a hook log to Velopack's own log file through a Serilog logger, so a hook leaves no log file of its own.
+    private static void SyncBridgeForVelopack() => McpBridgeCopy.Sync(
+        new LocalFileSystem(new WindowsDirectoryIdentity()),
+        new WindowsBridgeProcesses(),
+        System.IO.Path.Combine(AppContext.BaseDirectory, BridgeExecutable.FileName),
+        DeviceFolder(),
+        VelopackHookLog());
+
+    private static void UninstallBridgeForVelopack() => McpBridgeCopy.Uninstall(
+        new LocalFileSystem(new WindowsDirectoryIdentity()), new WindowsBridgeProcesses(), DeviceFolder(), VelopackHookLog());
+
+    private static Serilog.ILogger VelopackHookLog() =>
+        new Serilog.LoggerConfiguration().WriteTo.Sink(new VelopackLogSink(VelopackLocator.Current.Log)).CreateLogger();
 
     // A hook shows no window and runs before the log exists, so a failed step goes to Velopack's log file and the step itself logs nothing.
     private static StartWithWindowsSteps HookSteps() => new(

@@ -23,13 +23,27 @@ The user decided that the MCP server is a desktop module of its own, `Memoria.To
 The user decided on a Windows named pipe in the app, and a small bridge the assistant starts. Every MCP assistant can start a program and talk to it over its standard input and output, which MCP calls stdio ([transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)). The tray app can't be that program: it starts at sign-in and runs once, so no assistant owns it.
 
 - **The app listens on a named pipe while the server runs.** Each message is one line of JSON, as in stdio, which the spec recommends for other transports ([custom transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports#custom-transports)).
-- **The bridge is the app's own program started with `--mcp`**, such as `Memoria.ToDo.Desktop.App.exe --mcp`: a second start mode of the [composition root](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it). It copies its standard input to the pipe and the pipe to its standard output, unchanged. It never claims the [one instance](shell.md#only-one-instance-runs-and-a-start-by-hand-shows-task-view), starts WPF, or shows a window. It ends when the assistant closes its input, or when the app closes the pipe.
-- **The bridge runs the app's program in Velopack's `current` folder, not Velopack's starter**, the program the [`Run` key](configure.md#start-with-windows-is-the-run-key-itself) names. The starter starts the app and ends at once, without passing on input or output ([stub.rs](https://github.com/velopack/velopack/blob/develop/src/bins/src/stub.rs)). The `current` folder's path stays the same across updates ([Velopack on Windows](https://docs.velopack.io/packaging/operating-systems/windows)). A copy run from a build folder names its own program.
-- **An update ends every running bridge**, since Velopack's updater ends each program running from the install folder. The assistant starts the bridge again when it next needs it; this is an accepted risk.
-- **The composition root names the pipe and gives the name to both ends**, so it has one home. The user decided that the name joins the [app's name](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it), the signed-in user's security ID, and the Windows session's number, so two sign-ins never share a pipe, as one instance runs per sign-in session.
-- **When there's no pipe, the bridge starts the app and waits.** The user decided that the bridge starts the app as a start at sign-in does, with only the tray icon, so an assistant works after the user quit the app. It starts Velopack's starter with the [sign-in argument](shell.md#only-one-instance-runs-and-a-start-by-hand-shows-task-view), or its own program in a build-folder copy. It starts the app outside any job object the assistant puts the bridge in, where Windows allows it, so the app outlives the bridge. Then it waits for the pipe. The user decided that it waits at most 30 seconds, then fails.
-- **The bridge tells a running app from a stopped one by the [one-instance signal](shell.md#only-one-instance-runs-and-a-start-by-hand-shows-task-view)**, which it reads without claiming. When the app runs but there's no pipe, as while the server starts or after the user turned it off, it starts nothing, so a start never shows Task View. It waits for the pipe the same 30 seconds, then fails with a message that says to turn on AI assistant access in Configure, or to read the reason there. The user decided this check.
-- **The bridge writes its own failures to its standard error**, which assistants show in their MCP logs, and not to the app's [log files](../logging.md#the-desktop-app-keeps-two-weeks-of-logs-at-most-30-mb), which the running app holds. The app logs each connection from its side. The user decided this. Each message includes the cause, and the bridge ends with code 1 on every failure. The composition root's [decided rules](README.md#the-composition-root-names-the-mcp-servers-pipe-and-runs-its-bridge) list the rest.
+- **The bridge is a small program of its own, kept outside Velopack's install folder.** The user decided this, because a bridge run from the install folder broke updates. Velopack can replace its `current` folder only when no program runs from it. Its updater ends the programs that run there, and asks the user, or gives up, when something still holds the folder ([Velopack on Windows](https://docs.velopack.io/packaging/operating-systems/windows)). Assistants start bridges on their own and keep them running, so the bridge was such a program. Now:
+  - It's one native executable compiled with .NET's ahead-of-time compiler (NativeAOT), which needs no .NET runtime, takes no arguments (and ignores any passed to it), and is copied by the app into the device folder, `%LocalAppData%\Memoria-ToDo\`. Updates and uninstalls leave that folder alone ([Shell](shell.md#velopack-installs-the-app-and-keeps-it-up-to-date)). The user decided that the copy is `%LocalAppData%\Memoria-ToDo\memoria-todo-mcp-bridge.exe`.
+  - It lives in a [non-module project of its own](../modules.md#the-desktop-apps-mcp-bridge-has-its-own-project), `Memoria.ToDo.Desktop.McpBridge` in `src/Desktop/McpBridge/`, referencing no other project. Its tests sit in `McpBridge/` in the desktop test project.
+  - It copies its standard input to the pipe and the pipe to its standard output, unchanged.
+  - It never runs Velopack's startup step, claims the [one instance](shell.md#only-one-instance-runs-and-a-start-by-hand-shows-task-view), starts WPF, shows a window, or writes the app's log files.
+  - It ends when the assistant closes its input, or when the app closes the pipe.
+- **The app ships the bridge inside its install and keeps the copy current.** The user decided that the app's project publishes the NativeAOT bridge whenever the app publishes and places `memoria-todo-mcp-bridge.exe` in the publish folder (ordinary builds and tests use the bridge's normal managed build, so they don't wait for native compilation). The user decided that the app copies the bridge when it starts, and in Velopack's install and after-update steps. In Velopack's uninstall step (30-second limit), it ends any running bridges started from the copy or its renamed copies, then deletes the copy and its renamed copies; any failure is logged to Velopack's log and never stops the uninstall. Windows won't let a program's file be replaced while the program runs, but it lets the file be renamed. So the app never overwrites a running bridge: it renames the old copy aside, then copies the new one in. A running bridge keeps its renamed file until it ends. Proposed, each a decision to confirm:
+  - The app copies only when the copy's bytes differ from the shipped bridge, so most starts write nothing.
+  - Each start deletes the renamed copies that no bridge still runs; if deleting an idle renamed copy fails for another reason, the app logs a Warning.
+  - Only an installed copy of the app copies the bridge. A copy run from a build folder names the bridge in its own build folder. A developer's build and the installed app share the device folder, so a build never replaces the installed app's bridge.
+  - When copying fails, the old copy stays, and the app keeps running and logs a Warning. An old bridge still works, since it only copies bytes over a pipe whose name doesn't change. When there's no copy at all, the app logs an Error.
+  - On uninstall, the hook asks every running bridge from the device folder to end first (continuing past any process that refuses termination), then waits for all of them against one shared 5-second budget inside Velopack's 30-second hook limit; any bridge that fails to end or is still running after 5 seconds is logged as a Warning to Velopack's log, and the hook still deletes every bridge file that isn't locked.
+  - The app logs each copy and each deleted renamed copy at Information. The install, after-update, and uninstall steps log to Velopack's own log, as their [Start with Windows steps](shell.md#velopack-installs-the-app-and-keeps-it-up-to-date) do.
+- **An update no longer waits for a bridge or ends one.** The updater replaces only `current`, and no bridge runs from it. The update still restarts the app, which closes the pipe. Each bridge then ends, and the assistant starts it again when it next needs it.
+- **The pipe's name and the one-instance signal's name have one home that the app and the bridge share.** The user decided that both live in `Memoria.ToDo.Desktop.McpBridge`, which derives them from the app's name (read from its build's `Product` property, as the desktop platform's `AppName` does), and the composition root references `Memoria.ToDo.Desktop.McpBridge` for those names. The pipe's name joins the [app's name](README.md#the-platform-runs-the-app-and-the-composition-root-builds-it), the signed-in user's security ID, and the Windows session's number. Two sign-ins never share a pipe, since one instance runs per sign-in session. The bridge makes the name itself, since an assistant's saved settings can't hold a session's number.
+- **When there's no pipe, the bridge ends at once with a message.** The user decided this. The bridge never starts the app and never waits 30 seconds for the pipe. It reads the [one-instance signal](shell.md#only-one-instance-runs-and-a-start-by-hand-shows-task-view) without claiming it, so it can tell an app that isn't running from one that runs but doesn't let assistants in. When the app isn't running, it tries once and fails; when the app is running, it retries for up to 2 seconds so a busy instant while the server creates the next pipe instance, or a server that's just starting, still connects. On failure, it ends with code 1 and writes on its standard error, prefixed with `Memoria ToDo's MCP bridge failed:`:
+  - The app isn't running: `"Memoria ToDo isn't running. Start it, then restart this MCP server."`
+  - The app is running, but there's no pipe: `"Memoria ToDo is running but isn't letting AI assistants in. Turn on AI assistant access in its Configure window, or read there why it's off. If the app has just started, restart this MCP server in a moment."`
+  - The pipe belongs to another user, or the assistant runs as administrator: the existing unauthorized-access message, unchanged.
+- **The bridge writes its own failures to its standard error**, which assistants show in their MCP logs, and not to the app's [log files](../logging.md#the-desktop-app-keeps-two-weeks-of-logs-at-most-30-mb), which the running app holds. The app logs each connection from its side. The user decided this. Each message includes the cause, and the bridge ends with code 1 on every failure. The composition root's [rules](README.md#the-composition-root-names-the-mcp-servers-pipe-and-keeps-its-bridge-current) list the rest.
+- **Settings copied from an older version run the app's own program with `--mcp`.** The user decided that when the app's program is started with `--mcp`, it writes a message on its standard error telling the user to copy the new connection lines from Configure's Examples dialog and ends at once with code 1, right after Velopack's startup step, so it never holds `current` for long. The [changelog](../../contributing/changelog.md) entry and the [user's guide](#the-users-guide-says-how-to-connect-an-assistant) also tell existing users to copy the lines again.
 
 ### Only the signed-in user's programs on this PC can reach it
 
@@ -162,11 +176,11 @@ The user decided that the server is on by default, and that a switch in [Configu
 - **The platform's [on-or-off setting file](README.md#an-on-or-off-setting-file-keeps-one-switch-on-this-device) reads and writes it**, so a damaged file never lets assistants in that the user shut out. Configure shows why beside the switch when it can't be read. The user decided this.
 - **Turning it off stops listening at once**, ends every connection, and lets the calls in progress end. A call that arrives on an ending connection is refused, as while the app closes, so no change gets in after the user shut assistants out. Turning it on starts listening at once, even while the old connections still finish their calls, and never ends the new connections.
 - **The server reports its state**: on and listening, on and starting, on but failed with the reason, or off. Configure shows it.
-- **The server makes the lines each assistant needs to connect**, from the path of the program the bridge runs, so the lines have one home. Configure shows them, ready to copy, in its [Examples dialog](configure.md#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them). Each text is only what goes in the assistant's file, or the command to run, so pasting all of it gives a valid file; the [user's guide](#the-users-guide-says-how-to-connect-an-assistant) says where it goes. The user asked for a GitHub Copilot example, and decided to keep VS Code's entry as it is and add one for GitHub Copilot CLI. The server lists, in order:
-  - **VS Code**, as today, for the workspace's `.vscode/mcp.json` or the user's MCP settings;
-  - **GitHub Copilot CLI**: the command `copilot mcp add memoria-todo -- <path> --mcp`, which adds the server to the user's `~/.copilot/mcp-config.json` ([Adding MCP servers for GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)), as Claude Code's entry is a command. A command needs no file merged by hand;
-  - **Claude Desktop**, **Claude Code**, and **Codex**, as today.
-- **The bridge's argument, `--mcp`, has one home**: `McpServer.BridgeArgument`, which the lines use and the composition root checks for.
+- **The server makes the lines each assistant needs to connect**, from the path of the bridge's copy in the device folder, or, in a build-folder copy of the app, the bridge in its build folder, so the lines have one home. Configure shows them, ready to copy, in its [Examples dialog](configure.md#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them). Each text is only what goes in the assistant's file, or the command to run, so pasting all of it gives a valid file; the [user's guide](#the-users-guide-says-how-to-connect-an-assistant) says where it goes. The user asked for a GitHub Copilot example, and decided to keep VS Code's entry as it is and add one for GitHub Copilot CLI. The server lists, in order:
+  - **VS Code**, for the workspace's `.vscode/mcp.json` or the user's MCP settings, naming the bridge path with no arguments;
+  - **GitHub Copilot CLI**: the command `copilot mcp add memoria-todo -- <path>`, which adds the server to the user's `~/.copilot/mcp-config.json` ([Adding MCP servers for GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)), as Claude Code's entry is a command. A command needs no file merged by hand;
+  - **Claude Desktop**, **Claude Code**, and **Codex**, naming the bridge path with no arguments.
+- **The bridge takes no argument.** The user decided that the connection lines name only the bridge program, `McpServer.BridgeArgument` leaves the server's interface, and `--mcp` stays only internally in the composition root for the older-settings error message.
 
 ### Every call is logged
 
@@ -205,7 +219,7 @@ The user decided on the official C# SDK's core package, with no ASP.NET Core, pr
 The user decided the tests, following the [test kinds](../technology-stack.md#attributes-mark-each-tests-kind):
 
 - **Unit tests** call each tool through the SDK's client and server joined by in-process streams, over the [shared fakes](../technology-stack.md#each-port-has-one-hand-written-fake-shared-by-every-test) for Tasks, Contacts, Sync, Updates, Start with Windows, the log source, and the file system, and the shared fake of the time. They cover each tool's result and errors, that the excluded operations have no tool, the switch and its file, and the Information, Warning, and Error entries the server writes.
-- **Integration tests** start the real pipe: a program of this user connects, and the access list denies network logons. They also run the bridge: it copies a call through, and when no pipe exists it starts the app and connects once the app listens.
+- **Integration tests** start the real pipe: a program of this user connects, and the access list denies network logons. They also run the bridge: it copies a call through, and when no pipe exists it ends at once with code 1 and its message. Proposed, a decision to confirm: one integration test renames aside a running bridge's copy and copies the new one in. Unit tests check the copy's other rules over the fake file system.
 - **No UX tests**, since the server has no screen. Configure's AI assistants row and Examples dialog get Configure's own tests.
 
 ## Public interface
@@ -254,11 +268,8 @@ public sealed record McpConnection(string Assistant, string Text);
 
 public static class McpServer
 {
-    /// The argument that starts the app's program as the bridge: "--mcp".
-    public const string BridgeArgument = "--mcp";
-
     /// deviceFolder holds the switch's file. pipeName is the pipe the bridge connects to, and
-    /// bridgePath the program the bridge runs. time gives the time now and this PC's time zone, for the log tool.
+    /// bridgePath the bridge's program: its copy in the device folder. time gives the time now and this PC's time zone, for the log tool.
     /// direct adds and edits tasks and adds images, as ITaskStore.Direct gives it.
     /// Throws ArgumentNullException for a missing argument,
     /// and ArgumentException for a deviceFolder that isn't fully qualified, before anything starts.
@@ -278,7 +289,7 @@ The [module map](../modules.md#module-map) has the module's row. The user's deci
 - **[Configure](configure.md#the-ai-assistants-row-lets-assistants-in-and-examples-shows-how-to-connect-them)** shows the switch and the state in its Behavior section, and the lines to copy in its Examples dialog, and takes the server's status.
 - **The [desktop platform](README.md#start-with-windows-is-a-port-the-platform-publishes)** publishes Start with Windows, which Configure and the server both use.
 
-The composition root makes the pipe's name, the server, and the bridge mode, and passes the server to Shell and Configure.
+The composition root makes the pipe's name and the server, and passes the server to Shell and Configure. It copies the bridge into the device folder and passes the copy's path to the server. `BridgeArgument` was removed when the user decided the bridge takes no argument; `Create` keeps its shape.
 
 ## Failure modes
 
@@ -291,9 +302,10 @@ The composition root makes the pipe's name, the server, and the bridge mode, and
 - **The task or contact was deleted meanwhile**, such as by a sync: the tool returns the module's not-found error. `save_contact` is the exception: it treats the contact as new, so a full name adds it back and no full name is refused, as a save from the window adds it back.
 - **No clone is selected**: every tool that reads or changes tasks or contacts returns an error that says to choose a repository in Configure, the same message [the windows show](README.md#the-message-line-and-store-failures-serve-every-window-that-shows-them).
 - **The app stops during a call**: the server stops taking calls, cancels the calls in progress, and waits for them, then Shell stops Sync. A call that arrives meanwhile gets an error that the app is closing, and the bridge ends when the pipe closes.
-- **The bridge finds no pipe**: it starts the app, or waits for the running one, at most 30 seconds, then ends with a message on its standard error, as [above](#an-assistant-reaches-it-through-a-pipe-and-a-bridge-the-app-provides).
+- **The bridge finds no pipe**: it ends at once with code 1 and a message on its standard error that says whether the app isn't running or doesn't let assistants in, as [above](#an-assistant-reaches-it-through-a-pipe-and-a-bridge-the-app-provides). The assistant shows the tool as failed until the user starts the app or turns access on, and starts the bridge again.
 - **The pipe belongs to another user, or the assistant runs as administrator**: the bridge refuses to connect and says why.
-- **An assistant's job object forbids the app to leave it**: the app the bridge started ends when the assistant ends. The next start at sign-in or by hand brings it back; this is an accepted risk. Not confirmed for each assistant.
+- **The bridge's copy can't be replaced or written**, such as on a full disk: the old copy stays and keeps working, and the app logs a Warning, or an Error when there's no copy at all. The next start tries again. Proposed, a decision to confirm.
+- **A renamed copy can't be deleted**, since a bridge still runs from it: it stays until a later start finds it unused.
 
 ## Ruled out
 
@@ -312,7 +324,10 @@ The options below were considered and rejected, grouped by decision.
   - **A token**, a random one per device or OAuth: any program of this user can already read the clone's files, so a token adds a secret without closing a door. It came with HTTP, which is ruled out.
   - **No token on a local port**: it went with HTTP, which is ruled out.
 - What the bridge does when the app isn't running:
-  - **It fails with a message saying to start Memoria-ToDo**: the assistant would stop working whenever the user quit the app.
+  - **It starts the app and waits up to 30 seconds for the pipe**, as it first did: the user chose to fail at once with a message. A start from a bridge could also start the app from inside the assistant's job object.
+- Where the bridge runs from:
+  - **The app's own program in Velopack's `current` folder, started with `--mcp`**, as it first did: every running bridge held `current` and broke updates.
+  - **Velopack's starter, outside `current`**: it starts the app and ends at once, without passing on input or output ([stub.rs](https://github.com/velopack/velopack/blob/develop/src/bins/src/stub.rs)).
 - Which port it listens on, and how assistants find it: no port, since HTTP is ruled out. That rules out a fixed port that Configure changes, a random port written to a file, and a fixed port that falls back to another.
 - Where the server lives:
   - **The composition root starts and stops it**: the composition root would then own shutdown ordering, which Shell owns.
@@ -354,10 +369,24 @@ The options below were considered and rejected, grouped by decision.
   - **One text input with the tags separated by commas**: a tag can hold a comma, and the input's meaning would be hidden in its text.
 - Whether the task tools keep their one-tag input:
   - **Keeping `tag` beside `tags`, failing when both are given**, as the [local API](../local-api-contract.md#a-tasks-tags-travel-as-a-list-beside-the-older-one-tag-field) does: two ways to say the same thing, and the model may pick the wrong one. The local API keeps both only because compiled programs depend on it.
+- How the bridge is built as one file:
+  - **One self-contained file carrying the .NET runtime**: 79 MB (or 14 MB trimmed, ~310 ms to exit in the probe on SDK 11.0.100); each copy writes a large file to the device folder.
+  - **One small file using an installed .NET runtime**: most users have no .NET 11 runtime, and the app ships [self-contained](../technology-stack.md#the-desktop-app-carries-its-own-net-runtime) so they need none.
+- Which project holds the bridge and the pipe/signal names:
+  - **A separate small library for the names beside the bridge project**: adds a second project for a few lines.
+  - **The bridge as a module in the module map**: it has no capability for other modules to use, and no module may call it.
+- How the release gets the bridge's file:
+  - **A separate publish step in `release.yml`**: a local publish would lack the bridge, and the workflow would have a second place to keep in step.
+- Older settings that run the app's program with `--mcp`:
+  - **Keep working as a fail-fast bridge**: every connection would still hold `current` and break updates.
+  - **Ignore `--mcp`**: starting an assistant would open Task View.
+- Whether the bridge takes `--mcp`:
+  - **Keep `--mcp`**: an unnecessary argument for a dedicated bridge executable.
+- Bridge retry timing when no pipe is available:
+  - **Always one try**: a busy instant while the server creates the next pipe instance, or a server just starting after sign-in, would fail immediately.
+  - **Up to 10 seconds when the app runs**: closer to the old 30-second wait the user chose to drop.
+- Running bridges on uninstall:
+  - **Delete only idle files and leave a running copy**: leaves ~2 MB of files behind in the device folder on uninstall.
 - Which GitHub Copilot examples the server lists:
   - **Renaming "VS Code" to "GitHub Copilot in VS Code"**: the user chose to keep the name as it is.
   - **The CLI's entry as JSON for `~/.copilot/mcp-config.json`**: the user would have to merge it into a file that may already list other servers.
-
-## Open questions
-
-None.

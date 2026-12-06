@@ -2,7 +2,7 @@ using System.IO.Pipes;
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Desktop.McpBridge.Tests;
 
 /// <summary>The bridge's real pipe client, through <c>IBridgePipe</c>, against real named pipes. Every test uses its own pipe name, never the app's.</summary>
 [Integration]

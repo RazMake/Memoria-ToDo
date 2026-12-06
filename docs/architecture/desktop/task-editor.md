@@ -69,7 +69,7 @@ Proposed, each a decision to confirm:
 
 ### Every formatting command and snippet has a key
 
-[Editing](../editing.md) defines each command and the fields it works in; this page only maps desktop keys to them. Typing "/" in the Description also opens Editing's snippet picker, which the Task editor shows as a list under the Description.
+[Editing](../editing.md) defines each command and the fields it works in; this page only maps desktop keys to them. Typing "/" in the Title or the Description also opens Editing's snippet picker, which the Task editor shows in a [popup at the "/"](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too).
 
 The table maps each command to its desktop key. Proposed: these keys. This is a decision to confirm.
 
@@ -95,18 +95,18 @@ No key uses Ctrl+Alt, which [Shell rules out](shell.md#ruled-out). The stamp key
 
 Proposed, each a decision to confirm:
 
-- The color list opens under the Description, not at the cursor, and shows only while open. Click a color, or press Down to move through them and Enter to choose, as with Search's matches in the [tag menu](#a-click-on-a-pill-opens-the-tag-menu). Esc closes it first. The cursor stays in the field, and the chosen color wraps the field's selection.
+- The color list opens in a popup at the start of the selection, as [below](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too), and shows only while open. Click a color, or press Down to move through them and Enter to choose, as with Search's matches in the [tag menu](#a-click-on-a-pill-opens-the-tag-menu). Esc closes it first. The cursor stays in the field, and the chosen color wraps the field's selection.
 - Each formatting and heading key runs on the field with the cursor. Each key's result replaces only the text that changed, as one undo step, and keeps the selection Editing returns.
 - Editing sees every line break as "\n". If the text holds any "\r\n" or "\r", the key converts them first.
 - In the Description, Enter, Tab, and Shift+Tab run Editing's list commands in a list item. Tab on a first item that can't move is swallowed: the cursor stays in the Description. Outside a list item, Enter breaks the line as usual, Tab moves to the tags, and Shift+Tab moves back to the Title.
-- The snippet list and the task list open under the Description, like the color list, not at the cursor. The color, snippet, and task lists work alike, and at most one is open: opening one closes the others. Down moves through the items and Enter chooses the one moved to. Enter with a list open and nothing moved to closes the list and then does what Enter does with no list.
+- The color, snippet, and task lists all open in the popup at the cursor, as [below](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too). They work alike, and at most one is open: opening one closes the others. Down moves through the items and Enter chooses the one moved to. Enter with a list open and nothing moved to closes the list and then does what Enter does with no list.
 
 The user decided that Up works the same in every popup list, the color, snippet, task, and "@" lists alike: while a list is open, Up moves to the item before, stopping at the first, and never moves the cursor in the field. With nothing moved to yet, Up does nothing. With no list open, Up moves the cursor as usual.
 
 Proposed, each a decision to confirm:
 
 - Items are chosen by position, so tasks with equal titles stay apart.
-- The snippet list closes when Editing's [`ShownAt`](../editing.md#typing-a-slash-opens-the-snippet-picker), given every snippet, says so: nothing matches, the cursor moves to or before the "/", or the "/" no longer opens the list, such as after Backspace removes it. Choosing a snippet replaces the "/" and what was typed after it, even for the link, whose text is then empty.
+- The snippet list closes when Editing's [`ShownAt`](../editing.md#typing-a-slash-opens-the-snippet-picker), given the snippets the field offers, says so: nothing matches, the cursor moves to or before the "/", or the "/" no longer opens the list, such as after Backspace removes it. Choosing a snippet replaces the "/" and what was typed after it, even for the link, whose text is then empty.
 - Snippet keys do nothing in the Title unless Editing says the snippet works in a Title.
 - Empty or missing clipboard text counts as no web address for the link, so the link gets an empty address and no error shows.
 - The task list shows every open task, newest first, until the user types; what is typed after it opens narrows it by Tasks' search. With no open task, or none matching, no list shows. Choosing a snippet that needs a task from the snippet list opens the task list, and choosing a task replaces the "/" and what was typed.
@@ -114,6 +114,23 @@ Proposed, each a decision to confirm:
 The reference to another task opens a list, as above. It lists open tasks only, and typing filters them with [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case). The link's text is the chosen task's title with its Markdown kept, escaped as [Editing's reference snippet](../editing.md#snippets-insert-common-blocks) says; the list itself shows the title as a reader sees it, without its Markdown, which [Rendering's styled spans](../rendering.md#titles-and-the-editor-get-styled-spans-not-html) mark.
 
 A title's [mentions](#typing-an-at-sign-mentions-a-contact) show in the task list with their live text, or their stored text when Contacts has none, as in Task View's rows. Markdown can't put a link inside another link's text, so when the reference is inserted, each mention in the title becomes its live text, or its stored text, as its Markdown without the link around it. Later changes to the contact don't reach the reference, as later changes to the title don't. Proposed, each a decision to confirm. The rest of the title's text keeps its Markdown and its escapes. A mention's text is [Markdown](../contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) whose values are escaped, so in the reference a contact's name shows as written, such as `Ana *QA*` with its stars, and its template's styling shows, such as the alias in italic for `{fullName} (_{alias}_)`. The user decided how values and the reference are escaped; the reference keeping the mention's Markdown is proposed, a decision to confirm.
+
+### The snippet list opens in a popup at the slash, in the Title too
+
+The user reported on December 5, 2026 that the snippet list showed as a white box under the field, with its text unreadable in the dark theme and its snippets side by side, and that "/" did nothing in the Title. The user asked that it look like the ["@" list](#typing-an-at-sign-mentions-a-contact) and work in the Title too:
+
+- **"/" opens the list in the Title and the Description**, in Add and in Task View's [Edit Title](task-list.md#edit-title-edits-the-title-in-its-row) and [Edit Description](task-list.md#edit-description-turns-the-right-side-into-the-editor) alike, wherever Editing's [picker opens](../editing.md#typing-a-slash-opens-the-snippet-picker).
+- **The Title offers only the snippets Editing marks as [working in a Title](../editing.md#snippets-insert-common-blocks)**, the same ones its snippet keys run. Text that matches only other snippets, such as "/code", closes the list and keeps the text, as `ShownAt` decides.
+- **The list opens in a popup at the "/"**, placed, followed, and closed by the "@" list's [rules](#typing-an-at-sign-mentions-a-contact): under the line, lined up with the "/", kept whole on the screen, never taking the keyboard focus, and closed on Esc, when the field loses the focus, when another list opens, and when the window is deactivated, moved, resized, minimized, or hidden.
+- **It looks like the "@" list**: the same frame and surface in the theme's colors, one row per snippet, one under another, and the theme's row highlight on the row moved to. It reads well in the light and the dark theme, and follows a switch between them while open. Each row shows the snippet's name; the list has no header and no help line.
+- **Keys and clicks work as in every popup list**, as [above](#every-formatting-command-and-snippet-has-a-key). Choosing "Reference to another task" opens the task list, which replaces the "/" and the typed text.
+- **The color and task lists move into the same popup too.** The user decided on December 5, 2026 that both move with the snippet list: the task list opens at the "/" when chosen from the snippet list, or at the cursor on Ctrl+Shift+R; the color list opens at the start of the selection on Ctrl+Shift+C. No picker list stays inline in Add, Edit Title, or Edit Description.
+- **One part of the Task editor draws every popup list**: the "@" list, the [alias list](#a-plain-text-box-can-offer-contacts-by-alias), and the snippet, color, and task lists share the popup, its frame, its placement and closing, and its rows' look. The "@" list adds its header and help line on top. So the look has one home, as the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) requires.
+
+Decided by the session, each a decision to confirm:
+
+- **Every snippet shows at once; a longer list scrolls**, keeping the row moved to in view. The "@" list never needs it, since it shows at most seven contacts.
+- **The Task editor logs at Debug when the snippet list closes**, with the cause it owns (erased slash, lost focus, or scrolled out of view) or the inputs Editing's `ShownAt` saw when it answered null (cursor position, slash position, whether the field is a Title, and offered snippet count), without repeating `ShownAt`'s rules.
 
 ### Typing an at sign mentions a contact
 
@@ -123,7 +140,7 @@ The user then asked for three changes: the list opens at the cursor, in a popup 
 
 - **The header shows the contact moved to, in the current template**, such as "Ana Pop (EM)", so the user sees exactly what Enter inserts.
 - **Each row shows the contact's full name in bold, then its alias in italics in parentheses**: "**Ana Pop** (_anap_)". Every contact has an [alias](../contacts.md#a-required-alias-names-each-contact-and-never-changes), so every row names something the user can type.
-- **Only the "@" list moves to a popup.** The color, snippet, and task lists stay under the Description, as [above](#every-formatting-command-and-snippet-has-a-key).
+- **All four picker lists open in a popup at the cursor.** The "@" list moved first; on December 5, 2026 the user moved the [snippet, color, and task lists](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too) into the same popup too.
 
 The user then decided how the list uses the theme, so it looks like the text it inserts:
 
@@ -706,8 +723,9 @@ The options below were considered and rejected, grouped by decision.
 - What a row shows for a contact with no alias:
   - **The full name alone**: two contacts with one name and no alias would look alike.
   - **The title in the alias's place**: mixes two kinds of value in one place.
-- Which lists move to a popup at the cursor:
-  - **All four lists**: more work and more UX tests now, for a change the user asked only of the "@" list.
+- Which lists move to a popup at the cursor (the user chose moving the color and task lists with the snippet list on December 5, 2026):
+  - **Only the task list moves; the color list stays under the field, in the popup's look**: two ways to show a list would remain, and the color list would still grow Edit Title's row.
+  - **Both color and task lists stay under the field, in the popup's look**: choosing "Reference to another task" in a popup at the "/" would jump to a list below the field, and both lists would still grow Edit Title's row.
 - What Up does while the color, snippet, or task list is open:
   - **It moves the cursor in the field, as before**: Up would move through the "@" list but not the others, so the lists would work differently.
 - When a template moves first (proposed, a decision to confirm):
@@ -730,7 +748,3 @@ The options below were considered and rejected, grouped by decision.
   - **Each window scrolling its own fields**: Add and Task View would each need the rule, and a new window would have to remember it.
   - **Keeping a margin of lines around the cursor**: the view would jump on short edits near the edge, for a request that asked only that the cursor show.
   - **Bringing the cursor back after a mouse scroll too, with no key pressed**: the user couldn't scroll to read other parts of the text while editing.
-
-## Open questions
-
-None.

@@ -31,7 +31,7 @@ public sealed class TitleEditor : UserControl
         _title.Keys.On(ModifierKeys.None, Key.Enter, RequestSave);
         var panel = new StackPanel();
         panel.Children.Add(_title.Editor);
-        lists.AddTo(panel);
+        lists.AddTo(panel); // The lists are popups, which take no room.
         panel.Children.Add(message);
         Content = panel;
         _editing = new SingleFieldEditing(this, _title.Editor, lists, message, saveKeys, router, RequestSave,

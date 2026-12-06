@@ -39,6 +39,15 @@ The Android app's Keystore key and its libgit2 files sit in one project, `Memori
   - **It builds only for Android**, like the composition root, since all its code calls Android. So the [Android test project](technology-stack.md#each-part-keeps-its-tests-in-one-test-project) references it only in its Android build, and its tests are integration tests on an emulator.
   - **The [architecture tests](technology-stack.md#architecture-tests-check-the-module-map) know it by its name**, as they know each platform and composition root, and check its references by the rules above.
 
+### The desktop app's MCP bridge has its own project
+
+The desktop app's [MCP bridge](desktop/mcp-server.md#an-assistant-reaches-it-through-a-pipe-and-a-bridge-the-app-provides) and the code that derives the MCP pipe name and the one-instance signal name from the app's name sit in one project, `Memoria.ToDo.Desktop.McpBridge`, in `src/Desktop/McpBridge/`, so it compiles as a standalone NativeAOT executable outside Velopack's install folder while sharing those names with the desktop composition root. The user decided this.
+
+- **It isn't a module**, so the [module map](#module-map) has no row for it. It has no screen and no capability of its own for other modules to use.
+- **It references no other project.** It reads the app's name from its own build's `Product` property, as the desktop platform's `AppName` does.
+- **Only the desktop composition root and the desktop test project use it.** No module may.
+- **The [architecture tests](technology-stack.md#architecture-tests-check-the-module-map) know it by its name**, as they know each platform, composition root, and `Memoria.ToDo.Android.SyncAdapters`, and check that it references no other project.
+
 ### The file system interface reads and writes whole files
 
 Modules reach files on the device only through the shared platform's file system interface, so their tests run on a fake with no real I/O. It works on whole files by full path, and names no module and no folder of its own.

@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Memoria.ToDo.Shared.Editing;
 using Memoria.ToDo.Testing;
 using Xunit;
@@ -98,6 +99,49 @@ public class TaskReferencePickingTests
         _field.Cursor(2);
 
         Assert.False(_list.IsOpen);
+    }
+
+    [Fact]
+    public void The_list_closes_when_the_field_loses_the_keyboard_focus()
+    {
+        _services.AddTaskTitled("Buy milk");
+        Open();
+
+        _field.LoseFocus();
+
+        Assert.False(_list.IsOpen);
+        Assert.Equal("see ", _field.Text);
+    }
+
+    [Fact]
+    public void Ctrl_Shift_R_with_a_forward_selection_opens_the_list_at_the_cursor_not_at_the_selection_start()
+    {
+        _services.AddTaskTitled("Buy milk");
+        var field = new FakeTextField("abcdefghij", 2, 5);
+        var keys = new KeyMap();
+        SnippetKeys.AddTo(keys, field, false, new SnippetInserter(_services.Time, _services.Clipboard, _picking.Open, (_, _, _) => { }));
+
+        Assert.True(keys.TryRun(ModifierKeys.Control | ModifierKeys.Shift, Key.R));
+
+        Assert.True(_list.IsOpen);
+        Assert.Equal(7, _picking.Anchor?.Offset);
+    }
+
+    [Fact]
+    public void Choosing_Task_reference_from_the_slash_list_opens_the_task_list_at_the_slash_even_after_typed_filter_text()
+    {
+        _services.AddTaskTitled("Buy milk");
+        var snippets = new ChoiceList();
+        var field = new FakeTextField();
+        var popups = new PopupLists(snippets, _list);
+        _ = new SnippetPicking(field, snippets, popups,
+            new SnippetInserter(_services.Time, _services.Clipboard, _picking.Open, (_, _, _) => { }));
+        field.Type("see /ta");
+
+        snippets.Choose(0);
+
+        Assert.True(_list.IsOpen);
+        Assert.Equal(4, _picking.Anchor?.Offset);
     }
 
     [Fact]

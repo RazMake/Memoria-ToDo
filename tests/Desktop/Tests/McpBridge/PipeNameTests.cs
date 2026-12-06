@@ -4,7 +4,7 @@ using Memoria.ToDo.Desktop.Platform;
 using Memoria.ToDo.Testing;
 using Xunit;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Desktop.McpBridge.Tests;
 
 /// <summary>
 /// The name of the MCP server's pipe, which the app and its bridge both get from <c>PipeName</c>: the app's name, the

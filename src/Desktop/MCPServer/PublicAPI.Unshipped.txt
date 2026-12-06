@@ -17,7 +17,6 @@ Memoria.ToDo.Desktop.MCPServer.McpConnection.McpConnection(string! Assistant, st
 Memoria.ToDo.Desktop.MCPServer.McpConnection.Text.get -> string!
 Memoria.ToDo.Desktop.MCPServer.McpConnection.Text.init -> void
 Memoria.ToDo.Desktop.MCPServer.McpServer
-const Memoria.ToDo.Desktop.MCPServer.McpServer.BridgeArgument = "--mcp" -> string!
 Memoria.ToDo.Desktop.MCPServer.McpServerState
 Memoria.ToDo.Desktop.MCPServer.McpServerState.Deconstruct(out bool IsOn, out bool Listening, out string? Failure) -> void
 Memoria.ToDo.Desktop.MCPServer.McpServerState.Equals(Memoria.ToDo.Desktop.MCPServer.McpServerState? other) -> bool

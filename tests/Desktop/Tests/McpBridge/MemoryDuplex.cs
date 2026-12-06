@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 using Memoria.ToDo.Shared.Fakes;
 
-namespace Memoria.ToDo.Desktop.App.Tests;
+namespace Memoria.ToDo.Desktop.McpBridge.Tests;
 
 /// <summary>
 /// One end of an in-memory, two-way byte stream, such as a pipe: what one end writes the other reads, and an end that

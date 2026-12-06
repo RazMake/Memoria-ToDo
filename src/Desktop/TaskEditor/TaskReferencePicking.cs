@@ -19,6 +19,7 @@ internal sealed class TaskReferencePicking
     private ITextField? _field;
     private ISnippet? _snippet;
     private TextAnchor? _replaceFrom;
+    private TextAnchor? _anchorAt;
     private TextAnchor? _filterFrom;
     private IReadOnlyList<TaskItem> _shown = [];
 
@@ -31,8 +32,9 @@ internal sealed class TaskReferencePicking
         list.Chosen += Choose;
     }
 
-    /// <summary>Follows the field's edits, so the list narrows as the user types in it.</summary>
-    public void Watch(ITextField field) =>
+    /// <summary>Follows the field's edits, so the list narrows as the user types in it, and closes the list when the field loses the keyboard focus.</summary>
+    public void Watch(ITextField field)
+    {
         field.Changed += () =>
         {
             if (_list.IsOpen && field == _field)
@@ -40,6 +42,18 @@ internal sealed class TaskReferencePicking
                 Update(field);
             }
         };
+        field.FocusLost += () =>
+        {
+            if (_list.IsOpen && field == _field)
+            {
+                _list.Close();
+            }
+        };
+    }
+
+    /// <summary>Where the popup list opens: the typed "/" the snippet replaces, or the cursor when the snippet replaces only the selection; null while the list is closed.</summary>
+    public ListAnchor? Anchor =>
+        _list.IsOpen && _field is { } target && _anchorAt is { IsDeleted: false } at ? ListAnchor.At(target, at.Offset) : null;
 
     /// <summary>Opens the list. The snippet replaces the text from the editor offset <paramref name="replaceFrom"/> to the end of the selection.</summary>
     public void Open(ITextField field, ISnippet snippet, int replaceFrom)
@@ -47,6 +61,9 @@ internal sealed class TaskReferencePicking
         _field = field;
         _snippet = snippet;
         _replaceFrom = field.AnchorAt(replaceFrom, staysBefore: true);
+
+        // Text typed before the selection (the "/") is where the list belongs; with none, it is the cursor, at either end of the selection.
+        _anchorAt = field.AnchorAt(replaceFrom < field.SelectionStart ? replaceFrom : field.CaretOffset, staysBefore: true);
         _filterFrom = field.AnchorAt(field.SelectionStart + field.SelectionLength, staysBefore: true);
         Update(field);
     }

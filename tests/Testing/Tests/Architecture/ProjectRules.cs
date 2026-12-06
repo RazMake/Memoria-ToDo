@@ -9,6 +9,9 @@ internal static class ProjectRules
     /// <summary>The Android app's Sync adapters. They have a project of their own and no row in the module map.</summary>
     public const string SyncAdapters = "Memoria.ToDo.Android.SyncAdapters";
 
+    /// <summary>The desktop app's MCP bridge. It has a project of its own, no row in the module map, and references no project.</summary>
+    public const string McpBridge = "Memoria.ToDo.Desktop.McpBridge";
+
     public static string PlatformOf(string part) => $"Memoria.ToDo.{part}.Platform";
     public static string AppOf(string part) => $"Memoria.ToDo.{part}.App";
 
@@ -17,7 +20,7 @@ internal static class ProjectRules
 
     /// <summary>Whether the rules know the project: a platform, a composition root, the Sync adapters, or a module in the map.</summary>
     public static bool IsKnown(SourceProject project, ModuleMap map) =>
-        IsApp(project) || IsPlatform(project) || project.Name == SyncAdapters
+        IsApp(project) || IsPlatform(project) ||         project.Name == SyncAdapters || project.Name == McpBridge
         || map.Modules.Any(module => module.ProjectName == project.Name);
 
     /// <summary>Every reference between <paramref name="projects"/> the rules forbid, as "X references Y". Projects the rules don't know are skipped.</summary>
@@ -56,6 +59,11 @@ internal static class ProjectRules
         if (project.Name == SyncAdapters)
         {
             return [map.Resolve("Android", "Sync").ProjectName, PlatformOf("Android"), PlatformOf("Shared")];
+        }
+
+        if (project.Name == McpBridge)
+        {
+            return [];
         }
 
         var module = map.Modules.FirstOrDefault(m => m.ProjectName == project.Name);

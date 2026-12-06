@@ -28,7 +28,7 @@ internal sealed class DescriptionField
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
-        _ = new SnippetPicking(Editor, lists.SnippetChoices, lists.Popups, snippets);
+        lists.PickSnippetsIn(Editor, snippets, isTitle: false);
         ImageDrop.AddTo(Editor, images);
         lists.TaskReferences.Watch(Editor);
         lists.PickMentionsIn(Editor, report);

@@ -1,6 +1,4 @@
-using System.IO;
-
-namespace Memoria.ToDo.Desktop.App;
+namespace Memoria.ToDo.Desktop.McpBridge;
 
 /// <summary>The app's MCP pipe as the bridge sees it.</summary>
 internal interface IBridgePipe

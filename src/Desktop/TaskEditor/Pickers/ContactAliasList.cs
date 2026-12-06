@@ -36,7 +36,7 @@ public static class ContactAliasList
         var popups = new PopupLists(choices);
         var field = new TextBoxField(box);
         var picking = new ContactAliasPicking(field, choices, popups, contacts, logger);
-        _ = new MentionPopup(choices, () => picking.IsShowing ? picking : null, new Dictionary<ITextField, IPopupPlace> { [field] = field }, () => false, theme);
+        _ = new ListPopup(choices, MentionRowList.Create(choices, () => picking.IsShowing ? picking : null, theme), () => picking.IsShowing ? picking.Anchor : null, logger);
         PopupClosers.Attach(box, () => choices.Close());
         box.SetValue(KeysProperty, popups.AddKeysTo(new KeyMap())
             .Try(ModifierKeys.None, Key.Escape, popups.CloseOpen)

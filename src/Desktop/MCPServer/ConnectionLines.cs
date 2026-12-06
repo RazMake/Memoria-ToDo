@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace Memoria.ToDo.Desktop.MCPServer;
 
 /// <summary>
-/// What each assistant needs to connect: the lines Configure shows to copy. Each one starts the app's executable with
-/// <see cref="McpServer.BridgeArgument"/>, which bridges the assistant's standard input and output to the pipe.
+/// What each assistant needs to connect: the lines Configure shows to copy. Each one starts the bridge program, with no
+/// arguments, which bridges the assistant's standard input and output to the pipe.
 /// </summary>
 internal static class ConnectionLines
 {
@@ -18,14 +18,13 @@ internal static class ConnectionLines
         var path = JsonSerializer.Serialize(bridgePath, Quoting); // a quoted string; JSON and TOML spell a path the same way
         return
         [
-            new("VS Code", $$"""{ "servers": { "{{ServerName}}": { "type": "stdio", "command": {{path}}, "args": ["{{McpServer.BridgeArgument}}"] } } }"""),
-            new("GitHub Copilot CLI", $"copilot mcp add {ServerName} -- {path} {McpServer.BridgeArgument}"),
-            new("Claude Desktop", $$"""{ "mcpServers": { "{{ServerName}}": { "command": {{path}}, "args": ["{{McpServer.BridgeArgument}}"] } } }"""),
-            new("Claude Code", $"claude mcp add {ServerName} -- {path} {McpServer.BridgeArgument}"),
+            new("VS Code", $$"""{ "servers": { "{{ServerName}}": { "type": "stdio", "command": {{path}} } } }"""),
+            new("GitHub Copilot CLI", $"copilot mcp add {ServerName} -- {path}"),
+            new("Claude Desktop", $$"""{ "mcpServers": { "{{ServerName}}": { "command": {{path}} } } }"""),
+            new("Claude Code", $"claude mcp add {ServerName} -- {path}"),
             new("Codex", $$"""
                 [mcp_servers.{{ServerName}}]
-                command = {{path}}
-                args = ["{{McpServer.BridgeArgument}}"]
+                command = {{path}}
                 """),
         ];
     }

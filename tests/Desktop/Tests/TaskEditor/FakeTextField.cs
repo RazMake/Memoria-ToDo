@@ -7,7 +7,7 @@ namespace Memoria.ToDo.Desktop.TaskEditor.Tests;
 /// A text field for unit tests: a real AvalonEdit document, so edits, anchors and undo behave as in the editor, with a
 /// caret and selection that follow edits as the editor's do. Not a fake of behavior under test.
 /// </summary>
-internal sealed class FakeTextField : ITextField
+internal sealed class FakeTextField : ITextField, IPopupPlace
 {
     private int _caret;
 
@@ -35,6 +35,19 @@ internal sealed class FakeTextField : ITextField
 
     /// <summary>How many times the field was asked to take the keyboard focus.</summary>
     public int FocusCount { get; private set; }
+
+    /// <summary>A popup place that is never on screen: a list's anchor can be asked for its text offset, nothing more.</summary>
+    public System.Windows.UIElement Target => _target ??= new System.Windows.FrameworkElement();
+
+    private System.Windows.UIElement? _target;
+
+    public System.Windows.Rect? AnchorOf(int offset) => null;
+
+    public event Action Scrolled
+    {
+        add { }
+        remove { }
+    }
 
     public event Action? Changed;
 
