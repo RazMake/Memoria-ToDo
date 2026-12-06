@@ -83,6 +83,33 @@ public sealed class RemoteFailureIntegrationTests
     }
 
     [Fact]
+    public async Task A_remote_branch_the_pass_does_not_use_never_makes_a_local_commit_count_as_pushed()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await SyncWorld.RunAsync(async world =>
+        {
+            var a = world.AddDevice("a");
+            await a.ConnectAndSyncAsync(ct);
+            using (var clone = new Repository(a.CloneFolder))
+            {
+                a.WriteFile("local-only.txt", "committed here, never pushed");
+                Commands.Stage(clone, "local-only.txt");
+                var signature = new Signature("Test", "test@example.com", DateTimeOffset.Now);
+                var commit = clone.Commit("Local commit", signature, signature);
+                clone.Refs.Add("refs/remotes/origin/feature", commit.Id);
+            }
+
+            world.Server.AllowPush = false;
+            world.Server.DenialText = "fatal: Permission denied";
+
+            var status = await a.Sync.SyncNowAsync(ct).WaitAsync(Bound, ct);
+
+            Assert.Equal(SyncState.Error, status.State);
+            Assert.True(status.HasPendingChanges);
+        }, path => OriginRepository.CreateWith(path, new Dictionary<string, string> { ["notes.txt"] = "seed" }));
+    }
+
+    [Fact]
     public async Task A_repository_the_host_does_not_have_is_an_error_naming_the_repository_not_an_offline_state()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -183,7 +210,7 @@ public sealed class RemoteFailureIntegrationTests
             world.Server.AllowPush = false;
             world.Server.DenialText = "ERROR: The key is marked as read only";
             var device = world.AddDevice("a");
-            Repository.Clone(world.Origin.Path, device.CloneFolder);
+            Repository.Clone(world.Origin.Path, device.CloneFolder, new CloneOptions { BranchName = OriginRepository.AppBranch });
             using (var repo = new Repository(device.CloneFolder))
             {
                 // The arrangement itself is checked: the clone is at the origin's tip with settings.json and nothing uncommitted.

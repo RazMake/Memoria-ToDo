@@ -151,11 +151,12 @@ public sealed class SafeStateIntegrationTests
                 break;
             case Unsafe.UnmergedFiles:
             case Unsafe.ConflictedIndex:
+                var home = repo.Head;
                 var side = repo.CreateBranch("side");
                 Commands.Checkout(repo, side);
                 Commit(repo, signature, "notes.txt", "side");
-                Commands.Checkout(repo, repo.Branches["main"]);
-                Commit(repo, signature, "notes.txt", "main");
+                Commands.Checkout(repo, home);
+                Commit(repo, signature, "notes.txt", "home");
                 Assert.Equal(MergeStatus.Conflicts, repo.Merge(side, signature).Status);
                 if (state == Unsafe.ConflictedIndex)
                 {

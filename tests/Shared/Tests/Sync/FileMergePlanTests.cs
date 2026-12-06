@@ -17,8 +17,9 @@ public sealed class FileMergePlanTests
     private const string Task = "tasks/t1.json";
     private const string Image = "images/t1/a.png";
     private const string TagColors = "tags.json";
-    private const string Group = "autocomplete/contacts/team.json";
-    private const string DataType = "autocomplete/contacts/dataTypes/pronouns.json";
+    private const string Group = ".autocomplete/contacts/team.json";
+    private const string OldGroup = "autocomplete/contacts/team.json";
+    private const string DataType = ".autocomplete/dataTypes/pronouns.json";
     private const string Unreadable = FakeContactFileRules.Unreadable;
 
     [Fact]
@@ -108,10 +109,10 @@ public sealed class FileMergePlanTests
 
         var plan = DecideWith(
             contacts,
-            ("autocomplete/notes.md", "b", "l", "r"),
-            ("autocomplete/contacts/deeper/team.json", "b", "l", "r"),
-            ("autocomplete/contacts/dataTypes/unknown.json", "b", "l", "r"),
-            ("autocomplete/contacts/local-only.txt", null, "l", null));
+            (".autocomplete/notes.md", "b", "l", "r"),
+            (".autocomplete/contacts/deeper/team.json", "b", "l", "r"),
+            (".autocomplete/dataTypes/unknown.json", "b", "l", "r"),
+            (".autocomplete/contacts/local-only.txt", null, "l", null));
 
         Assert.Empty(plan.Actions);
         Assert.Empty(plan.Skipped);
@@ -187,6 +188,35 @@ public sealed class FileMergePlanTests
         Assert.False(plan.Actions.ContainsKey(Task));
         Assert.DoesNotContain(plan.Skipped, file => file.RelativePath == Task);
         Assert.Equal(Unreadable, WrittenText(plan, Group));
+    }
+
+    [Fact]
+    public void Keeps_this_devices_copy_of_an_old_contact_file_that_could_not_be_folded_whether_the_remote_lacks_it_or_has_another_copy()
+    {
+        var contacts = HoldingContacts();
+        contacts.Move(OldGroup, Group);
+
+        var remoteLacks = DecideWith(contacts, (OldGroup, null, "l", null));
+        var remoteDiffers = DecideWith(contacts, (OldGroup, "b", "l", "r"));
+
+        Assert.Equal("l", WrittenText(remoteLacks, OldGroup));
+        Assert.Equal("l", WrittenText(remoteDiffers, OldGroup));
+        Assert.Empty(remoteLacks.Skipped);
+        Assert.Empty(remoteDiffers.Skipped);
+        Assert.Empty(contacts.MergedPaths);
+    }
+
+    [Fact]
+    public void Keeps_the_remotes_copy_of_an_old_contact_file_that_could_not_be_folded_when_this_device_has_none()
+    {
+        var contacts = HoldingContacts();
+        contacts.Move(OldGroup, Group);
+
+        var plan = DecideWith(contacts, (OldGroup, "b", null, "r"));
+
+        Assert.Empty(plan.Actions);
+        Assert.Empty(plan.Skipped);
+        Assert.Empty(contacts.MergedPaths);
     }
 
     [Fact]

@@ -18,9 +18,16 @@ public interface IContactFileRules
 
     /// <summary>
     /// The folder that holds every contact file, relative to the clone with "/", such as
-    /// "autocomplete/contacts". The desktop's example writer checks it for any file.
+    /// ".autocomplete". The desktop's example writer checks it for any file.
     /// </summary>
     string FolderName { get; }
+
+    /// <summary>
+    /// The path, relative to the clone with "/", where this old-layout contact file now belongs,
+    /// such as ".autocomplete/contacts/team.json" for "autocomplete/contacts/team.json"; null for any other path.
+    /// Throws <see cref="ArgumentException"/> for a rooted path or one with "." or ".." parts, as <see cref="Holds"/> does.
+    /// </summary>
+    string? CurrentPathOf(string relativePath);
 
     /// <summary>
     /// The merged bytes, or null when the merged file is deleted. Null means the side has no file.

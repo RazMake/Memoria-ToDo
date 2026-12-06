@@ -63,9 +63,11 @@ internal sealed class SyncWorld
     }
 
     /// <param name="syncClock">The clock Sync runs on; the device's fake clock by default. A test that waits for Sync's real network timeouts passes <see cref="TimeProvider.System"/>, since a frozen fake clock would never let them expire.</param>
-    public Device AddDevice(string name, TimeProvider? syncClock = null, IDeviceKeyStore? syncKeys = null, Serilog.ILogger? syncLogger = null)
+    /// <param name="importsSiblingBranch">Whether the device is a desktop, whose passes import the Obsidian branch's contact files; false, the phone's behavior, by default.</param>
+    /// <param name="syncFiles">The file system Sync reaches the device's files through; the device's own <see cref="Files"/> by default. The Tasks and Contacts stores always use <see cref="Files"/>.</param>
+    public Device AddDevice(string name, TimeProvider? syncClock = null, IDeviceKeyStore? syncKeys = null, Serilog.ILogger? syncLogger = null, bool importsSiblingBranch = false, IFileSystem? syncFiles = null)
     {
-        var device = new Device(this, name, syncClock, syncKeys, syncLogger);
+        var device = new Device(this, name, syncClock, syncKeys, syncLogger, importsSiblingBranch, syncFiles);
         devices.Add(device);
         return device;
     }
@@ -208,7 +210,7 @@ internal sealed class Device : IAsyncDisposable
 {
     private readonly SyncWorld world;
 
-    public Device(SyncWorld world, string name, TimeProvider? syncClock = null, IDeviceKeyStore? syncKeys = null, Serilog.ILogger? syncLogger = null)
+    public Device(SyncWorld world, string name, TimeProvider? syncClock = null, IDeviceKeyStore? syncKeys = null, Serilog.ILogger? syncLogger = null, bool importsSiblingBranch = false, IFileSystem? syncFiles = null)
     {
         this.world = world;
         var folder = Path.Combine(world.Root, name);
@@ -219,7 +221,7 @@ internal sealed class Device : IAsyncDisposable
         Repository = new SyncedRepository(Serilog.Core.Logger.None);
         Store = TestTaskStore.Create(Files, new FakeImageEncoder(), Time, DeviceFolder, Repository);
         Contacts = ContactStore.Create(Files, Repository, Serilog.Core.Logger.None);
-        Sync = SyncService.Create(Repository, Store.Synchronization, Contacts.Files, Files, syncKeys ?? Keys, new StoreSelection(Repository), syncClock ?? Time, DeviceFolder, name, periodicInterval: null, logger: syncLogger ?? Serilog.Core.Logger.None);
+        Sync = SyncService.Create(Repository, Store.Synchronization, Contacts.Files, syncFiles ?? Files, syncKeys ?? Keys, new StoreSelection(Repository), syncClock ?? Time, DeviceFolder, name, periodicInterval: null, importsSiblingBranch: importsSiblingBranch, logger: syncLogger ?? Serilog.Core.Logger.None);
     }
 
     /// <summary>The synced repository the device's Tasks store, Contacts store, and Sync share.</summary>
@@ -289,6 +291,32 @@ internal sealed class Device : IAsyncDisposable
     }
 
     public TaskItem Item(string id) => Store.All.Single(t => t.Id == id);
+
+    private string FullPath(string path) => Path.Combine(CloneFolder, path.Replace('/', Path.DirectorySeparatorChar));
+
+    /// <summary>Writes a file of the clone, by its "/" path, as a user's editor would.</summary>
+    public void WriteFile(string path, string text)
+    {
+        var full = FullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, text);
+    }
+
+    /// <summary>Deletes a file of the clone, by its "/" path.</summary>
+    public void DeleteFile(string path) => File.Delete(FullPath(path));
+
+    /// <summary>The text of a file of the clone, by its "/" path, or null when it doesn't exist.</summary>
+    public string? ReadFile(string path) => File.Exists(FullPath(path)) ? File.ReadAllText(FullPath(path)) : null;
+
+    /// <summary>The names of the origin's branches this clone has fetched, in order.</summary>
+    public IReadOnlyList<string> FetchedRemoteBranches()
+    {
+        using var repo = new Repository(CloneFolder);
+        return [.. repo.Refs.Where(r => r.CanonicalName.StartsWith("refs/remotes/origin/", StringComparison.Ordinal))
+            .Select(r => r.CanonicalName["refs/remotes/origin/".Length..])
+            .Where(name => name != "HEAD")
+            .Order(StringComparer.Ordinal)];
+    }
 
     /// <summary>The clone's working files outside .git with their hashes, and its HEAD, to prove a refusal changed nothing.</summary>
     public string Snapshot()

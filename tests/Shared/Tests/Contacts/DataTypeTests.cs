@@ -7,7 +7,7 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 [Unit]
 public sealed class DataTypeTests
 {
-    private const string DataTypes = ContactsFixture.Folder + "/dataTypes";
+    private const string DataTypes = ContactsFixture.DataTypesFolder;
 
     private readonly ContactsFixture f = new();
 

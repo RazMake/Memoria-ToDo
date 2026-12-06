@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Memoria.ToDo.Desktop.Fakes;
+using Memoria.ToDo.Desktop.Platform;
 using Memoria.ToDo.Desktop.TaskList.Tests;
 using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Shared.Sync;
@@ -14,8 +15,9 @@ namespace Memoria.ToDo.Desktop.Configure.Tests.Configure;
 
 /// <summary>
 /// The Configure screen's Behavior and Sync settings paths: the Start with Windows box, the repository, device and status
-/// controls, and the Git Access keys. Each test follows one whole flow. What each action does and how it fails are
-/// unit-tested on StartWithWindowsRow, DeviceActions, RepositoryChange, SyncUi and DeletionDelaySetting.
+/// controls, including one-click pairing with a repository another Memoria app uses, and the Git Access keys. Each test
+/// follows one whole flow. What each action does and how it fails are unit-tested on StartWithWindowsRow, DeviceActions,
+/// RepositoryChange, RepositorySection, RepositoriesFile, SyncUi and DeletionDelaySetting.
 /// The Forget key dialog is modal, so <see cref="ClosePrompt"/> answers it while the click waits.
 /// </summary>
 [UX("Configure")]
@@ -24,11 +26,13 @@ public class ConfigureSyncPathTests
 {
     private const string KeyLine = "ssh-rsa test-key Desk";
     private const string GitHubAddress = "git@github.com:me/tasks.git";
+    private const string SharedAddress = "git@example.com:shared.git";
+    private const string Pairing = "Use existing Memoria repository";
     private static readonly Uri GitHubPage = new("https://github.com/me/tasks/settings/keys/new");
 
     private const string ForgetText =
         "Delete this device's SSH key? Sync stops until you generate a new key and add it at your repository's host. "
-        + "The old key stays listed at the host until you remove it there.";
+        + "The old key stays listed at the host until you remove it there. Other Memoria apps on this PC use this key too.";
 
     // Long enough to wrap to a second line, so it would widen a window that fits its content.
     private const string TwoLineError =
@@ -92,7 +96,7 @@ public class ConfigureSyncPathTests
     }
 
     [WpfFact]
-    public async Task Sync_settings_shows_the_repository_and_device_clones_or_uses_a_repository_syncs_and_follows_notices_and_saves_the_device_name_and_deletion_delay()
+    public async Task Sync_settings_shows_the_repository_and_device_uses_clones_or_pairs_a_repository_syncs_and_follows_notices_and_saves_the_device_name_and_deletion_delay()
     {
         var sync = new FakeSyncService();
         sync.SetupControl.Publish(new FakeSyncSetupState
@@ -131,8 +135,28 @@ public class ConfigureSyncPathTests
         Assert.False(VisibleButton(screen, "Clone"));
         Assert.True(screen.ShowsText("The repository was empty, so the app added examples. Change or delete them as you like."));
 
-        screen.Click("Sync");
+        screen.SharedRepositories.Unlinked = [new(SharedAddress, ["Obsidian"])];
+        int? syncsAtAdd = null;
+        screen.Examples.OnCall = _ => syncsAtAdd = sync.SyncCount;
+        var menu = screen.OpenRepositoryMenu();
+        Assert.Equal(Visibility.Visible, menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == Pairing).Visibility);
+        menu.IsOpen = false;
+        screen.ChooseRepositoryAction(Pairing);
+        Assert.True(screen.ShowsText(SharedAddress));
+        Assert.True(screen.ShowsText("Used by Obsidian"));
+        Assert.False(VisibleButton(screen, "Clone"));
+        var pairedFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), AppName.Value);
+        Assert.Equal(pairedFolder, screen.Box("Local folder").Text);
+        screen.Click("Use");
+
+        Assert.Equal([("git@example.com:other.git", @"C:\New Tasks"), (SharedAddress, pairedFolder)], sync.SetupControl.Clones);
+        Assert.Equal([@"C:\New Tasks", pairedFolder], screen.Examples.Folders);
+        Assert.Equal(2, syncsAtAdd);
         Assert.Equal(3, sync.SyncCount);
+        Assert.True(screen.ShowsText($"Local Path: {pairedFolder}"));
+
+        screen.Click("Sync");
+        Assert.Equal(4, sync.SyncCount);
 
         await Task.Run(() =>
         {

@@ -145,7 +145,7 @@ public sealed class TemplateFileTests
     public void Reports_a_file_that_can_not_be_read_and_offers_the_default()
     {
         f.Seed(ContactsFixture.TemplatesFile, ContactFiles.Templates("{firstName}"));
-        f.Disk.FailReadsUnder(f.PathOf(ContactsFixture.Folder + "/dataTypes"));
+        f.Disk.FailReadsUnder(f.PathOf(ContactsFixture.DataTypesFolder));
 
         LoadWithContacts();
 

@@ -292,6 +292,29 @@ public class WindowsDeviceKeyStoreTests
         Assert.Equal([KeyFile], files.AllFilesUnder(Folder));
     }
 
+    [Fact]
+    public void Generating_keeps_a_key_another_app_made_meanwhile_and_fails_like_for_an_existing_key()
+    {
+        var inner = new FakeFileSystem();
+        byte[] otherAppsKey = [7, 7, 7];
+        var files = new HookedFileSystem(inner)
+        {
+            // The other app's key appears after Generate looked, before it puts its own key in place.
+            OnWrite = (_, path) =>
+            {
+                if (path != KeyFile)
+                    inner.WriteFile(KeyFile, otherAppsKey);
+            },
+        };
+        using var protection = new FakeUserProtection();
+        IDeviceKeyStore keys = SmallKeyStore(files, protection);
+
+        Assert.Throws<InvalidOperationException>(() => keys.Generate());
+
+        Assert.Equal(otherAppsKey, inner.ReadFile(KeyFile));
+        Assert.Equal([KeyFile], inner.AllFilesUnder(Folder));
+    }
+
     private static WindowsDeviceKeyStore SmallKeyStore(IFileSystem files, IUserProtection protection)
     {
         var generation = 0;

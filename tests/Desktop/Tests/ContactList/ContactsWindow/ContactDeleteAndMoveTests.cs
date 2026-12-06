@@ -299,8 +299,8 @@ public class ContactProblemsTests
     public void Skipped_files_and_shared_names_are_counted_in_one_summary()
     {
         var services = ContactServices.Typical();
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken-one.json", "not json");
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken-two.json", "also not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken-one.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken-two.json", "also not json");
         services.Disk.SeedGroup(services.Clone, "team", 1000, ContactFiles.Person("dup", "Dup One"));
         services.Disk.SeedGroup(services.Clone, "friends", 3000, ContactFiles.Person("dup", "Dup Two"));
         services.Load();
@@ -314,7 +314,7 @@ public class ContactProblemsTests
     public void One_skipped_file_alone_says_so_in_the_singular_and_names_no_shared_names()
     {
         var services = ContactServices.Typical();
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken.json", "not json");
         services.Load();
 
         Assert.Equal("1 contact file skipped", services.Model().Problems.Summary);
@@ -335,7 +335,7 @@ public class ContactProblemsTests
     public void One_skipped_file_and_one_shared_name_are_both_in_the_singular_joined_by_a_comma()
     {
         var services = ContactServices.Typical();
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken.json", "not json");
         services.Disk.SeedGroup(services.Clone, "team", 1000, ContactFiles.Person("dup", "Dup One"));
         services.Disk.SeedGroup(services.Clone, "friends", 3000, ContactFiles.Person("dup", "Dup Two"));
         services.Load();
@@ -347,7 +347,7 @@ public class ContactProblemsTests
     public void Each_shared_name_and_each_skipped_file_has_its_own_line()
     {
         var services = ContactServices.Typical();
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken.json", "not json");
         services.Disk.SeedGroup(services.Clone, "team", 1000, ContactFiles.Person("dup", "Dup One"));
         services.Disk.SeedGroup(services.Clone, "friends", 3000, ContactFiles.Person("dup", "Dup Two"));
         services.Load();
@@ -355,7 +355,7 @@ public class ContactProblemsTests
         var items = services.Model().Problems.Items;
 
         Assert.Contains("Shared by more than one contact: dup", items);
-        Assert.Contains(items, item => item.Contains("autocomplete/contacts/broken.json") || item.Contains(Path.Combine("autocomplete", "contacts", "broken.json")));
+        Assert.Contains(items, item => item.Contains(TestContactStore.Folder + "/broken.json") || item.Contains(Path.Combine(".autocomplete", "contacts", "broken.json")));
         Assert.Equal(2, items.Count);
     }
 
@@ -366,7 +366,7 @@ public class ContactProblemsTests
         var model = services.Model();
         Assert.Null(model.Problems.Summary);
 
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/broken.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/broken.json", "not json");
         services.Load();
         model.Refresh();
 

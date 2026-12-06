@@ -11,7 +11,7 @@ namespace Memoria.ToDo.Shared.Contacts;
 /// </summary>
 public interface IContacts
 {
-    /// <summary>Whether the clone has at least one group file directly in autocomplete/contacts/, skipped or not. False with no clone.</summary>
+    /// <summary>Whether the clone has at least one group file directly in .autocomplete/contacts/, skipped or not. False with no clone.</summary>
     bool HasContactFiles { get; }
 
     /// <summary>Every loaded group, in display order; members by full name, then alias. Empty with no clone.</summary>

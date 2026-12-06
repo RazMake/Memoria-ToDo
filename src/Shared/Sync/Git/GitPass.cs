@@ -7,13 +7,14 @@ using Serilog;
 namespace Memoria.ToDo.Shared.Sync;
 
 /// <summary>One sync pass on the worker: check, delete, commit, then fetch, merge and push until the remote accepts.</summary>
-internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization tasks, IContactFileRules contacts, TimeProvider time, string folder, GitConnection connection, ILogger logger, CancellationToken token)
+internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization tasks, IContactFileRules contacts, IFileSystem files, TimeProvider time, string folder, GitConnection connection, bool importsSiblingBranch, ILogger logger, CancellationToken token)
 {
     private const int MaxPushAttempts = 3;
-    private const string FallbackBranch = "main";
 
-    // The remote's tip as this clone last saw it; a push made in this pass doesn't move it.
-    private Commit? knownRemoteTip;
+    // What the host listed this pass, once it did; null before, which RememberPending needs when the pass failed early.
+    private RemoteBranches? listed;
+
+    private readonly List<ObjectId> knownRemoteTips = new(2);
 
     /// <summary>
     /// Whether the clone holds work the remote may lack if the pass fails, known once the local checks passed;
@@ -30,7 +31,7 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
         var remote = Canonical(repo, saved);
 
         var commit = new ManagedCommit(repo, new ManagedFiles(tasks.Files, contacts), time, connection.DeviceName);
-        knownRemoteTip = repo.Branches[$"origin/{repo.Head.FriendlyName}"]?.Tip;
+        RememberRemoteTips(repo);
         try
         {
             return RunWithHost(repo, remote, commit);
@@ -49,10 +50,7 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
         try
         {
             var head = repo.Head.Tip;
-            var ahead = head is not null
-                && (knownRemoteTip is null || (head.Id != knownRemoteTip.Id
-                    && repo.ObjectDatabase.CalculateHistoryDivergence(head, knownRemoteTip).AheadBy > 0));
-            PendingIfFailed = ahead || (managedChanges ?? commit.HasManagedChanges());
+            PendingIfFailed = (head is not null && HasCommitsTheRemoteLacks(repo, head)) || (managedChanges ?? commit.HasManagedChanges());
         }
         catch (Exception ex) when (ex is LibGit2SharpException or IOException or UnauthorizedAccessException)
         {
@@ -60,40 +58,74 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
         }
     }
 
+    // The tips of the remote's branches as the clone last fetched them, kept when the pass starts and after each fetch, never after a
+    // push: a push whose command then fails must still leave its commits pending. Only memoria-todo and the old branch count: the
+    // pass never pushes anywhere else. The old branch is the one the host listed, else the checked out one.
+    private void RememberRemoteTips(Repository repo)
+    {
+        var old = listed is not null ? listed.OldBranch : repo.Head.FriendlyName;
+        knownRemoteTips.Clear();
+        foreach (var name in old is null || old == SyncBranches.AppBranch ? new[] { SyncBranches.AppBranch } : new[] { SyncBranches.AppBranch, old })
+        {
+            if (repo.Refs[$"refs/remotes/origin/{name}"]?.ResolveToDirectReference()?.Target is { } tip)
+            {
+                knownRemoteTips.Add(tip.Id);
+            }
+        }
+    }
+
+    private bool HasCommitsTheRemoteLacks(Repository repo, Commit head)
+    {
+        var filter = new CommitFilter { IncludeReachableFrom = head, ExcludeReachableFrom = knownRemoteTips.Count == 0 ? null : knownRemoteTips };
+        return repo.Commits.QueryBy(filter).Any();
+    }
+
     private GitPassResult RunWithHost(Repository repo, Remote remote, ManagedCommit commit)
     {
-        var branch = ResolveBranch(repo, remote, out var remoteHasBranch);
+        var branches = listed = MoveToAppBranch(repo, remote);
         PrepareFiles();
-        var merge = new DomainMerge(repo, tasks.Files, contacts, time, connection.DeviceName);
-        repository.Update(folder, () => commit.Run());
+        var merge = new DomainMerge(repo, tasks.Files, contacts, time, connection.DeviceName, logger);
+        var legacy = new LegacyContactFiles(repo, contacts, files, logger);
+        var import = new SiblingImport(repo, contacts, files, time, connection.DeviceName, logger);
+        IReadOnlyList<ISkippedRepositoryFile> importSkipped = [];
+        var commitLocalChanges = () =>
+        {
+            legacy.Move();
+            commit.Run();
+        };
+        repository.Update(folder, commitLocalChanges);
 
+        var knownApp = TrackedTip(repo, SyncBranches.AppBranch)?.Id;
+        var knownOld = branches.OldBranch is null ? null : TrackedTip(repo, branches.OldBranch)?.Id;
         var fetched = false;
         var merged = false;
         var pushed = false;
         for (var attempt = 1; ; attempt++)
         {
             token.ThrowIfCancellationRequested();
-            Commit? tip = null;
-            if (remoteHasBranch)
+            Commit? appTip = null;
+            Commit? oldTip = null;
+            if (branches.Any)
             {
-                var tipBefore = knownRemoteTip;
-                Fetch(repo, branch);
-                tip = repo.Branches[$"origin/{branch}"]?.Tip;
-                fetched |= tip is not null && tip.Id != tipBefore?.Id;
-                knownRemoteTip = tip;
+                branches.Fetch(repo, token);
+                RememberRemoteTips(repo);
+                appTip = branches.HasAppBranch ? TrackedTip(repo, SyncBranches.AppBranch) : null;
+                oldTip = branches.OldBranch is null ? null : TrackedTip(repo, branches.OldBranch);
+                var siblingTip = branches.HasSiblingBranch ? TrackedTip(repo, SyncBranches.SiblingBranch) : null;
+                fetched |= (appTip is not null && appTip.Id != knownApp) || (oldTip is not null && oldTip.Id != knownOld);
+                knownApp = appTip?.Id ?? knownApp;
+                knownOld = oldTip?.Id ?? knownOld;
                 repository.Update(folder, () =>
                 {
-                    commit.Run();
-                    if (tip is not null && repo.Head.Tip is { } local)
-                    {
-                        merged |= HasDiverged(repo, local, tip);
-                        merge.Run(local, tip, branch);
-                    }
+                    commitLocalChanges();
+                    merged |= MergeAppBranch(repo, merge, appTip);
+                    merged |= MergeOldBranch(repo, merge, oldTip, branches);
+                    importSkipped = siblingTip is null ? [] : import.Run(siblingTip);
                 });
             }
 
             var head = repo.Head.Tip;
-            var upToDate = head is null || head.Id == tip?.Id;
+            var upToDate = head is null || head.Id == appTip?.Id;
             if (upToDate)
             {
                 // Nothing to push, so a push can't prove the key may write: check it, so a read-only or revoked key shows.
@@ -101,22 +133,69 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
             }
 
             string? reason = null;
-            if (upToDate || Push(repo, remote, branch, out reason))
+            if (upToDate || Push(repo, remote, out reason))
             {
                 pushed |= !upToDate;
+                if (!upToDate && !branches.HasAppBranch)
+                {
+                    logger.Information("The push created the branch {Branch} on the remote", SyncBranches.AppBranch);
+                }
+
                 // A failure while the transport closes can still end this pass, so the value is kept before returning.
                 var managedChanges = commit.HasManagedChanges();
                 RememberPending(repo, commit, managedChanges);
-                return new GitPassResult(managedChanges) { Skipped = merge.Skipped, Fetched = fetched, Merged = merged, Pushed = pushed };
+                return new GitPassResult(managedChanges) { Skipped = [.. legacy.Skipped, .. merge.Skipped, .. importSkipped], Fetched = fetched, Merged = merged, Pushed = pushed };
             }
 
-            remoteHasBranch = true;
+            branches = branches with { HasAppBranch = true };
             if (attempt == MaxPushAttempts)
             {
                 var detail = reason is null ? string.Empty : $" The host said: {reason}";
                 throw new GitFailureException(SyncFailure.PushRejected, $"The remote rejected the push {MaxPushAttempts} times.{detail}");
             }
         }
+    }
+
+    private static Commit? TrackedTip(Repository repo, string branch) => repo.Branches[$"origin/{branch}"]?.Tip;
+
+    // Joins the fetched memoria-todo into the clone's branch. Returns whether both had commits the other lacked.
+    private bool MergeAppBranch(Repository repo, DomainMerge merge, Commit? tip)
+    {
+        if (tip is null || repo.Head.Tip is not { } local)
+        {
+            return false;
+        }
+
+        var diverged = HasDiverged(repo, local, tip);
+        if (merge.Run(local, tip, SyncBranches.AppBranch))
+        {
+            logger.Debug("Merged origin/{Branch}, because the remote has commits this clone lacks", SyncBranches.AppBranch);
+        }
+
+        return diverged;
+    }
+
+    // The bridge: an older app version still pushes the old branch, so its commits merge into memoria-todo. Returns whether both had commits the other lacked.
+    private bool MergeOldBranch(Repository repo, DomainMerge merge, Commit? tip, RemoteBranches branches)
+    {
+        if (tip is null || branches.OldBranch is not { } old || repo.Head.Tip is not { } local)
+        {
+            return false;
+        }
+
+        var diverged = HasDiverged(repo, local, tip);
+        if (merge.Run(local, tip, old))
+        {
+            var why = branches.HasAppBranch ? "it holds commits this clone lacks" : $"the remote has no {SyncBranches.AppBranch} yet";
+            logger.Debug("Merged origin/{OldBranch}, because {Reason}", old, why);
+            logger.Warning("Merged commits from the old branch {OldBranch} into {Branch}; an older app version is still in use", old, SyncBranches.AppBranch);
+        }
+        else
+        {
+            logger.Debug("The old branch {OldBranch} has nothing new for {Branch}", old, SyncBranches.AppBranch);
+        }
+
+        return diverged;
     }
 
     // Whether the local and the remote tips each hold commits the other lacks, so combining them takes a merge.
@@ -148,34 +227,36 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
         return OriginRemote.Ensure(repo, canonical).Remote;
     }
 
-    // Decides the branch before any file changes: an empty remote takes the current branch, or main for a new one.
-    private string ResolveBranch(Repository repo, Remote remote, out bool remoteHasBranch)
+    // Puts the clone on memoria-todo before any file changes, and returns the remote's branches the pass uses. A clone on the old
+    // branch is renamed, which keeps its history and unpushed commits; any other checked out branch is refused.
+    private RemoteBranches MoveToAppBranch(Repository repo, Remote remote)
     {
         var current = repo.Head.FriendlyName;
-        var defaultBranch = RemoteBranch.Find(repo.Network.ListReferences(remote), current);
-        remoteHasBranch = defaultBranch is not null;
-        if (defaultBranch is null)
+        var branches = RemoteBranches.Read(repo.Network.ListReferences(remote), current, importsSiblingBranch);
+        if (current == SyncBranches.AppBranch)
         {
-            if (repo.Head.Tip is null && current != FallbackBranch)
-            {
-                repo.Refs.Add("HEAD", $"refs/heads/{FallbackBranch}", allowOverwrite: true);
-            }
-
-            return repo.Head.FriendlyName;
+            return branches;
         }
 
-        if (defaultBranch == current)
+        if (repo.Head.Tip is null)
         {
-            return current;
+            repo.Refs.Add("HEAD", $"refs/heads/{SyncBranches.AppBranch}", allowOverwrite: true);
+            return branches;
         }
 
-        if (repo.Head.Tip is not null)
+        if (current != branches.OldBranch)
         {
-            throw new GitFailureException(SyncFailure.Repository, $"The checked out branch '{current}' is not the remote's default branch '{defaultBranch}'.");
+            throw new GitFailureException(SyncFailure.Repository, $"The checked out branch '{current}' is not '{SyncBranches.AppBranch}', the only branch Sync works on.");
         }
 
-        repo.Refs.Add("HEAD", $"refs/heads/{defaultBranch}", allowOverwrite: true);
-        return defaultBranch;
+        if (repo.Branches[SyncBranches.AppBranch] is not null)
+        {
+            throw new GitFailureException(SyncFailure.Repository, $"The checked out branch '{current}' can't become '{SyncBranches.AppBranch}', because the clone already has a branch with that name.");
+        }
+
+        repo.Branches.Rename(repo.Head, SyncBranches.AppBranch);
+        logger.Information("Renamed the checked out branch {OldBranch} to {Branch}, keeping its commits", current, SyncBranches.AppBranch);
+        return branches;
     }
 
     private void PrepareFiles()
@@ -204,19 +285,15 @@ internal sealed class GitPass(ISyncedRepository repository, ITaskSynchronization
         }
     }
 
-    private void Fetch(Repository repo, string branch) =>
-        Commands.Fetch(repo, "origin", [$"+refs/heads/{branch}:refs/remotes/origin/{branch}"],
-            new FetchOptions { TagFetchMode = TagFetchMode.None, OnTransferProgress = _ => !token.IsCancellationRequested }, null);
-
     // Returns false when the remote rejected the push because it moved on.
     // The host's reason, when it gave one, is returned in reason.
-    private bool Push(Repository repo, Remote remote, string branch, out string? reason)
+    private static bool Push(Repository repo, Remote remote, out string? reason)
     {
         var rejected = false;
         string? hostReason = null;
         try
         {
-            repo.Network.Push(remote, $"refs/heads/{branch}:refs/heads/{branch}", new PushOptions
+            repo.Network.Push(remote, $"refs/heads/{SyncBranches.AppBranch}:refs/heads/{SyncBranches.AppBranch}", new PushOptions
             {
                 OnPushStatusError = error =>
                 {

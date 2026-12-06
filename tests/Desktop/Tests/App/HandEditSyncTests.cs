@@ -56,7 +56,7 @@ public sealed class HandEditSyncTests : IDisposable
 
         watch.Changed(Windows(File));
         Elapse(TimeSpan.FromSeconds(20));
-        watch.Changed(Windows(r.Rules.FolderName + "/mentionTemplates.json"));
+        watch.Changed(Windows(HandEditSyncRig.TemplatesFile));
         Elapse(TimeSpan.FromSeconds(20));
         watch.Changed(Windows(File));
         Elapse(SyncWait - Millisecond);
@@ -148,7 +148,7 @@ public sealed class HandEditSyncTests : IDisposable
     [Theory]
     [InlineData(HandEditSyncRig.DataTypeFile)]
     [InlineData(HandEditSyncRig.TemplatesFile)]
-    [InlineData(HandEditSyncRig.ContactsFolder)]
+    [InlineData(HandEditSyncRig.DataTypesFolder)]
     [InlineData(HandEditSyncRig.AutocompleteFolder)]
     public void A_change_to_a_file_or_a_parent_folder_Contacts_recognizes_counts_with_backslashes_turned_into_slashes(string path)
     {
@@ -161,8 +161,8 @@ public sealed class HandEditSyncTests : IDisposable
     }
 
     [Theory]
-    [InlineData(HandEditSyncRig.DataTypeFile, "autocomplete/contacts/old.json")]
-    [InlineData("autocomplete/contacts/old.json", HandEditSyncRig.DataTypeFile)]
+    [InlineData(HandEditSyncRig.DataTypeFile, ".autocomplete/dataTypes/old.json")]
+    [InlineData(".autocomplete/dataTypes/old.json", HandEditSyncRig.DataTypeFile)]
     public void A_rename_counts_when_its_old_or_its_new_path_is_recognized(string oldPath, string newPath)
     {
         var watch = WatchClone();
@@ -176,8 +176,8 @@ public sealed class HandEditSyncTests : IDisposable
 
     [Theory]
     [InlineData(@"tasks\a.json")]
-    [InlineData(@"autocomplete\contacts\team.json")]
-    [InlineData(@"autocomplete\other")]
+    [InlineData(@".autocomplete\contacts\team.json")]
+    [InlineData(@".autocomplete\other")]
     [InlineData("notes.txt")]
     public void A_change_to_a_path_Contacts_does_not_recognize_starts_nothing(string path)
     {
@@ -191,7 +191,7 @@ public sealed class HandEditSyncTests : IDisposable
 
     [Theory]
     [InlineData(".git")]
-    [InlineData(@".git\autocomplete\contacts\pronouns.json")]
+    [InlineData(@".git\.autocomplete\dataTypes\pronouns.json")]
     public void A_change_to_the_git_folder_or_a_file_in_it_starts_nothing(string path)
     {
         r.Rules.Affect(path.Replace('\\', '/'));

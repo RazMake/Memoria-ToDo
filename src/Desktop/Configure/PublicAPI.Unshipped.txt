@@ -6,6 +6,22 @@ Memoria.ToDo.Desktop.Configure.IShortcutAction.Register(Memoria.ToDo.Desktop.Con
 Memoria.ToDo.Desktop.Configure.IShortcutAction.Unregister() -> void
 Memoria.ToDo.Desktop.Configure.IConfigureWindow.Show() -> void
 Memoria.ToDo.Desktop.Configure.IRepositoryExamples
+Memoria.ToDo.Desktop.Configure.ISharedRepositories
+Memoria.ToDo.Desktop.Configure.ISharedRepositories.ReadUnlinked() -> System.Collections.Generic.IReadOnlyList<Memoria.ToDo.Desktop.Configure.SharedRepository!>!
+Memoria.ToDo.Desktop.Configure.SharedRepository
+Memoria.ToDo.Desktop.Configure.SharedRepository.Address.get -> string!
+Memoria.ToDo.Desktop.Configure.SharedRepository.Address.init -> void
+Memoria.ToDo.Desktop.Configure.SharedRepository.Apps.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Memoria.ToDo.Desktop.Configure.SharedRepository.Apps.init -> void
+Memoria.ToDo.Desktop.Configure.SharedRepository.Deconstruct(out string! Address, out System.Collections.Generic.IReadOnlyList<string!>! Apps) -> void
+Memoria.ToDo.Desktop.Configure.SharedRepository.Equals(Memoria.ToDo.Desktop.Configure.SharedRepository? other) -> bool
+Memoria.ToDo.Desktop.Configure.SharedRepository.SharedRepository(string! Address, System.Collections.Generic.IReadOnlyList<string!>! Apps) -> void
+Memoria.ToDo.Desktop.Configure.SharedRepository.<Clone>$() -> Memoria.ToDo.Desktop.Configure.SharedRepository!
+override Memoria.ToDo.Desktop.Configure.SharedRepository.Equals(object? obj) -> bool
+override Memoria.ToDo.Desktop.Configure.SharedRepository.GetHashCode() -> int
+override Memoria.ToDo.Desktop.Configure.SharedRepository.ToString() -> string!
+static Memoria.ToDo.Desktop.Configure.SharedRepository.operator !=(Memoria.ToDo.Desktop.Configure.SharedRepository? left, Memoria.ToDo.Desktop.Configure.SharedRepository? right) -> bool
+static Memoria.ToDo.Desktop.Configure.SharedRepository.operator ==(Memoria.ToDo.Desktop.Configure.SharedRepository? left, Memoria.ToDo.Desktop.Configure.SharedRepository? right) -> bool
 Memoria.ToDo.Desktop.Configure.IRepositoryExamples.AddIfEmptyAsync(string! folder, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Memoria.ToDo.Desktop.Configure.Shortcut
 Memoria.ToDo.Desktop.Configure.Shortcut.<Clone>$() -> Memoria.ToDo.Desktop.Configure.Shortcut!
@@ -15,7 +31,7 @@ Memoria.ToDo.Desktop.Configure.Shortcut.Modifiers.get -> System.Windows.Input.Mo
 override Memoria.ToDo.Desktop.Configure.Shortcut.Equals(object? obj) -> bool
 override Memoria.ToDo.Desktop.Configure.Shortcut.GetHashCode() -> int
 override Memoria.ToDo.Desktop.Configure.Shortcut.ToString() -> string!
-static Memoria.ToDo.Desktop.Configure.ConfigureWindow.Create(Memoria.ToDo.Desktop.Platform.IStartWithWindows! startWithWindows, Memoria.ToDo.Shared.Tasks.ISharedTaskSettings! settings, Memoria.ToDo.Shared.Sync.ISyncService! sync, Memoria.ToDo.Desktop.Configure.ISetupActions! setupActions, Memoria.ToDo.Desktop.Platform.CloseWindowKeys! closeWindowKeys, Memoria.ToDo.Desktop.Platform.ITheme! theme, Memoria.ToDo.Desktop.Updates.IUpdateStatus! updates, Memoria.ToDo.Desktop.MCPServer.IMcpServerStatus! mcpServer, Memoria.ToDo.Desktop.Platform.SaveKeys! saveKeys, Memoria.ToDo.Desktop.KeepAwake.IKeepAwakeStatus! keepAwake, Memoria.ToDo.Desktop.Configure.IRepositoryExamples! examples, Serilog.ILogger! logger) -> Memoria.ToDo.Desktop.Configure.IConfigureWindow!
+static Memoria.ToDo.Desktop.Configure.ConfigureWindow.Create(Memoria.ToDo.Desktop.Platform.IStartWithWindows! startWithWindows, Memoria.ToDo.Shared.Tasks.ISharedTaskSettings! settings, Memoria.ToDo.Shared.Sync.ISyncService! sync, Memoria.ToDo.Desktop.Configure.ISetupActions! setupActions, Memoria.ToDo.Desktop.Platform.CloseWindowKeys! closeWindowKeys, Memoria.ToDo.Desktop.Platform.ITheme! theme, Memoria.ToDo.Desktop.Updates.IUpdateStatus! updates, Memoria.ToDo.Desktop.MCPServer.IMcpServerStatus! mcpServer, Memoria.ToDo.Desktop.Platform.SaveKeys! saveKeys, Memoria.ToDo.Desktop.KeepAwake.IKeepAwakeStatus! keepAwake, Memoria.ToDo.Desktop.Configure.IRepositoryExamples! examples, Memoria.ToDo.Desktop.Configure.ISharedRepositories! sharedRepositories, Serilog.ILogger! logger) -> Memoria.ToDo.Desktop.Configure.IConfigureWindow!
 static Memoria.ToDo.Desktop.Configure.Shortcut.TryCreate(System.Windows.Input.ModifierKeys modifiers, System.Windows.Input.Key key, out Memoria.ToDo.Desktop.Configure.Shortcut? shortcut) -> bool
 static Memoria.ToDo.Desktop.Configure.Shortcut.operator !=(Memoria.ToDo.Desktop.Configure.Shortcut? left, Memoria.ToDo.Desktop.Configure.Shortcut? right) -> bool
 static Memoria.ToDo.Desktop.Configure.Shortcut.operator ==(Memoria.ToDo.Desktop.Configure.Shortcut? left, Memoria.ToDo.Desktop.Configure.Shortcut? right) -> bool

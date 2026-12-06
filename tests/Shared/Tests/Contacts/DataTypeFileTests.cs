@@ -89,7 +89,7 @@ public sealed class DataTypeFileTests
     {
         f.SeedGroup("team", 1000);
         f.SeedDataTypes();
-        f.Disk.FailReadsUnder(f.PathOf(ContactsFixture.Folder + "/dataTypes"));
+        f.Disk.FailReadsUnder(f.PathOf(ContactsFixture.DataTypesFolder));
 
         f.Load();
 

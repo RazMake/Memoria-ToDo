@@ -78,6 +78,7 @@ Memoria.ToDo.Shared.Contacts.DataTypeEntry.Text.get -> System.Collections.Generi
 Memoria.ToDo.Shared.Contacts.DataTypeEntry.Text.init -> void
 Memoria.ToDo.Shared.Contacts.IContactFileRules
 Memoria.ToDo.Shared.Contacts.IContactFileRules.AffectsDataTypesOrTemplates(string! relativePath) -> bool
+Memoria.ToDo.Shared.Contacts.IContactFileRules.CurrentPathOf(string! relativePath) -> string?
 Memoria.ToDo.Shared.Contacts.IContactFileRules.FolderName.get -> string!
 Memoria.ToDo.Shared.Contacts.IContactFileRules.Holds(string! relativePath) -> bool
 Memoria.ToDo.Shared.Contacts.IContactFileRules.Merge(string! relativePath, byte[]? basis, byte[]? local, byte[]? remote) -> byte[]?

@@ -27,6 +27,8 @@ internal static class FileMergePlan
     /// <summary>
     /// Decides each path in turn and hands its action to <paramref name="apply"/> before reading the next, so only one file's
     /// contents are held at a time. Returns the files whose local copy was kept because they couldn't be merged.
+    /// A path that is neither managed nor a contact file Contacts holds is left alone, except an old contact file the caller's
+    /// mapping couldn't fold: it ends as the local copy when there is one, else as the remote's.
     /// </summary>
     /// <param name="paths">Every path that exists on any side, each once.</param>
     /// <param name="read">Reads one path's contents on each side. Called only for a path that needs deciding.</param>
@@ -49,6 +51,13 @@ internal static class FileMergePlan
 
             if (kind == RepositoryFileKind.Unmanaged && !contacts.Holds(path))
             {
+                if (contacts.CurrentPathOf(path) is not null)
+                {
+                    // An old contact file the mapping couldn't fold stays as this device has it, else as the remote has it.
+                    var old = read(path);
+                    Record(apply, path, old.Remote, old.Local ?? old.Remote);
+                }
+
                 continue;
             }
 

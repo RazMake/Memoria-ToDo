@@ -38,11 +38,19 @@ public sealed partial class RepositoryExamplesBundleTests
     {
         var (_, written) = await AddTheRealBundleAsync();
 
-        Assert.Contains("autocomplete/contacts/team.json", written.Keys);
-        Assert.Contains("autocomplete/contacts/me.json", written.Keys);
-        Assert.Contains("autocomplete/contacts/dataTypes/pronouns.json", written.Keys);
-        Assert.Contains("autocomplete/contacts/dataTypes/careerPaths.json", written.Keys);
-        Assert.Contains("autocomplete/contacts/dataTypes/mentionTemplates.json", written.Keys);
+        Assert.Contains(".autocomplete/contacts/team.json", written.Keys);
+        Assert.Contains(".autocomplete/contacts/me.json", written.Keys);
+        Assert.Contains(".autocomplete/dataTypes/pronouns.json", written.Keys);
+        Assert.Contains(".autocomplete/dataTypes/careerPaths.json", written.Keys);
+        Assert.Contains(".autocomplete/dataTypes/mentionTemplates.json", written.Keys);
+    }
+
+    [Fact]
+    public async Task The_bundle_has_no_file_in_the_old_autocomplete_folder()
+    {
+        var (_, written) = await AddTheRealBundleAsync();
+
+        Assert.DoesNotContain(written.Keys, path => path.StartsWith("autocomplete/", StringComparison.Ordinal));
     }
 
     [Fact]

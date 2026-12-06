@@ -179,6 +179,17 @@ Decided by the session for [delivery step 5](README.md#delivery-backlog), each a
 - **A first sync Configure can't confirm shows Try again and keeps the old folder.** That is when a pass was already running or the screen stopped during it.
 - **An Open key page button** opens the host's add-key page in the browser, when Sync knows it for the address. It lives on the [Repository setup page](#repository-setup-is-a-page-of-its-own), beside the address.
 
+### The phone syncs the `memoria-todo` branch, through Sync
+
+Status: Implemented for [multi-app sync](../multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository): the branch and the contact file move in slice 2, and the Obsidian import setting in slice 3.
+
+Configure's screens don't change: Sync moves the phone's clone and its contact files, as on the desktop.
+
+- **The phone's passes and clones use `memoria-todo`**, and move a clone off the old branch, as [Sync through git](../sync.md#sync-uses-the-memoria-todo-branch-and-moves-a-clone-off-main-once) says. A new clone fetches only the branches the phone uses, so it never downloads the Obsidian plugin's vault.
+- **Old contact files move to `.autocomplete/`** in the phone's passes too, as [Sync](../sync.md#legacy-contact-files-move-to-autocomplete-in-every-pass) says. The carry-in above copies task files and settings only, so it's unchanged.
+- **The phone doesn't import from `memoria-obsidian`.** The Android composition root passes `importsSiblingBranch: false` to [Sync](../sync.md#public-interface). The phone gets the Obsidian plugin's contacts once a desktop imports them, because [the phone never fetches the Obsidian branch](../multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository), a decision to confirm.
+- **The phone has no shared device folder and no one-click pairing**, since it runs one Memoria app. Its key stays in the Android Keystore.
+
 ## Public interface
 
 The [sections and the setup page](#the-screen-groups-its-settings-in-three-sections-one-open-at-a-time) change nothing below: `Show` keeps taking no argument, and the setup page is internal to Configure. They use two parts that move to the platforms, as you chose on November 30, 2026: the shared platform's [`AccordionState`](../modules.md#one-section-of-a-settings-screen-is-open-at-a-time), and the Android platform's [swipe icons](platform.md#the-swipe-icons-live-in-the-android-platform).

@@ -73,7 +73,7 @@ public sealed class CloneAndMergeIntegrationTests
     }
 
     [Fact]
-    public async Task A_first_sync_creates_main_on_an_origin_that_has_no_commits()
+    public async Task A_first_sync_creates_memoria_todo_and_not_main_on_an_origin_that_has_no_commits()
     {
         var ct = TestContext.Current.CancellationToken;
         await SyncWorld.RunAsync(async world =>
@@ -86,7 +86,9 @@ public sealed class CloneAndMergeIntegrationTests
             var status = await a.Sync.SyncNowAsync(ct).WaitAsync(Bound, ct);
 
             Assert.Equal(SyncState.Idle, status.State);
-            Assert.NotNull(world.Origin.ReadOnMain($"tasks/{task.Id}.json"));
+            Assert.Equal([OriginRepository.AppBranch], world.Origin.BranchNames);
+            Assert.NotNull(world.Origin.ReadOn(OriginRepository.AppBranch, $"tasks/{task.Id}.json"));
+            Assert.Null(world.Origin.TipOf(OriginRepository.OldBranch));
         });
     }
 

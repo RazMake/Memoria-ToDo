@@ -291,6 +291,23 @@ The change touches Configure's clone step ([RepositoryChange.cs](../../../src/De
 | The examples added are logged at Information, with the folder and the number of files | Unit, App |
 | A clone of an empty bare repository pushes the examples in its first sync's commit | Integration, App |
 
+The bundle's contact files are in [`.autocomplete/`](../contacts.md#the-shared-autocomplete-folder-holds-the-contact-files), and the existing test that loads every example catches a file left behind. For multi-app sync, a decision to confirm: a clone whose remote has the Obsidian plugin's branch but no branch of this app starts with [that branch's contacts](../sync.md#autocomplete-files-cross-between-the-two-apps-branches), so it counts as not empty and gets no examples.
+
+### Use existing Memoria repository pairs this app in one click
+
+Status: Implemented for [multi-app sync](../multi-app-sync.md#memoria-todo-onboarding-supports-1-click-pairing), its slice 4, in [RepositoryChange](../../../src/Desktop/Configure/RepositoryChange.cs), [RepositorySection](../../../src/Desktop/Configure/RepositorySection.cs), and [SharedRepositoryRows](../../../src/Desktop/Configure/SharedRepositoryRows.cs). The desktop app's [RepositoriesFile](../../../src/Desktop/App/DeviceFolders/RepositoriesFile.cs) reads the list.
+
+When the Obsidian plugin already syncs a repository on this PC, the user sets this app up by picking it, with no key to add and no host to accept. The list comes from the shared `repositories.json` that the [desktop app keeps](README.md#both-apps-share-one-device-folder-on-this-pc).
+
+1. **The Configure button's menu gains a third choice, Use existing Memoria repository**, shown only when the list names a repository this app isn't set up with. Configure reads the list each time the menu opens.
+2. **Its controls show one row for each such repository**, in the list's order: its address, the apps that use it, such as "Used by Obsidian", and a Use button. With several, the user picks one. Under the rows is the Local Path box, which must name a new or empty folder, as Clone's does. It starts as `%UserProfile%\Memoria-ToDo`, and the user can change it, so one click works and the clone sits where the user can find it; when that folder isn't empty, Use fails as Clone does, and the user changes it. This is a decision to confirm. The address box, Set key, Clone, and Use this clone don't show in this choice, since the row gives the address.
+3. **Use runs Clone's steps**: Sync's clone of that address into that folder, with the [examples step](#cloning-an-empty-repository-adds-examples-on-the-desktop-only), then the first sync. Both apps on this PC share the key and trusted hosts, so no Set key step is needed. A custom host whose key isn't trusted yet shows [Accept host key](#git-access-accepts-a-custom-hosts-new-or-changed-key), as today.
+4. **Configure doesn't check the addresses first.** An address that can't be reached fails as Clone does, with its error, and the controls show again. A check would contact every listed host each time the menu opens, and the answer can change before the click.
+5. **A list that can't be read hides the choice**, and the Repository card's message says why: "The list of repositories other Memoria apps use couldn't be read:" and the reason. The next menu open that reads it clears the message.
+6. **Each app shows by a name the user knows**, decisions to confirm: the list's key `memoria-obsidian` shows as "Obsidian", and any other app's key shows as written, so an app added later still shows. A repository whose apps include this app's key, `memoria-todo`, isn't offered.
+7. **Forget key's dialog adds one sentence: "Other Memoria apps on this PC use this key too."** Since the key is shared, forgetting it stops them too.
+8. **Logging**: Information for the repository picked and the folder; Error for a failure Configure shows; Debug for how many repositories the list holds, and how many it hides because this app already uses them.
+
 ### Git Access makes, copies, and forgets the device's key
 The repository's host lets this device sync only after the user adds the device's public key there, as [Sync through git](../sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) says. The user decided what each key button does:
 
@@ -427,6 +444,24 @@ public interface IRepositoryExamples
 
 Configure passes Sync a preparation step that calls this port and remembers whether it added files, for the Repository card's message. Use existing repo clone passes none.
 
+For [one-click pairing](#use-existing-memoria-repository-pairs-this-app-in-one-click), a decision to confirm: Configure publishes one more port, [ISharedRepositories](../../../src/Desktop/Configure/ISharedRepositories.cs), which the desktop app's [shared-list component](README.md#both-apps-share-one-device-folder-on-this-pc) implements. `Create` takes it after `examples`, before the logger:
+
+```csharp
+namespace Memoria.ToDo.Desktop.Configure;
+
+/// The repositories other Memoria apps on this PC sync, from the shared device folder.
+public interface ISharedRepositories
+{
+    /// The repositories this app isn't set up with, in the shared list's order; empty when there's no list.
+    /// Throws InvalidDataException when the list can't be read or has an unknown version, IOException when
+    /// the file can't be opened, including when access is denied.
+    IReadOnlyList<SharedRepository> ReadUnlinked();
+}
+
+/// One repository from the shared list: its address as written, and the names of the apps that use it.
+public sealed record SharedRepository(string Address, IReadOnlyList<string> Apps);
+```
+
 ## Failure modes
 
 - **A shortcut is taken**: Configure says why under its field, and the previous shortcut stays active. When a row's shortcut is taken as the app starts, that row has none: Shell opens Configure, which says why, and the tray menu still works.
@@ -441,6 +476,7 @@ Configure passes Sync a preparation step that calls this port and remembers whet
 - **The examples can't be written after a clone**, such as on a full disk: the Repository card shows the reason, Configure logs it at Error, the writer undoes only its own files, and the first sync doesn't run. Both failures and remaining paths are shown if cleanup fails. The new clone stays unselected, so no background pass can publish the partial set; the previous clone remains available. A complete set left by a failed first sync is different: it stays for the normal sync retry.
 - **A key button can't copy, or Set key can't open the host's page**: the message in the button's card shows the error. A failed copy opens no page, and a failed page leaves the key copied. When Generate key made the key but couldn't copy it, the key stays.
 - **Forget key can't delete the key**: the message under Git Access shows the error, and the key stays.
+- **The shared repository list can't be read**: Use existing Memoria repository is hidden, and the Repository card's message says why. **A listed repository can't be reached**: Use fails as Clone does, and the controls show again.
 - **Accept host key can't save the trust**: the message under Git Access shows the error, and the saved trust doesn't change.
 - **The MCP server can't start, or its switch can't be read**: the AI assistants row's status line shows the server's reason in the error color, and the rest of Configure works. **The switch can't be saved**: the row's message shows why, and the check box keeps its previous value. **A Copy button in the Examples dialog can't copy**: the dialog's message shows why in the error color, the dialog stays open, and Configure logs it at Error.
 - **A check for updates you started fails**, such as with no network or a feed that can't be read: the Update card's message shows "The check for updates failed:" and the reason in the error color, and the button can be clicked again. The card keeps the state it had before the check.
@@ -452,8 +488,12 @@ Configure passes Sync a preparation step that calls this port and remembers whet
 The options below were considered and rejected, grouped by decision.
 
 - How the example writer finds the contact tree; the user chose Contacts' [`FolderName`](../contacts.md#public-interface):
-  - **Only Contacts' `Holds`**: a file in the contact tree that `Holds` doesn't name, such as `autocomplete/contacts/notes.txt`, wouldn't block examples, and would then sit beside them.
+  - **Only Contacts' `Holds`**: a file in the contact tree that `Holds` doesn't name, such as `.autocomplete/contacts/notes.txt`, wouldn't block examples, and would then sit beside them.
   - **The bundle's own folders**: the bundle would become a second home of the layout, and its top folder, `autocomplete`, is broader than the contact tree.
+
+- Which folder one-click pairing clones into, a decision to confirm; the Local Path box starts as `%UserProfile%\Memoria-ToDo`:
+  - **The user picks a folder every time**: no default to get wrong, but no longer one click.
+  - **A folder beside the Obsidian plugin's clone**, read from the shared list: the plugin's folder can be inside the vault, where Obsidian would show this app's files.
 
 - Where the shortcuts are kept:
   - **Each device keeps its own shortcuts, in a file on the device**: each PC could work around its own conflicts, but the same shortcuts on every device were preferred.

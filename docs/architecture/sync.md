@@ -83,7 +83,7 @@ Proposed: each sync runs these steps. This is a decision to confirm.
 
 1. **Delete** the tasks [due for automatic deletion](tasks.md#resolved-tasks-are-deleted-after-a-delay-every-device-shares).
 2. **Commit** this device's changes as one commit. Its message lists them, such as `Add: Buy milk`, and its author is the device name.
-3. **Fetch** the remote's default branch, the only branch sync uses.
+3. **Fetch** the app's own branch, `memoria-todo`, the only branch sync pushes, as [below](#sync-uses-the-memoria-todo-branch-and-moves-a-clone-off-main-once) says.
 4. **Merge**, when both sides have new commits. The app computes the merged files with [Tasks' merge rules](tasks.md#two-versions-of-a-task-merge-field-by-field), never git's line-based merge, and commits a merge with two parents. Settings and `tags.json`, which holds each tag's [color](tasks.md#each-tags-color-is-kept-in-one-synced-file) and [place](tasks.md#each-tags-place-orders-both-apps-tag-groups), merge by Tasks' rules too, one setting or tag at a time.
 5. **Push**. When another device pushed first, the push is rejected, and sync fetches and merges again.
 
@@ -110,7 +110,7 @@ Unreadable remote task files still follow the skip-and-report rule above; Tasks'
 
 ### Sync manages contact files through Contacts' rules
 
-Sync commits and merges the files [Contacts](contacts.md#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts) owns, its group files, data type files, and templates file, as it does task files. A path is managed when Tasks' file rules classify it, or Contacts' file rules hold it. Contacts' merge decides the merged bytes; Sync knows no contact format. Other files under `autocomplete/` stay as the remote has them.
+Sync commits and merges the files [Contacts](contacts.md#the-clone-keeps-contacts-in-group-files-under-autocompletecontacts) owns, its group files, data type files, and templates file, as it does task files. A path is managed when Tasks' file rules classify it, or Contacts' file rules hold it. Contacts' merge decides the merged bytes; Sync knows no contact format. Other files under `.autocomplete/` stay as the remote has them. The contact files moved there from `autocomplete/contacts/`, as [Contacts](contacts.md#the-shared-autocomplete-folder-holds-the-contact-files) says, and Sync [moves the old ones](#legacy-contact-files-move-to-autocomplete-in-every-pass).
 
 Proposed, each a decision to confirm:
 
@@ -119,6 +119,68 @@ Proposed, each a decision to confirm:
 - **Commit messages list contact paths like any other managed path.**
 - **Uncommitted contact files count as pending changes** when a sync fails, as tasks, images, and settings do.
 - **The composition root adds Tasks' store to the repository before Contacts' store**, so the status lists skipped task files before skipped contact files.
+
+### Sync uses the `memoria-todo` branch and moves a clone off `main` once
+
+Status: Implemented, slice 2 of [multi-app sync](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository), in [GitPass](../../src/Shared/Sync/Git/GitPass.cs), [RemoteBranches](../../src/Shared/Sync/Git/RemoteBranches.cs), [SyncBranches](../../src/Shared/Sync/Git/SyncBranches.cs), and [NativeGitOperations](../../src/Shared/Sync/Git/NativeGitOperations.cs).
+
+Before this, a pass synced the remote's default branch, found by [RemoteBranch](../../src/Shared/Sync/Git/RemoteBranch.cs): the remote's HEAD, else the clone's branch, `main`, `master`, or the first branch. This app's branch is now `memoria-todo`, and the Obsidian plugin's `memoria-obsidian`; both names are fixed, not settings. The branch the remote's default names is the **old branch**, unless it's one of those two, or the remote doesn't have it; then there's none.
+
+1. **Before its commit, a pass moves the clone to `memoria-todo`.** With `memoria-todo` checked out, nothing changes. With the old branch checked out, Sync renames it to `memoria-todo`, which keeps its history and any commits not yet pushed. Any other branch, a detached HEAD, or an unfinished git operation is the [existing safety refusal](#public-interface), now naming `memoria-todo`. A clone on the old branch that already has a local `memoria-todo` is refused the same way rather than overwritten, a decision to confirm.
+2. **The pass fetches only the branches it uses**: `memoria-todo`, the old branch for the [bridge below](#commits-an-older-app-pushes-to-the-old-branch-still-merge-in), and, where the [import](#autocomplete-files-cross-between-the-two-apps-branches) is on, `memoria-obsidian`.
+3. **While the remote has no `memoria-todo`, the pass merges the remote's old branch**, and its push creates `memoria-todo` there. On an empty remote, the first commit makes `memoria-todo`.
+4. **Two devices that move at once need nothing new.** Both build on the old branch, so the second push is rejected, and the [normal retry](#each-sync-commits-fetches-merges-and-pushes-one-branch) fetches and merges over the shared history.
+5. **Sync never changes the remote's default branch, and never pushes, deletes, or rewrites the old branch.** The default is a host setting, outside git, and older app versions still sync the old branch.
+6. **A new clone fetches only those branches**, not every branch as `Repository.Clone` would: Sync creates the folder's repository, adds the origin, fetches, and checks out `memoria-todo`. Without one on the remote, it makes `memoria-todo` from the old branch, or starts it with no commits. The [preparation step](#a-new-clone-is-prepared-before-selection) then runs as before.
+7. **A failed sync's pending changes count commits no fetched branch holds.** A commit counts as on the remote when the remote's `memoria-todo` or old branch holds it, as the clone last fetched it or pushed to it in an earlier pass. A push in the failing pass itself doesn't count, since its command can still fail after the host took the commits. So a clone whose remote doesn't have `memoria-todo` yet doesn't show pending changes for commits it got from the old branch. Any other remote branch the clone has, such as one left from an older full clone, never counts. A pass that fails before the host lists its branches, such as one that can't reach it, takes the clone's checked out branch as the old branch, unless that's `memoria-todo`. Each is a decision to confirm.
+
+Logging, as [Logging](logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) requires: Information when the pass renames the branch and when its push creates `memoria-todo`; Debug for which remote branch a pass merged, and why; Error, through the existing failure log, for the refusal.
+
+### Legacy contact files move to `.autocomplete/` in every pass
+
+Status: Implemented, slice 2, in [LegacyContactFiles](../../src/Shared/Sync/Git/LegacyContactFiles.cs), [LegacyContactFold](../../src/Shared/Sync/Git/LegacyContactFold.cs), and [DomainMerge](../../src/Shared/Sync/Git/DomainMerge.cs). [Contacts](contacts.md#the-shared-autocomplete-folder-holds-the-contact-files) decides the new paths and maps each old path to its new one; Sync moves the files and knows no paths.
+
+1. **Every pass moves the old files before its commit**, under the repository's lock. A pass reaches the host before it changes any file, as it always has, since the old branch is the remote's. So a device that can't reach the host moves its old files at the first pass that does, and until then the app shows none of the contacts in them. This is a decision to confirm. For each file Contacts maps: when its new path has no file, Sync moves it there. When it has one, Sync writes Contacts' merge of the two with no common version, the old file as local and the new as remote, so every contact is kept and the new file wins a field both hold; then it deletes the old file. Old paths count as managed, so the commit records each deletion.
+2. **A merge maps old paths first.** Sync's merge moves each old path in the common, local, and remote trees to its new one before merging. So an edit an older app makes under `autocomplete/contacts/` merges field by field into the new file, rather than losing to it. A tree that holds both a file's old and new paths folds them as step 1 does, the old as local and the new as remote, a decision to confirm. The merged tree holds no old path that Contacts maps, except an old file that can't be folded, as step 5 says.
+3. **Files Contacts doesn't map stay where they are**, such as an unknown file in the old `dataTypes/` folder, and `.autocomplete/expandTemplates/`.
+4. **A new clone moves its old files before the preparation step**, so the desktop's examples see the new layout.
+5. **An old file that can't be folded stays where it is**, as does the new file, and the status reports the old file as skipped, as a merge does for a file it can't read. A merge keeps it too: the merged tree has this device's copy, or the remote's when this device has none. The next pass tries again. This is a decision to confirm.
+
+Every pass keeps moving old files for good, not only once, so an old file from any source, such as an older device through the [bridge below](#commits-an-older-app-pushes-to-the-old-branch-still-merge-in) or a restored backup, ends up in the new layout. This is a decision to confirm.
+
+Logging: Information for each file a pass moves or folds in, naming both paths; Debug for a fold's choice of the new file.
+
+### Commits an older app pushes to the old branch still merge in
+
+Status: Implemented, slice 2, in [GitPass](../../src/Shared/Sync/Git/GitPass.cs).
+
+A device that hasn't been updated keeps syncing the old branch. Each pass, after fetching, merges the remote's old branch into `memoria-todo` when its tip isn't already part of `memoria-todo`'s history. It's an ordinary two-parent merge, with old paths mapped as [above](#legacy-contact-files-move-to-autocomplete-in-every-pass), over the common history git already knows. The pass merges the remote's `memoria-todo` first, then the old branch, and pushes once, a decision to confirm. Nothing flows back: older devices see their own edits, and none from updated devices, until they're updated.
+
+Logging: a Warning when a pass merges commits from the old branch, naming it, since an older app version is still in use; Debug when the old branch has nothing new.
+
+### `.autocomplete/` files cross between the two apps' branches
+
+Status: Implemented, slice 3 of [multi-app sync](multi-app-sync.md#shared-autocomplete-files-sync-two-way-across-branches-without-ping-pong), in [SiblingImport](../../src/Shared/Sync/Git/SiblingImport/SiblingImport.cs), with the [trailer](../../src/Shared/Sync/Git/SiblingImport/PeerTrailer.cs), the [walk](../../src/Shared/Sync/Git/SiblingImport/PeerTrailerWalk.cs), the [base choice](../../src/Shared/Sync/Git/SiblingImport/ImportBase.cs), and the [per-file merge](../../src/Shared/Sync/Git/SiblingImport/SiblingImportMerge.cs) beside it; [GitPass](../../src/Shared/Sync/Git/GitPass.cs) runs it, and [NativeGitOperations](../../src/Shared/Sync/Git/NativeGitOperations.cs) seeds a new clone. It follows multi-app sync's steps and their [base rule](multi-app-sync.md#the-merge-base-is-the-commit-a-trailer-names-found-through-every-parent).
+
+The import runs only where `Create`'s [`importsSiblingBranch`](#public-interface) is on: the desktop, and not the phone, because [the phone never fetches the Obsidian branch](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository). On `memoria-todo` the sibling is `memoria-obsidian`.
+
+1. **The import runs after the pass's merge and before its one push**, so a pass pushes once. Multi-app sync's steps push before importing too; the remote ends with the same commits.
+2. **No `memoria-obsidian` on the remote: no import.**
+3. **Find each side's newest trailer.** Walk each branch's history through every parent, stopping each path at its first commit with a `Memoria-Synced-Peer` trailer for the other branch. Of the commits those trailers name, the newest, which all the others come before, is that side's trailer. A walk reads commits only, never files.
+4. **Pick the base.** With `a` the `memoria-todo` commit the sibling's trailer names, `c` the commits carrying this branch's trailer, and `b` the `memoria-obsidian` commit that trailer names: the base is `a`'s files when `a` exists and is one of `c`, comes after one of them, or this branch has no trailer; else `b`'s files; else no files. `c` holds more than one commit when two desktops imported the same `b`, and the [contract](multi-app-sync.md#the-merge-base-is-the-commit-a-trailer-names-found-through-every-parent) counts each of them. A base commit the clone doesn't have, or two trailers in no order, logs a Warning and uses no files.
+5. **Nothing new: no commit.** When the sibling's files that Contacts holds are the same as the base's, the import stops.
+6. **Merge each file Contacts holds** through the same registration as a branch merge, with the base as the common version, this branch as local, and the sibling as remote, so the sibling wins a field both changed, as [multi-app sync's contract](multi-app-sync.md#shared-autocomplete-files-sync-two-way-across-branches-without-ping-pong) requires. Task files, `.autocomplete/expandTemplates/`, and every other file Contacts doesn't hold are never read or written.
+7. **Commit, even when no file changed**, so the next base moves forward. The message is `Import .autocomplete/ from memoria-obsidian`, then a blank line, then `Memoria-Synced-Peer: memoria-obsidian <sha>`, naming the sibling's tip. The author is the device name.
+
+The trailer is read only in the [contract's exact form](multi-app-sync.md#public-interface). A push the remote rejects makes the pass merge and import again; the second import finds the first one's trailer, so it has nothing new and makes no second commit.
+
+A contact file that can't be read, on either side, stops the import with no commit and no trailer. The status names the file with the reason it can't be read, and says when it needs a newer app version, as for any [contact file](#sync-manages-contact-files-through-contacts-rules); the rest of the pass still pushes, and the next pass tries again.
+
+**A new clone starts with the sibling's contacts.** When a clone starts `memoria-todo` with no commits, because the remote has neither `memoria-todo` nor the old branch, and the remote has `memoria-obsidian`, Sync writes the sibling's contact files into the clone, uncommitted, before the preparation step, so the desktop adds no example contacts that would then reach the Obsidian plugin. The first pass commits them, then imports with no base, which changes nothing and records the trailer. This is a decision to confirm.
+
+Cost: the desktop's clone also downloads and keeps the vault's notes and attachments, since the git library [can't fetch only some files](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository), and the first walk reads every commit of `memoria-obsidian`.
+
+Logging: Information when an import commits, with the sibling's commit, and when a new clone starts with the sibling's contacts; Debug for the base chosen and why, and for nothing new; a Warning for the fallback to no files. A contact file that stops the import gets the pass's Warning for each skipped file, with its reason, so it's logged once.
 
 ### Configure keeps the selected clone or makes a new one
 
@@ -139,7 +201,7 @@ Also proposed, each a decision to confirm:
 - Every pass that has nothing to push still checks writable access through `git-receive-pack` before reporting
   success. A previous successful receipt does not prove that the host still grants write access. This adds an
   SSH command/connection to otherwise idle passes; that cost is a low-risk decision to confirm.
-- On an empty repository, the first commit goes to a branch named `main`.
+- On an empty repository, the first commit goes to a branch named [`memoria-todo`](#sync-uses-the-memoria-todo-branch-and-moves-a-clone-off-main-once).
 - Each app gives Sync a device-only data folder for its private key and trusted host keys, separate from the task clone. On the desktop, it's under `%LocalAppData%`, apart from Velopack's install folder, so updating or uninstalling leaves it.
 
 The supplied device folder must be outside the selected task clone. Sync rejects an already selected clone that
@@ -265,7 +327,7 @@ The table lists what Sync could take from the outer files, and where it comes fr
 | Setting | Where Sync gets it now |
 | --- | --- |
 | Commit author: `user.name` and `user.email` | Sync names the device on each commit it makes ([ManagedCommit](../../src/Shared/Sync/Git/ManagedCommit.cs), [DomainMerge](../../src/Shared/Sync/Git/DomainMerge.cs)). The log lines libgit2 adds on its own under `.git/logs` name `unknown`; nothing reads them. |
-| First branch: `init.defaultBranch` | Sync takes the remote's default branch, or `main` on an empty remote ([GitPass](../../src/Shared/Sync/Git/GitPass.cs)). |
+| First branch: `init.defaultBranch` | Sync always makes [`memoria-todo`](#sync-uses-the-memoria-todo-branch-and-moves-a-clone-off-main-once), on an empty remote too ([GitPass](../../src/Shared/Sync/Git/GitPass.cs), [NativeGitOperations](../../src/Shared/Sync/Git/NativeGitOperations.cs)). |
 | Line endings, attributes, and ignore rules | Only the clone's own `.git/config` and any attribute or ignore file it names (`core.attributesfile`, `core.excludesfile`), the `.gitattributes` and `.gitignore` files in the clone, committed or not, and the clone's own `.git/info` files. Sync writes none of these settings, so without them files travel byte for byte. |
 | Trusted folders: `safe.directory` | Nowhere. libgit2's [own ownership rules](https://github.com/libgit2/libgit2/blob/5853918c4c6a7b12f8becf4bd11ff4362ebb9020/src/libgit2/repository.c#L645-L650) then decide which clone owners it accepts: mainly the current user; see [Failure modes](#failure-modes). |
 | The receipt and the origin | Unchanged: they already live in the clone's own `.git/config`. |
@@ -407,7 +469,18 @@ ISyncService SyncService.Create(
 ```
 
 App supplies and wires all arguments. Creation validates arguments and creates the service, with no I/O or worker
-started. The interval is positive or null: App supplies 30 minutes on desktop and null on Android. There is no public
+started. The interval is positive or null: App supplies 30 minutes on desktop and null on Android.
+
+For [multi-app sync](#autocomplete-files-cross-between-the-two-apps-branches), a decision to confirm, since
+[the phone never fetches the Obsidian branch](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository):
+`Create` takes one more argument after `periodicInterval`, before the logger the code already takes last. The desktop
+passes true, Android false.
+
+```csharp
+    bool importsSiblingBranch,   // Whether passes fetch memoria-obsidian and import its .autocomplete/ files.
+```
+
+There is no public
 Git adapter, host-pin override, worker setting, or test-only construction switch. Setup rejects unsupported SSH
 addresses and invalid names or paths before side effects. It never runs installed Git to perform client operations.
 Windows absolute drive paths are local paths, not SSH addresses; rejecting them must not exclude valid
@@ -431,7 +504,9 @@ successful writable sync: Configure then awaits `SyncNowAsync`, which verifies p
 new local commits.
 A failed first sync leaves the selected clone available for offline work and setup retry. A detached HEAD,
 non-default branch, or unfinished Git operation is reported before changing task files or making commits, rather
-than silently switching branches or discarding work. This safety refusal is a decision to confirm.
+than silently switching branches or discarding work. This safety refusal is a decision to confirm. Proposed for
+multi-app sync: "non-default branch" becomes any branch other than `memoria-todo` and the
+[old branch](#sync-uses-the-memoria-todo-branch-and-moves-a-clone-off-main-once), which the pass renames.
 
 The approved supporting [Tasks contracts](tasks.md#step-5-publishes-small-capabilities-without-growing-task-operations)
 and the platform's [synced repository](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload)
@@ -595,6 +670,38 @@ public sealed class SyncRequests : System.IDisposable
 }
 ```
 
+### The desktop moves Sync's device files through one more helper
+
+Status: Implemented for [multi-app sync](multi-app-sync.md#both-apps-share-one-device-folder-and-ssh-key-on-desktop), its slice 1, in [SyncDeviceFiles.cs](../../src/Shared/Sync/SyncDeviceFiles.cs). A decision to confirm, taken while you were away: the [desktop's move to the shared device folder](desktop/README.md#both-apps-share-one-device-folder-on-this-pc) joins two `known-hosts.json` files, and only Sync knows their format.
+
+Sync publishes the names of its two device files and the join, so the desktop's composition root moves them without a second copy of either. [DeviceMetadata](../../src/Shared/Sync/Setup/DeviceMetadata.cs) uses the same names. Ruled out: the composition root reading `known-hosts.json` itself, which copies the format, and keeping the shared file while setting the old one aside, which loses hosts the user trusted.
+
+```csharp
+namespace Memoria.ToDo.Shared.Sync;
+
+/// The files Sync keeps in the device folder, for an app that moves them to another folder.
+public static class SyncDeviceFiles
+{
+    /// The hosts the user trusted: "known-hosts.json".
+    public const string KnownHosts = "known-hosts.json";
+
+    /// This device's name: "device-name.txt".
+    public const string DeviceName = "device-name.txt";
+
+    /// Writes into intoFile, whole, every host of both trust files; for a host and port both list,
+    /// as Sync compares them, intoFile's keys win. fromFile is left as it was. Throws
+    /// InvalidDataException when either file has an unknown version or a malformed entry, and the
+    /// IOException of a failed read, changing nothing. Throws ArgumentNullException for a null argument.
+    public static void JoinKnownHosts(
+        Memoria.ToDo.Shared.Platform.IFileSystem files,
+        string fromFile,
+        string intoFile,
+        Serilog.ILogger logger);
+}
+```
+
+It logs at Debug how many hosts each file gave the result. The caller logs the join itself, as the desktop's move says.
+
 ### Implementation and focused checks
 
 The never-merged proof is `proofs` at `773bda795e4334dd2d64ad70bd1673f9b521a44b`:
@@ -683,6 +790,8 @@ are decided; the list after the table says which.
 | The clone can't be written, such as on a full disk | Error | The error's details; sync retries |
 | The clone's folder belongs to an account libgit2's ownership check doesn't accept | Error | The details say the current user doesn't own the folder. Clone again in Configure, or make the current user the folder's owner |
 | A failure Sync doesn't recognize, such as a dependency disposed while the service isn't stopping | Error | The error's details; sync retries with the [existing backoff](#on-the-desktop-sync-runs-soon-after-a-change-and-every-30-minutes) |
+| Proposed: the old branch is checked out, but the clone already has a `memoria-todo` branch | Error, before any change | The details name both branches; the user picks one with git |
+| Proposed: a contact file can't be read during the [import from `memoria-obsidian`](#autocomplete-files-cross-between-the-two-apps-branches) | Error; the rest of the sync completes | The status names the file; no import is recorded until it reads |
 
 On the desktop, being offline and errors show as [Shell](desktop/shell.md#sync-stays-quiet-unless-something-is-wrong) decides.
 
@@ -846,6 +955,29 @@ The options below were considered and rejected, grouped by decision. The git and
   - **Sync publishes the key's SSH form and the saved selection, and a new shared project holds the status words and
     the pass requests**: Sync's interface would keep no screen helpers, but it adds a project and a module map row for
     about 150 lines.
+- For multi-app sync, which branch a clone moves to:
+  - **A branch name in settings**: the two apps must agree on fixed names to find each other's branch.
+  - **Changing the remote's default branch to `memoria-todo`**: each host has its own interface for it, outside git,
+    and older app versions follow the default.
+  - **Deleting the old branch once moved**: devices with an older app would lose the branch they sync.
+- Which `.autocomplete/` files cross between the apps' branches:
+  - **`expandTemplates/` too, as whole files**: Memoria-ToDo doesn't read them yet and has no merge rule for them,
+    and multi-app sync says it [leaves them untouched](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository).
+  - **A `switch` on the path in a new import step**: the branch merge's registration already sends Contacts' files to
+    Contacts' merge, so the import reuses it.
+- Proposed, what happens to commits an older app pushes to the old branch:
+  - **Mirror both ways, pushing `memoria-todo` to the old branch too**: the old branch would then lack
+    `autocomplete/contacts/`, so older apps would show no contacts, and their own contact edits would read as additions
+    to an empty folder.
+  - **Ignoring the old branch**: edits from a device not yet updated would never reach the others, with nothing telling
+    the user.
+- Proposed, how long passes move old contact files:
+  - **Once, at a clone's first pass after the update**: an old file arriving later would stay in the old folder, where
+    this app no longer reads it.
+  - **Never; failing the pass and naming the old files**: every device would need a hand move.
+- Proposed, how a new clone keeps example contacts from reaching the Obsidian plugin:
+  - **One-click pairing passes no preparation step**: a clone made with plain Clone would still get examples.
+  - **Accepting the examples**: the user would delete example contacts in both apps.
 
 ## Open questions
 

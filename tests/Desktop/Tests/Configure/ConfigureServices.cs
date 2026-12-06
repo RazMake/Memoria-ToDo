@@ -28,6 +28,7 @@ internal sealed class ConfigureServices
     public FakeMcpServerStatus McpServer { get; } = new();
     public FakeKeepAwakeStatus KeepAwake { get; } = new();
     public FakeRepositoryExamples Examples { get; } = new();
+    public FakeSharedRepositories SharedRepositories { get; } = new();
     public ITaskStore Store { get; }
     public ISharedTaskSettings Settings { get; }
 
@@ -35,5 +36,5 @@ internal sealed class ConfigureServices
     public InMemoryLogSink Log { get; } = new();
 
     public IConfigureWindow Create() =>
-        ConfigureWindow.Create(StartWithWindows, Settings, Sync, SetupActions, CloseWindowKeys, Theme, Updates, McpServer, SaveKeys, KeepAwake, Examples, Log.CreateLogger());
+        ConfigureWindow.Create(StartWithWindows, Settings, Sync, SetupActions, CloseWindowKeys, Theme, Updates, McpServer, SaveKeys, KeepAwake, Examples, SharedRepositories, Log.CreateLogger());
 }

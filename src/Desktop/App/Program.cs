@@ -62,6 +62,9 @@ internal static class Program
             var browser = new ShellDefaultBrowser();
             var deviceFolder = DeviceFolder();
             var appLog = log.ForModule("App");
+            // The identity files (key, trusted hosts, device name) live in the folder both apps share; everything else stays in deviceFolder.
+            var sharedFolder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Memoria");
+            DeviceFolderMove.Run(files, deviceFolder, sharedFolder, appLog);
             // Load calls this only after the whole composition is built, when the reloads exist; they need Sync, which needs this selection.
             var repositories = SavedRepositorySelection.Create(
                 files,
@@ -84,13 +87,17 @@ internal static class Program
                 tasks.Synchronization,
                 contacts.Files,
                 files,
-                new WindowsDeviceKeyStore(files, new WindowsUserProtection(), deviceFolder),
+                new WindowsDeviceKeyStore(files, new WindowsUserProtection(), sharedFolder),
                 repositories,
                 TimeProvider.System,
-                deviceFolder,
+                sharedFolder,
                 Environment.MachineName,
                 TimeSpan.FromMinutes(30),
+                importsSiblingBranch: true,
                 log.ForModule("Sync"));
+            // Records this app's clone in the shared repositories.json; Sync's setup keeps it alive and calls it on every change.
+            var repositoriesFile = new RepositoriesFile(files, System.IO.Path.Combine(sharedFolder, "repositories.json"), appLog);
+            _ = new RepositoriesRecorder(sync.Setup, repositoriesFile);
             // The watch starts only when the selection loads, after Sync exists.
             handEdits = new HandEditSyncWait(sync, contacts.Files, TimeProvider.System, appLog);
             reloads = new CloneReloads(new WindowsFolderWatcher(), repository, handEdits, TimeProvider.System, appLog);
@@ -139,6 +146,7 @@ internal static class Program
                     saveKeys,
                     keepAwake,
                     new RepositoryExamples(files, tasks.Synchronization.Files, contacts.Files, ExampleBundle.Read(), appLog),
+                                        repositoriesFile,
                     log.ForModule("Configure")),
                 logs,
                 updates,

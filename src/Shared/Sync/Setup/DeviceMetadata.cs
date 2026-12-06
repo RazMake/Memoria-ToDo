@@ -14,9 +14,9 @@ internal sealed class DeviceMetadata(IFileSystem files, string folder, string de
 
     public string DefaultName => defaultName;
 
-    public string KnownHostsPath { get; } = Path.Combine(folder, "known-hosts.json");
+    public string KnownHostsPath { get; } =     Path.Combine(folder, SyncDeviceFiles.KnownHosts);
 
-    private string NamePath { get; } = Path.Combine(folder, "device-name.txt");
+        private string NamePath { get; } = Path.Combine(folder, SyncDeviceFiles.DeviceName);
 
     /// <summary>The saved name, or the app's default when none is saved; read once, then cached.</summary>
     public string LoadName()

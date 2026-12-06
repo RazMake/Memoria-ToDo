@@ -54,6 +54,10 @@ Memoria.ToDo.Shared.Sync.RsaSignatureAlgorithm.Sha256 = 0 -> Memoria.ToDo.Shared
 Memoria.ToDo.Shared.Sync.RsaSignatureAlgorithm.Sha512 = 1 -> Memoria.ToDo.Shared.Sync.RsaSignatureAlgorithm
 Memoria.ToDo.Shared.Sync.SavedRepositorySelection
 Memoria.ToDo.Shared.Sync.SshRsaPublicKey
+Memoria.ToDo.Shared.Sync.SyncDeviceFiles
+const Memoria.ToDo.Shared.Sync.SyncDeviceFiles.DeviceName = "device-name.txt" -> string!
+const Memoria.ToDo.Shared.Sync.SyncDeviceFiles.KnownHosts = "known-hosts.json" -> string!
+static Memoria.ToDo.Shared.Sync.SyncDeviceFiles.JoinKnownHosts(Memoria.ToDo.Shared.Platform.IFileSystem! files, string! fromFile, string! intoFile, Serilog.ILogger! logger) -> void
 Memoria.ToDo.Shared.Sync.SyncFailure
 Memoria.ToDo.Shared.Sync.SyncFailure.Authentication = 1 -> Memoria.ToDo.Shared.Sync.SyncFailure
 Memoria.ToDo.Shared.Sync.SyncFailure.ChangedHostKey = 3 -> Memoria.ToDo.Shared.Sync.SyncFailure
@@ -84,4 +88,4 @@ static Memoria.ToDo.Shared.Sync.SshRsaPublicKey.Blob(System.Security.Cryptograph
 static Memoria.ToDo.Shared.Sync.SyncStatusText.Details(Memoria.ToDo.Shared.Sync.ISyncStatus! status) -> string?
 static Memoria.ToDo.Shared.Sync.SyncStatusText.IsFailure(Memoria.ToDo.Shared.Sync.ISyncStatus! status) -> bool
 static Memoria.ToDo.Shared.Sync.SyncStatusText.LastSync(Memoria.ToDo.Shared.Sync.ISyncStatus! status) -> string!
-static Memoria.ToDo.Shared.Sync.SyncService.Create(Memoria.ToDo.Shared.Platform.ISyncedRepository! repository, Memoria.ToDo.Shared.Tasks.ITaskSynchronization! tasks, Memoria.ToDo.Shared.Contacts.IContactFileRules! contacts, Memoria.ToDo.Shared.Platform.IFileSystem! files, Memoria.ToDo.Shared.Sync.IDeviceKeyStore! keys, Memoria.ToDo.Shared.Sync.IRepositorySelection! repositories, System.TimeProvider! time, string! deviceFolder, string! defaultDeviceName, System.TimeSpan? periodicInterval, Serilog.ILogger! logger) -> Memoria.ToDo.Shared.Sync.ISyncService!
+static Memoria.ToDo.Shared.Sync.SyncService.Create(Memoria.ToDo.Shared.Platform.ISyncedRepository! repository, Memoria.ToDo.Shared.Tasks.ITaskSynchronization! tasks, Memoria.ToDo.Shared.Contacts.IContactFileRules! contacts, Memoria.ToDo.Shared.Platform.IFileSystem! files, Memoria.ToDo.Shared.Sync.IDeviceKeyStore! keys, Memoria.ToDo.Shared.Sync.IRepositorySelection! repositories, System.TimeProvider! time, string! deviceFolder, string! defaultDeviceName, System.TimeSpan? periodicInterval, bool importsSiblingBranch, Serilog.ILogger! logger) -> Memoria.ToDo.Shared.Sync.ISyncService!

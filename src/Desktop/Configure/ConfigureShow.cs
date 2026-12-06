@@ -30,6 +30,7 @@ internal sealed class ConfigureShow : IConfigureWindow
     private readonly IMcpServerStatus _mcpServer;
     private readonly IKeepAwakeStatus _keepAwake;
     private readonly IRepositoryExamples _examples;
+    private readonly ISharedRepositories _sharedRepositories;
     private readonly ILogger _logger;
     private Window? _open;
     private Action? _refreshOpen;
@@ -38,7 +39,7 @@ internal sealed class ConfigureShow : IConfigureWindow
     public ConfigureShow(
         IStartWithWindows startWithWindows, ISharedTaskSettings settings, ISyncService sync, ISetupActions setupActions,
         CloseWindowKeys closeWindowKeys, ITheme theme, IUpdateStatus updates, IMcpServerStatus mcpServer, SaveKeys saveKeys,
-        IKeepAwakeStatus keepAwake, IRepositoryExamples examples, ILogger logger)
+        IKeepAwakeStatus keepAwake, IRepositoryExamples examples, ISharedRepositories sharedRepositories, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(startWithWindows);
         ArgumentNullException.ThrowIfNull(settings);
@@ -51,8 +52,10 @@ internal sealed class ConfigureShow : IConfigureWindow
         ArgumentNullException.ThrowIfNull(saveKeys);
         ArgumentNullException.ThrowIfNull(keepAwake);
         ArgumentNullException.ThrowIfNull(examples);
+        ArgumentNullException.ThrowIfNull(sharedRepositories);
         ArgumentNullException.ThrowIfNull(logger);
         _examples = examples;
+        _sharedRepositories = sharedRepositories;
         _updates = updates;
         _aiAssistants = new AiAssistantsSetting(mcpServer, setupActions, logger);
         _mcpServer = mcpServer;
@@ -147,7 +150,7 @@ internal sealed class ConfigureShow : IConfigureWindow
                 owner => ExamplesDialog.Show(owner, _aiAssistants, _closeWindowKeys, _logger)));
         var delay = new DeletionDelayRow(_settings, _logger);
         var ui = new SyncUi(sync, setupActions, _notices.Post, _logger);
-        var syncSettings = new SyncSettingsSection(ui, _examples, delay, _theme);
+        var syncSettings = new SyncSettingsSection(ui, _examples, _sharedRepositories, delay, _theme);
         var sections = new Accordion(
             _theme,
             ("Application", application),

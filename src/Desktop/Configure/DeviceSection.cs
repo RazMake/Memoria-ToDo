@@ -14,7 +14,7 @@ internal sealed class DeviceSection : StackPanel
 {
     private const string ForgetKeyText =
         "Delete this device's SSH key? Sync stops until you generate a new key and add it at your repository's host. "
-        + "The old key stays listed at the host until you remove it there.";
+        + "The old key stays listed at the host until you remove it there. Other Memoria apps on this PC use this key too.";
 
     private readonly SyncUi _ui;
     private readonly DeviceActions _actions;

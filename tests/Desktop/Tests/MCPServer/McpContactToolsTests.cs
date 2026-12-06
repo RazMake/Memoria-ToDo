@@ -40,7 +40,7 @@ public class McpContactToolsTests
     public async Task list_contacts_names_the_files_that_could_not_be_read_with_their_reason()
     {
         await using var app = WithTeam();
-        app.Files.Seed(McpHarness.Clone, "autocomplete/contacts/broken.json", "this is not json");
+        app.Files.Seed(McpHarness.Clone, TestContactStore.Folder + "/broken.json", "this is not json");
         app.Contacts.UseRepositoryFolder(McpHarness.Clone);
 
         var answer = await app.OkAsync("list_contacts");

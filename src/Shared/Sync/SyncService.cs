@@ -15,6 +15,7 @@ public static class SyncService
     /// <param name="deviceFolder">A full path outside every repository clone, for the device name and trusted hosts.</param>
     /// <param name="defaultDeviceName">The device name used until the user saves another.</param>
     /// <param name="periodicInterval">How often to sync when idle, or null for no periodic sync.</param>
+    /// <param name="importsSiblingBranch">Whether passes fetch memoria-obsidian and import its contact files; the desktop's true, the phone's false.</param>
     /// <param name="logger">Where the service writes its log entries.</param>
     public static ISyncService Create(
         ISyncedRepository repository,
@@ -27,10 +28,11 @@ public static class SyncService
         string deviceFolder,
         string defaultDeviceName,
         TimeSpan? periodicInterval,
+        bool importsSiblingBranch,
         ILogger logger)
     {
         var worker = new OwnedWorker();
-        return Create(repository, tasks, contacts, files, keys, repositories, time, deviceFolder, defaultDeviceName, periodicInterval, new NativeGitOperations(repository, tasks, contacts, time, worker, logger), worker, logger);
+        return Create(repository, tasks, contacts, files, keys, repositories, time, deviceFolder, defaultDeviceName, periodicInterval, new NativeGitOperations(repository, tasks, contacts, files, time, worker, importsSiblingBranch, logger), worker, logger);
     }
 
     internal static ISyncService Create(

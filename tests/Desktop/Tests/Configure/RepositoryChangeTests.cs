@@ -28,7 +28,7 @@ public class RepositoryChangeTests : IDisposable
     public RepositoryChangeTests()
     {
         _ui = new SyncUi(_sync, _actions, post => post(), _log.CreateLogger());
-        _change = new RepositoryChange(_ui, _examples, () => _changed++);
+        _change = new RepositoryChange(_ui, _examples, new FakeSharedRepositories(), () => _changed++);
         _examples.Added = false; // A clone that already holds files; the examples tests set it.
     }
 
@@ -618,7 +618,7 @@ public class RepositoryChangeTests : IDisposable
     {
         var unreadable = new ThrowingSetupSync(new InvalidDataException("Setup file is damaged."));
         using var ui = new SyncUi(unreadable, new FakeSetupActions(), post => post(), Serilog.Core.Logger.None);
-        var change = new RepositoryChange(ui, new FakeRepositoryExamples(), () => { });
+        var change = new RepositoryChange(ui, new FakeRepositoryExamples(), new FakeSharedRepositories(), () => { });
 
         var failure = Record.Exception(change.Refresh);
 

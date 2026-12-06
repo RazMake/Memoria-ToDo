@@ -7,7 +7,7 @@ using Serilog;
 namespace Memoria.ToDo.Shared.Sync;
 
 /// <summary>The LibGit2Sharp and SSH.NET implementation of <see cref="IGitOperations"/>. Its native calls run on the caller's worker thread.</summary>
-internal sealed class NativeGitOperations(ISyncedRepository repository, ITaskSynchronization tasks, IContactFileRules contacts, TimeProvider time, OwnedWorker worker, ILogger logger) : IGitOperations
+internal sealed class NativeGitOperations(ISyncedRepository repository, ITaskSynchronization tasks, IContactFileRules contacts, IFileSystem files, TimeProvider time, OwnedWorker worker, bool importsSiblingBranch, ILogger logger) : IGitOperations
 {
     private const string SyncedKey = "memoria.lastSuccessfulSync";
     private const string FingerprintKey = "memoria.deviceKeyFingerprint";
@@ -86,10 +86,7 @@ internal sealed class NativeGitOperations(ISyncedRepository repository, ITaskSyn
             }
 
             started = true;
-            Repository.Clone(address.Text, folder, new CloneOptions
-            {
-                FetchOptions = { OnTransferProgress = _ => !cancellationToken.IsCancellationRequested },
-            });
+            CloneAppBranch(address, folder, cancellationToken);
             WriteAccessCheck.Run(address);
             return true;
         }, () =>
@@ -101,9 +98,54 @@ internal sealed class NativeGitOperations(ISyncedRepository repository, ITaskSyn
         });
     }
 
+    // Not Repository.Clone, which fetches every branch: only memoria-todo, the old branch, and, where the import is on, memoria-obsidian
+    // come down. The clone starts on memoria-todo, made from the old branch when the remote lacks it, or with no commits when the
+    // remote has neither; then the sibling's contact files, if any, are written uncommitted, so the first pass commits them.
+    // The old contact files move before the preparation step sees the folder.
+    private void CloneAppBranch(SshAddress address, string folder, CancellationToken token)
+    {
+        Repository.Init(folder);
+        using var repo = new Repository(folder);
+        var remote = repo.Network.Remotes.Add("origin", address.Text);
+        var branches = RemoteBranches.Read(repo.Network.ListReferences(remote), repo.Head.FriendlyName, importsSiblingBranch);
+        branches.Fetch(repo, token);
+
+        repo.Refs.Add("HEAD", $"refs/heads/{SyncBranches.AppBranch}", allowOverwrite: true);
+        var source = branches.HasAppBranch ? SyncBranches.AppBranch : branches.OldBranch;
+        if (source is null)
+        {
+            logger.Debug("The remote has no branch to start {Branch} from, so the new clone starts it with no commits", SyncBranches.AppBranch);
+            if (branches.HasSiblingBranch)
+            {
+                SeedFromSibling(repo);
+            }
+
+            return;
+        }
+
+        var tip = repo.Branches[$"origin/{source}"].Tip;
+        repo.Refs.Add($"refs/heads/{SyncBranches.AppBranch}", tip.Id);
+        repo.Reset(ResetMode.Hard, tip);
+        logger.Debug("The new clone starts {Branch} from origin/{Source}", SyncBranches.AppBranch, source);
+        new LegacyContactFiles(repo, contacts, files, logger).Move();
+    }
+
+    // Writes the sibling's contact files into the working folder, uncommitted, so the preparation step sees a clone that has contacts.
+    private void SeedFromSibling(Repository repo)
+    {
+        var tip = repo.Branches[$"origin/{SyncBranches.SiblingBranch}"].Tip;
+        var held = HeldContactFiles.Read(tip, contacts);
+        foreach (var (path, content) in held)
+        {
+            WorkingTree.Write(files, repo, path, content);
+        }
+
+        logger.Information("The new clone starts with {Count} contact files from {Sibling} commit {Commit}", held.Count, SyncBranches.SiblingBranch, tip.Sha);
+    }
+
     public async Task<GitPassResult> RunPass(GitConnection connection, string folder, CancellationToken cancellationToken)
     {
-        var pass = new GitPass(repository, tasks, contacts, time, folder, connection, logger, cancellationToken);
+        var pass = new GitPass(repository, tasks, contacts, files, time, folder, connection, importsSiblingBranch, logger, cancellationToken);
         try
         {
             return await Run(connection, cancellationToken, pass.Run).ConfigureAwait(false);

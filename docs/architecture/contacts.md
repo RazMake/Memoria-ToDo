@@ -22,16 +22,16 @@ These modules use it:
 | Desktop [Task list](desktop/task-list.md#mentions-show-each-contacts-current-details) and [Android Task list](android/task-list.md#mentions-show-each-contacts-current-details) | The live text of each mention they show, and the editors' contacts; and, proposed on the desktop, the contact a search word such as `@anap` names |
 | Each app's composition root | Creating the store |
 
-### The clone keeps contacts in group files under `autocomplete/contacts/`
+### The clone keeps contacts in group files under `.autocomplete/contacts/`
 
 | Path | What it holds |
 | --- | --- |
-| `autocomplete/contacts/<group>.json` | One group of contacts: `{ "version": 1, "position": 1000, "members": [ ... ] }` |
-| `autocomplete/contacts/me.json` | The user's own contact: `{ "version": 1, "position": 100, "details": { ... } }` |
-| `autocomplete/contacts/dataTypes/careerPaths.json`, `pronouns.json` | One [data type](#key-fields-choose-from-the-users-data-type-files): the entries a key field chooses from, `{ "version": 1, "pronouns": [ ... ] }` with the list named after the file |
-| `autocomplete/contacts/dataTypes/mentionTemplates.json` | The [mention templates](#mention-templates-come-from-a-synced-file): `{ "version": 1, "templates": [ ... ] }` |
+| `.autocomplete/contacts/<group>.json` | One group of contacts: `{ "version": 1, "position": 1000, "members": [ ... ] }` |
+| `.autocomplete/contacts/me.json` | The user's own contact: `{ "version": 1, "position": 100, "details": { ... } }` |
+| `.autocomplete/dataTypes/careerPaths.json`, `pronouns.json` | One [data type](#key-fields-choose-from-the-users-data-type-files): the entries a key field chooses from, `{ "version": 1, "pronouns": [ ... ] }` with the list named after the file |
+| `.autocomplete/dataTypes/mentionTemplates.json` | The [mention templates](#mention-templates-come-from-a-synced-file): `{ "version": 1, "templates": [ ... ] }` |
 
-- **Every `.json` file directly in `autocomplete/contacts/` is a group**, named by its file name without `.json`. Files in its subfolders, such as `dataTypes/`, aren't groups. `me.json` is the user's own group, named "me", with one contact.
+- **Every `.json` file directly in `.autocomplete/contacts/` is a group**, named by its file name without `.json`. Files in its subfolders aren't groups. `me.json` is the user's own group, named "me", with one contact.
 - **The user decided a group's name is its file name exactly, case included.** On a file system that tells case apart, `team.json` and `Team.json` load as two groups, though their headings may look alike. Every call that names a group, such as Save, Delete, and MoveGroup, finds only the group with exactly that name. Only the [team check](#team-groups-show-more-fields) and the check for the user's own group ignore case. The user decided `Me.json` is the user's own group too, named "Me". Proposed, a decision to confirm: when more than one file is the user's own group, such as `me.json` and `Me.json`, each is skipped and reported as another file that differs only in case, so the user has no own contact until one is renamed.
 - **Group files, data type files, and the templates file hold a required `version`, starting at 1**, the user's choice, as task files do. The user decided on December 3, 2026 that making the alias the identity keeps every contact file at version 1, since the app [reads only aliases](#the-app-reads-only-aliases-and-converts-nothing) and has no older format to tell apart. A file with a newer version is skipped, left unchanged, and reported as needing a newer app. A file with no version, or one that isn't a whole number from 1 up, is skipped. The platform's [version rule](modules.md#stores-share-one-json-style-and-one-set-of-file-rules) checks it.
 - **The clone has contacts when at least one group file exists**, the user's choice: the desktop app [offers Contacts](desktop/shell.md#four-global-shortcuts-and-the-tray-menu-open-the-apps-four-functions) only then. Proposed, a decision to confirm: a group file that's skipped still counts, so the window can say why it's skipped; data type and templates files alone don't count. Contacts checks again whenever it loads, and raises Changed when the answer changes.
@@ -63,6 +63,22 @@ The user confirmed how the app writes a group file, so a saved file's diff shows
 - **In the platform's [JSON style](modules.md#stores-share-one-json-style-and-one-set-of-file-rules)**, with the group's members sorted by `fullName`, then `alias`, ignoring case.
 - **Empty fields are left out, and fields Contacts doesn't know are kept as they are**, in a contact or at a file's top.
 - **Fields come in one fixed order**, the user's choice. At a file's top: `version`, `position`, then `members` or `details`, then unknown fields, with `version` first as in `settings.json` and `tags.json`. In a contact: the table's order, `alias` first and `employeeId` second as the user decided, then unknown fields in the order the file had them. So the first save of a hand-written file may reorder its fields once.
+
+### The shared `.autocomplete/` folder holds the contact files
+
+Status: Implemented, slice 2 of [multi-app sync](multi-app-sync.md#each-app-syncs-on-its-own-branch-in-the-same-repository), so the Obsidian plugin reads the same files. Before it, the contact files lived under `autocomplete/contacts/`:
+
+| Old path | Current path |
+| --- | --- |
+| `autocomplete/contacts/<group>.json`, `me.json` | `.autocomplete/contacts/<group>.json`, `me.json` |
+| `autocomplete/contacts/dataTypes/careerPaths.json`, `pronouns.json` | `.autocomplete/dataTypes/careerPaths.json`, `pronouns.json` |
+| `autocomplete/contacts/dataTypes/mentionTemplates.json` | `.autocomplete/dataTypes/mentionTemplates.json` |
+
+- **The files' contents, rules, and merges didn't change.**
+- **Contacts keeps the one home for the layout**, [ContactLayout](../../src/Shared/Contacts/Files/ContactLayout.cs). The other code that names the folder reads it from there, or from `FolderName`.
+- **Contacts maps each old file to its current path**, through `CurrentPathOf` in its [file rules](#public-interface). It maps only the files above: the group files, and the data type and templates files Contacts knows. Every other path, an unknown file in the old `dataTypes/` folder included, maps to nothing and stays where it is. Multi-app sync's plan moved the whole old `dataTypes/` folder; this keeps files the app never wrote out of the shared folder.
+- **`.autocomplete/expandTemplates/` isn't a contact file.** Contacts doesn't hold it, so Sync leaves it as the remote has it.
+- **[Sync moves the old files](sync.md#legacy-contact-files-move-to-autocomplete-in-every-pass)** and merges with them; Contacts never moves a file itself.
 
 ### Team groups show more fields
 
@@ -169,7 +185,7 @@ Proposed, each a decision to confirm:
 
 ### Key fields choose from the user's data type files
 
-The user decided that a key field's choices come from synced files the user writes by hand, with no editor for now, and the user already made them in `autocomplete/contacts/dataTypes/`. Each file a key field reads, listed below, is one data type; the folder also holds the [templates file](#mention-templates-come-from-a-synced-file), which isn't. A data type file is an object with a `version` and one list named after the file without `.json`, such as `{ "version": 1, "careerPaths": [ ... ] }`; the user chose this shape. The list holds objects, each with a unique `id` and any other properties that describe it, such as a career path's `name` and `short`, or a pronoun's `subject` and `object`. A key field stores an entry's `id`.
+The user decided that a key field's choices come from synced files the user writes by hand, with no editor for now, and the user already made them, now in `.autocomplete/dataTypes/`. Each file a key field reads, listed below, is one data type; the folder also holds the [templates file](#mention-templates-come-from-a-synced-file), which isn't. A data type file is an object with a `version` and one list named after the file without `.json`, such as `{ "version": 1, "careerPaths": [ ... ] }`; the user chose this shape. The list holds objects, each with a unique `id` and any other properties that describe it, such as a career path's `name` and `short`, or a pronoun's `subject` and `object`. A key field stores an entry's `id`.
 
 Today two fields are key fields: `careerPathKey` chooses from `careerPaths.json`, and `pronounsKey` from `pronouns.json`. `levelId` and `workingType` have no data type file, so they're plain text. On the desktop, [hand edits to these files and the templates file trigger sync](desktop/README.md#hand-edits-to-the-data-type-files-sync-after-30-quiet-seconds).
 
@@ -206,7 +222,7 @@ Proposed, each a decision to confirm:
 
 The user decided that the templates are a list in a synced file the user writes by hand, with no editor for now, and that Tab in the "@" list cycles through them. The user then asked that the "@" list start on the template used last, on every device that syncs.
 
-- **The file is `autocomplete/contacts/dataTypes/mentionTemplates.json`**, the user's choice: `{ "version": 1, "templates": ["{fullName}", "{fullName} ({careerPath.short})", "{firstName}"] }`. Its order is the order Tab cycles them in. It isn't a [data type](#key-fields-choose-from-the-users-data-type-files): no key field chooses from it.
+- **The file is `.autocomplete/dataTypes/mentionTemplates.json`**, the user's choice: `{ "version": 1, "templates": ["{fullName}", "{fullName} ({careerPath.short})", "{firstName}"] }`. Its order is the order Tab cycles them in. It isn't a [data type](#key-fields-choose-from-the-users-data-type-files): no key field chooses from it.
 - **A hand edit syncs on its own on the desktop**, as the [desktop app](desktop/README.md#hand-edits-to-the-data-type-files-sync-after-30-quiet-seconds) decides.
 - **With no file, the list is `["{fullName}"]`**, and nothing is reported. The user decided an empty file, of zero bytes, counts as no file.
 - **A template shows a time as `HH:mm`**, as [search](#search-matches-every-typed-word-in-any-field) does, the user's choice. Proposed, a decision to confirm: a date shows as `yyyy-MM-dd`.
@@ -430,7 +446,7 @@ public sealed record DataType(string KeyField, string RelativePath, bool Loaded,
 /// The contacts in the selected clone. Safe to call from any thread; runs one call at a time.
 public interface IContacts
 {
-    /// Whether the clone has at least one group file directly in autocomplete/contacts/, skipped or not. False with no clone.
+    /// Whether the clone has at least one group file directly in .autocomplete/contacts/, skipped or not. False with no clone.
     bool HasContactFiles { get; }
 
     /// Every loaded group, in display order; members by full name, then alias. Empty with no clone.
@@ -542,8 +558,14 @@ public interface IContactFileRules
     bool AffectsDataTypesOrTemplates(string relativePath);
 
     /// The folder that holds every contact file, relative to the clone with "/", such as
-    /// "autocomplete/contacts". The desktop's example writer checks it for any file.
+    /// ".autocomplete". The desktop's example writer checks it for any file.
     string FolderName { get; }
+
+    /// The path, relative to the clone with "/", where this old-layout contact file now belongs,
+    /// such as ".autocomplete/contacts/team.json" for "autocomplete/contacts/team.json"; null for any other path.
+    /// Throws ArgumentException for a rooted path or one with "." or ".." parts, as Holds does.
+    /// Sync calls it to move the old files: see the shared .autocomplete/ folder above.
+    string? CurrentPathOf(string relativePath);
 
     /// The merged bytes, or null when the merged file is deleted. Null means the side has no file.
     /// Throws InvalidDataException when a present side can't be read or needs a newer app;
@@ -551,6 +573,8 @@ public interface IContactFileRules
     byte[]? Merge(string relativePath, byte[]? basis, byte[]? local, byte[]? remote);
 }
 ```
+
+Adding the old paths to `Holds` was ruled out: Sync would then treat old and new files as two files that each merge on their own.
 
 For [Android delivery step 8](android/README.md#delivery-backlog), Contacts gains the [shared mention rules](#both-apps-share-their-mention-rules-through-contacts), using Rendering's [`Mention`](rendering.md#public-interface). The user decided `MentionRow`, `LiveMentions`, and `MentionChoices`; `ContactSearch` is decided by the session, a decision to confirm:
 
@@ -657,6 +681,7 @@ Each Task list keeps only the step that joins the two: `tasks.Search(search.Word
   - A reload's notices keep the [synced repository's rule](modules.md#the-synced-repository-gives-every-store-one-clone-one-lock-and-one-reload) and never throw `NoticeFailedException`.
 - **A sync deletes a contact being edited in the Contact list**: Save adds it back. This is an accepted risk, decided with the [Contact list](desktop/contact-list.md#failure-modes).
 - **A device still runs an app older than the [nickname](#a-nickname-falls-back-to-the-first-name)**: it keeps and merges `nickname` as an unknown field, so no data is lost, but its search ignores it. It reads a templates file that names `{nickname}` as naming an unknown field, so it skips the file, lists it in Sync's status, and offers only the default `{fullName}` until the device updates. Its mentions still show, rebuilt from their stored template only when that template is valid there; a mention stored with `{nickname}` shows its stored text.
+- **A device still runs an app older than the [shared `.autocomplete/` folder](#the-shared-autocomplete-folder-holds-the-contact-files)**: it keeps syncing the old branch and the old folder. Its edits still reach updated devices, through [Sync's bridge](sync.md#commits-an-older-app-pushes-to-the-old-branch-still-merge-in); updated devices' edits don't reach it until it updates.
 
 ## Ruled out
 

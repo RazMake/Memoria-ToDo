@@ -210,6 +210,8 @@ That is the existing selected-path file's home, not a new Sync subfolder: the fi
 copy or migration. The app-name value still comes from the build's Product property, not another literal.
 The existing draft and browser-data folders stay where they are. Sync enforces the
 [device-folder boundary](../sync.md#configure-keeps-the-selected-clone-or-makes-a-new-one) when accepting a clone.
+For multi-app sync, the device folder Sync gets is now `%LocalAppData%\Memoria`, shared with the Obsidian
+plugin, while the selected-path file stays here, as [below](#both-apps-share-one-device-folder-on-this-pc) says.
 
 The secure-key adapter implements [Sync's key port](../../../src/Shared/Sync/DeviceKeys/IDeviceKeyStore.cs), using
 the [approved Windows envelope](../sync.md#the-windows-key-file-is-encrypted-and-only-the-users-account-unlocks-it).
@@ -249,6 +251,32 @@ Proposed, each a decision to confirm:
   - **The tray icon.** The tray adapter in the composition root loads the same file, built into the composition root.
   - **The installer.** The [release workflow](../technology-stack.md#three-github-actions-workflows-check-pushes-run-every-test-and-publish-releases) passes the same file to Velopack's packing step ([vpk options](https://docs.velopack.io/reference/cli/content/vpk-windows)).
   - **The Android app's launcher icon.** Proposed, a decision to confirm, and built: the Android build makes it from the file's 256-pixel image, which must be stored as a PNG, as the [Android composition root](../android/platform.md#the-launcher-icon-is-made-from-the-desktops-icon-when-the-app-builds) says.
+
+### Both apps share one device folder on this PC
+
+Status: Implemented for [multi-app sync](../multi-app-sync.md#both-apps-share-one-device-folder-and-ssh-key-on-desktop), its slice 1, in [DeviceFolderMove](../../../src/Desktop/App/DeviceFolders/DeviceFolderMove.cs), [RepositoriesFile](../../../src/Desktop/App/DeviceFolders/RepositoriesFile.cs), and [RepositoriesRecorder](../../../src/Desktop/App/DeviceFolders/RepositoriesRecorder.cs).
+
+The Obsidian plugin and this app use one SSH key and one list of trusted hosts per PC, so the user registers one key. The composition root moves this device's identity to `%LocalAppData%\Memoria\` and leaves everything else in `%LocalAppData%\Memoria-ToDo\`:
+
+| Files | Owner | Home |
+| --- | --- | --- |
+| `device-key.json` | [WindowsDeviceKeyStore](../../../src/Desktop/App/DeviceKeys/WindowsDeviceKeyStore.cs) | `%LocalAppData%\Memoria\` |
+| `known-hosts.json`, `device-name.txt` | Sync's [DeviceMetadata](../../../src/Shared/Sync/Setup/DeviceMetadata.cs) | `%LocalAppData%\Memoria\` |
+| `repositories.json` | [RepositoriesFile](../../../src/Desktop/App/DeviceFolders/RepositoriesFile.cs), for this app's part | `%LocalAppData%\Memoria\` |
+| `repository-folder.txt`, the on-or-off settings, the window places, `draft\`, `WebView2\`, and the logs | [Program.cs](../../../src/Desktop/App/Program.cs) and each owner | `%LocalAppData%\Memoria-ToDo\` |
+
+1. **Sync and the key store get the shared folder** as the device folder they already take, so neither's constructor changes. The folder's name, `Memoria`, has one home in the composition root. Sync's check that a clone doesn't contain the device folder then covers the shared folder only; this app's own folder holds no file a sync would commit. The move takes Sync's file names, and its join of two trust files, from [one helper Sync publishes](../sync.md#the-desktop-moves-syncs-device-files-through-one-more-helper), and the key file's name from the key store, so each name and format keeps one home.
+2. **At every start, before Sync is created, the composition root moves each of the three identity files**:
+   - Only the old folder has it: move it, which never replaces a file.
+   - Both have the same bytes: delete the old one.
+   - Both differ: `device-name.txt` keeps the shared name, logs a Warning naming both, and deletes the old file, so the Warning shows once and the old name stays in the log. `known-hosts.json` keeps every host of both, the shared file's key winning for a host and port both list, writes that whole, then deletes the old one. `device-key.json` keeps the shared key, and the old file is renamed to `device-key.unused.json` in this app's folder, with one Warning naming both. When that name is taken, from an earlier conflict, it takes the first free name of `device-key.unused-2.json`, `device-key.unused-3.json`, and so on. Nothing is lost, and the app starts; if the host doesn't have the shared key, sync fails with the existing message to add the public key on the host. This happens when the Obsidian plugin made a key before this app was updated. Ruled out: stopping the start with an error until the user deletes one key by hand, and leaving the old file in place with a Warning at every start. Decisions to confirm, taken while you were away: deleting the old name, and the numbered names.
+   - An unreadable file, or a trust file with an unknown `version` or a malformed entry, changes nothing, with a Warning naming it, and the app starts.
+3. **An old file is deleted only after the shared one is written.** A failed move or write fails the start, through the [startup error box](#the-platform-runs-the-app-and-the-composition-root-builds-it), and the next start tries again; the app never falls back to the old folder. A failed delete after a successful write logs a Warning, and the next start finds the same bytes and deletes it.
+4. **Generating a key never replaces one another app just made.** The key store writes the envelope to a temporary file, then moves it into place with the file system's move, which fails when the file exists. When the move finds a key, the store deletes its temporary file and fails as it does when a key exists, and the existing key is kept.
+5. **A small component of the composition root keeps `repositories.json`**, in the [format multi-app sync gives](../multi-app-sync.md#both-apps-share-one-device-folder-and-ssh-key-on-desktop). At start, and each time Sync's setup state reports a configured clone, [RepositoriesRecorder](../../../src/Desktop/App/DeviceFolders/RepositoriesRecorder.cs) records this app's clone under the clone's address, removes this app from every other entry, drops entries left with no app, and keeps other apps' entries and fields it doesn't know. It reads the file just before writing, keeps every entry it doesn't own, and replaces the file whole, as [multi-app sync's write rule](../multi-app-sync.md#both-apps-share-one-device-folder-and-ssh-key-on-desktop) says. Addresses match exactly as written. A file it can't read, with a missing or unknown `version`, or with an entry lacking a `remoteUrl` or an `apps` object, isn't written, and sync goes on. The same component gives [Configure's list](configure.md#use-existing-memoria-repository-pairs-this-app-in-one-click) of repositories to pair with, reading the file with the same shape checks and never writing it.
+6. **Logging**, as [Logging](../logging.md#every-operation-failure-and-decision-is-logged-where-it-happens) requires: Information for each file moved, joined, or deleted, and each write of `repositories.json`; a Warning for a differing name or key, a file left unchanged because it can't be read, or a failed delete; an Error for a `repositories.json` that can't be read or written; Debug when there's nothing to move or no change to write. A failed start logs through the startup error.
+
+Android has no shared folder: the phone runs one app.
 
 ### The app's version has one home
 

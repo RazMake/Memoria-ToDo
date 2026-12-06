@@ -44,7 +44,7 @@ public class ContactsWindowListPathTests
         var help = screen.ThemeColor("TextFillColorSecondaryBrush");
         var summary = screen.TextBlockStartingWith("1 contact file skipped");
         screen.ClickText("1 contact file skipped");
-        var item = screen.TextBlockStartingWith("autocomplete/contacts/broken.json");
+        var item = screen.TextBlockStartingWith(".autocomplete/contacts/broken.json");
         Assert.Equal(help, ContactsScreen.ColorOf(summary));
         Assert.Equal(help, ContactsScreen.ColorOf(item));
         Assert.NotEqual(screen.ThemeColor("SystemFillColorCautionBrush"), ContactsScreen.ColorOf(summary));

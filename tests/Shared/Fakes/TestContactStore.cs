@@ -14,12 +14,13 @@ namespace Memoria.ToDo.Shared.Fakes;
 /// </summary>
 public static class TestContactStore
 {
-    public const string Folder = "autocomplete/contacts";
+    public const string Folder = ".autocomplete/contacts";
+    public const string DataTypesFolder = ".autocomplete/dataTypes";
     public const string TeamFile = Folder + "/team.json";
     public const string MeFile = Folder + "/me.json";
-    public const string PronounsFile = Folder + "/dataTypes/pronouns.json";
-    public const string CareerPathsFile = Folder + "/dataTypes/careerPaths.json";
-    public const string TemplatesFile = Folder + "/dataTypes/mentionTemplates.json";
+    public const string PronounsFile = DataTypesFolder + "/pronouns.json";
+    public const string CareerPathsFile = DataTypesFolder + "/careerPaths.json";
+    public const string TemplatesFile = DataTypesFolder + "/mentionTemplates.json";
 
     private static readonly ConditionalWeakTable<IContacts, SyncedRepository> Repositories = new();
 
@@ -54,7 +55,7 @@ public static class TestContactStore
     public static void SeedBytes(this IFileSystem files, string clone, string relative, byte[] bytes) =>
         files.WriteFile(PathOf(clone, relative), bytes);
 
-    /// <summary>Seeds <c>autocomplete/contacts/&lt;name&gt;.json</c> as a group with the members, given as JSON objects, and returns its clone-relative path.</summary>
+    /// <summary>Seeds <c>.autocomplete/contacts/&lt;name&gt;.json</c> as a group with the members, given as JSON objects, and returns its clone-relative path.</summary>
     public static string SeedGroup(this IFileSystem files, string clone, string name, int position, params string[] members)
     {
         var relative = $"{Folder}/{name}.json";

@@ -29,7 +29,7 @@ public sealed class GroupFilesTests
     {
         f.SeedDataTypes();
         f.SeedGroup("team", 1000, Ana);
-        f.Seed($"{ContactsFixture.Folder}/dataTypes/other.json", ContactFiles.Group(5, ContactFiles.Person("9", "Zed")));
+        f.Seed($"{ContactsFixture.DataTypesFolder}/other.json", ContactFiles.Group(5, ContactFiles.Person("9", "Zed")));
         f.Seed($"{ContactsFixture.Folder}/archive/old.json", ContactFiles.Group(6, ContactFiles.Person("8", "Yan")));
 
         f.Load();
@@ -58,7 +58,7 @@ public sealed class GroupFilesTests
     public void Ignores_files_elsewhere_in_the_clone()
     {
         f.SeedGroup("team", 1000, Ana);
-        f.Seed("autocomplete/other.json", ContactFiles.Group(2000, ContactFiles.Person("2", "Bo")));
+        f.Seed(".autocomplete/other.json", ContactFiles.Group(2000, ContactFiles.Person("2", "Bo")));
         f.Seed("contacts/friends.json", ContactFiles.Group(2000, ContactFiles.Person("2", "Bo")));
 
         f.Load();

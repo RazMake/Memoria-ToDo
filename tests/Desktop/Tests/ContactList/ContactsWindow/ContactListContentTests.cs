@@ -95,7 +95,7 @@ public class ContactListContentTests
     public void A_clone_whose_group_files_are_all_skipped_is_not_the_no_files_case()
     {
         var services = new ContactServices();
-        services.Disk.Seed(services.Clone, "autocomplete/contacts/team.json", "not json");
+        services.Disk.Seed(services.Clone, TestContactStore.Folder + "/team.json", "not json");
         services.Load();
 
         var model = services.Model();

@@ -4,7 +4,7 @@ namespace Memoria.ToDo.Shared.Contacts;
 internal sealed class GroupFileKind : ContactFileKind<GroupFile>
 {
     public override bool Holds(IReadOnlyList<string> parts) =>
-        IsIn(parts, ContactLayout.FolderName) && NameOf(parts) is not null;
+        IsIn(parts, ContactLayout.GroupsFolderName) && NameOf(parts) is not null;
 
     protected override GroupFile Read(IReadOnlyList<string> parts, byte[] bytes) => GroupFileFormat.Read(NameOf(parts)!, bytes);
 
@@ -20,8 +20,5 @@ internal sealed class GroupFileKind : ContactFileKind<GroupFile>
         return GroupFile.Of(local.Name, top, members.Select(StoredContact.FromFields));
     }
 
-    private static string? NameOf(IReadOnlyList<string> parts) =>
-        parts[^1].EndsWith(ContactLayout.GroupExtension, StringComparison.Ordinal) && parts[^1].Length > ContactLayout.GroupExtension.Length
-            ? parts[^1][..^ContactLayout.GroupExtension.Length]
-            : null;
+    private static string? NameOf(IReadOnlyList<string> parts) => ContactLayout.GroupNameOf(parts[^1]);
 }

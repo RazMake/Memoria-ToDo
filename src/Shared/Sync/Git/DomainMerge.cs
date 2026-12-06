@@ -2,14 +2,16 @@ using LibGit2Sharp;
 using Memoria.ToDo.Shared.Contacts;
 using Memoria.ToDo.Shared.Platform;
 using Memoria.ToDo.Shared.Tasks;
+using Serilog;
 
 namespace Memoria.ToDo.Shared.Sync;
 
 /// <summary>
 /// Joins the local branch with the fetched remote tip. Each file is merged by the Tasks or Contacts rules for its kind; files
-/// Sync doesn't manage stay as the remote has them.
+/// Sync doesn't manage stay as the remote has them. Old contact paths are mapped to their new ones in all three trees first;
+/// an old contact file that can't be folded stays, as this device has it, else as the remote has it.
 /// </summary>
-internal sealed class DomainMerge(Repository repo, IRepositoryFileRules rules, IContactFileRules contacts, TimeProvider time, string deviceName)
+internal sealed class DomainMerge(Repository repo, IRepositoryFileRules rules, IContactFileRules contacts, TimeProvider time, string deviceName, ILogger logger)
 {
     private readonly ManagedFiles managed = new(rules, contacts);
     private readonly Dictionary<string, ISkippedRepositoryFile> skipped = new(StringComparer.Ordinal);
@@ -17,19 +19,23 @@ internal sealed class DomainMerge(Repository repo, IRepositoryFileRules rules, I
     /// <summary>The files whose local copy was kept because they couldn't be merged, one per path.</summary>
     public IReadOnlyList<ISkippedRepositoryFile> Skipped => [.. skipped.Values];
 
-    /// <summary>Brings the current branch to include <paramref name="remote"/>. Does nothing when it already does.</summary>
-    public void Run(Commit local, Commit remote, string branch)
+    /// <summary>
+    /// Brings the current branch to include <paramref name="remote"/>. Returns false, and does nothing, when it already does.
+    /// <paramref name="branch"/> names the remote branch in the merge commit's message.
+    /// </summary>
+    public bool Run(Commit local, Commit remote, string branch)
     {
         var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(local, remote);
         if (divergence.BehindBy == 0)
         {
-            return;
+            return false;
         }
 
         var baseCommit = repo.ObjectDatabase.FindMergeBase(local, remote);
-        var localFiles = Flatten(local.Tree);
-        var remoteFiles = Flatten(remote.Tree);
-        var baseFiles = Flatten(baseCommit?.Tree);
+        var tree = TreeDefinition.From(remote.Tree);
+        var localFiles = MapLegacy(Flatten(local.Tree));
+        var remoteFiles = MapLegacy(Flatten(remote.Tree), tree);
+        var baseFiles = MapLegacy(Flatten(baseCommit?.Tree));
 
         // Files that are identical on both sides, or that Sync doesn't manage, end as the remote has them: no need to read them.
         var divergent = new HashSet<string>(StringComparer.Ordinal);
@@ -42,7 +48,6 @@ internal sealed class DomainMerge(Repository repo, IRepositoryFileRules rules, I
             }
         }
 
-        var tree = TreeDefinition.From(remote.Tree);
         var skippedFiles = FileMergePlan.Decide(
             divergent,
             path => new FileVersions(Bytes(baseFiles.GetValueOrDefault(path)), Bytes(localFiles.GetValueOrDefault(path)), Bytes(remoteFiles.GetValueOrDefault(path))),
@@ -70,11 +75,39 @@ internal sealed class DomainMerge(Repository repo, IRepositoryFileRules rules, I
             : CreateMergeCommit(mergedTree, local, remote, branch);
         FailOnLocalWork(Flatten(target.Tree));
         repo.Reset(ResetMode.Hard, target);
+        return true;
+    }
+
+    // Moves each old contact file in the files to its new path, folding it into the file already there. The same change goes
+    // into the definition, when the files are the ones it was made from. A file that can't be folded stays at its old path.
+    private Dictionary<string, Blob> MapLegacy(Dictionary<string, Blob> files, TreeDefinition? definition = null)
+    {
+        foreach (var move in LegacyContactPaths.In(files.Keys, contacts))
+        {
+            var blob = files[move.OldPath];
+            if (files.TryGetValue(move.NewPath, out var current))
+            {
+                var currentBytes = Bytes(current)!;
+                if (!LegacyContactFold.TryFold(contacts, move, Bytes(blob)!, currentBytes, logger, skipped, out var folded))
+                {
+                    continue;
+                }
+
+                blob = FileMergePlan.SameContent(folded, currentBytes) ? current : repo.ObjectDatabase.CreateBlob(new MemoryStream(folded));
+            }
+
+            files.Remove(move.OldPath);
+            files[move.NewPath] = blob;
+            definition?.Remove(move.OldPath);
+            definition?.Add(move.NewPath, blob, Mode.NonExecutableFile);
+        }
+
+        return files;
     }
 
     private Commit CreateMergeCommit(Tree tree, Commit local, Commit remote, string branch)
     {
-        var author = new Signature(deviceName, "device@memoria.invalid", time.GetUtcNow());
+        var author = DeviceSignature.Of(deviceName, time);
         return repo.ObjectDatabase.CreateCommit(author, author, $"Sync from {deviceName}\n\nMerge origin/{branch}", tree, [local, remote], false);
     }
 

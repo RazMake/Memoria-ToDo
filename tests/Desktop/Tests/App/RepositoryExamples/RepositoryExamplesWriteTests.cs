@@ -13,7 +13,7 @@ namespace Memoria.ToDo.Desktop.App.Tests;
 [Unit]
 public sealed class RepositoryExamplesWriteTests
 {
-    private const string AnotherWritersFile = "autocomplete/contacts/me.json";
+    private const string AnotherWritersFile = ".autocomplete/contacts/me.json";
 
     [Fact]
     public async Task A_file_that_appears_where_an_example_goes_after_the_empty_check_fails_the_attempt_and_is_not_replaced()
@@ -45,7 +45,7 @@ public sealed class RepositoryExamplesWriteTests
 
         await Assert.ThrowsAnyAsync<IOException>(() => rig.AddAsync(TestContext.Current.CancellationToken));
 
-        Assert.Equal(["README.md", AnotherWritersFile], rig.State().Keys);
+        Assert.Equal([AnotherWritersFile, "README.md"], rig.State().Keys);
     }
 
     [Fact]
@@ -110,14 +110,14 @@ public sealed class RepositoryExamplesWriteTests
         rig.Files.OnWrite = (count, _) =>
         {
             if (count == 2)
-                rig.Put("autocomplete/contacts/other-group.json", "another writer's group");
+                rig.Put(".autocomplete/contacts/other-group.json", "another writer's group");
             if (count == 3)
                 throw new IOException("The disk is full.");
         };
 
         await Assert.ThrowsAsync<IOException>(() => rig.AddAsync(TestContext.Current.CancellationToken));
 
-        Assert.Equal(["README.md", "autocomplete/contacts/other-group.json", "settings.json"], rig.State().Keys);
+        Assert.Equal([".autocomplete/contacts/other-group.json", "README.md", "settings.json"], rig.State().Keys);
     }
 
     [Fact]

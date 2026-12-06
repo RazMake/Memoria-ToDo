@@ -14,17 +14,17 @@ internal sealed class HandEditSyncRig : IDisposable
     public const string Other = CloneReloadsRig.Other;
 
     /// <summary>The paths Contacts' fake rules recognize, as "/" paths.</summary>
-    public const string DataTypeFile = "autocomplete/contacts/pronouns.json";
-    public const string TemplatesFile = "autocomplete/contacts/mentionTemplates.json";
-    public const string ContactsFolder = "autocomplete/contacts";
-    public const string AutocompleteFolder = "autocomplete";
+    public const string DataTypeFile = ".autocomplete/dataTypes/pronouns.json";
+    public const string TemplatesFile = ".autocomplete/dataTypes/mentionTemplates.json";
+    public const string DataTypesFolder = ".autocomplete/dataTypes";
+    public const string AutocompleteFolder = ".autocomplete";
 
     /// <summary>How long after the last recognized change the app asks Sync.</summary>
     public static readonly TimeSpan SyncWait = TimeSpan.FromSeconds(30);
 
     public HandEditSyncRig()
     {
-        Rules.Affect(DataTypeFile, TemplatesFile, ContactsFolder, AutocompleteFolder);
+        Rules.Affect(DataTypeFile, TemplatesFile, DataTypesFolder, AutocompleteFolder);
         Repository = new SyncedRepository(Logs.CreateLogger());
         Repository.Add(Part);
         Repository.Select(Clone);

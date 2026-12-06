@@ -33,7 +33,7 @@ public sealed class FakeContactFileRules : IContactFileRules
     }
 
     /// <inheritdoc />
-    public string FolderName { get; set; } = "autocomplete/contacts";
+    public string FolderName { get; set; } = ".autocomplete";
 
     /// <summary>The paths whose change affects the data types or templates, as a test names them with <see cref="Affect"/>.</summary>
     private readonly HashSet<string> affecting = new(StringComparer.Ordinal);
@@ -62,6 +62,14 @@ public sealed class FakeContactFileRules : IContactFileRules
 
     /// <inheritdoc />
     public bool Holds(string relativePath) => held.Contains(relativePath);
+
+    private readonly Dictionary<string, string> currentPaths = new(StringComparer.Ordinal);
+
+    /// <summary>Makes the rules move an old-layout contact file: <paramref name="oldPath"/> now belongs at <paramref name="currentPath"/>.</summary>
+    public void Move(string oldPath, string currentPath) => currentPaths[oldPath] = currentPath;
+
+    /// <inheritdoc />
+    public string? CurrentPathOf(string relativePath) => currentPaths.GetValueOrDefault(relativePath);
 
     /// <inheritdoc />
     public byte[]? Merge(string relativePath, byte[]? basis, byte[]? local, byte[]? remote)

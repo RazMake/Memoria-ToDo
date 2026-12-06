@@ -55,7 +55,7 @@ internal sealed class MemoriaApplication(IntPtr handle, JniHandleOwnership owner
         repositories.Load();
         var sync = SyncService.Create(
             repository, tasks.Synchronization, contacts.Files, files, KeystoreDeviceKeys.Create(ForComponent("Sync")), repositories,
-            TimeProvider.System, deviceFolder, PhoneName(), periodicInterval: null, ForComponent("Sync"));
+            TimeProvider.System, deviceFolder, PhoneName(), periodicInterval: null, importsSiblingBranch: false, ForComponent("Sync"));
 
         var add = AddScreen.Create(tasks, contacts.Contacts, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));
         var edit = EditScreen.Create(tasks, contacts.Contacts, tasks.TagColors, TimeProvider.System, opener, ForComponent("Task editor"));

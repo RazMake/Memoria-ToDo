@@ -15,6 +15,7 @@ namespace Memoria.ToDo.Shared.Contacts.Tests;
 internal sealed class ContactsFixture
 {
     public const string Folder = TestContactStore.Folder;
+    public const string DataTypesFolder = TestContactStore.DataTypesFolder;
     public const string TeamFile = TestContactStore.TeamFile;
     public const string MeFile = TestContactStore.MeFile;
     public const string PronounsFile = TestContactStore.PronounsFile;
@@ -91,7 +92,7 @@ internal sealed class ContactsFixture
 
     public void SeedBytes(string relative, byte[] bytes) => Disk.SeedBytes(Clone, relative, bytes);
 
-    /// <summary>Seeds <c>autocomplete/contacts/&lt;name&gt;.json</c> as a group with the members, given as JSON objects.</summary>
+    /// <summary>Seeds <c>.autocomplete/contacts/&lt;name&gt;.json</c> as a group with the members, given as JSON objects.</summary>
     public string SeedGroup(string name, int position, params string[] members) => Disk.SeedGroup(Clone, name, position, members);
 
     /// <summary>Seeds team contact "1" and the data types, selects the clone, and forgets the writes, so a test seeds the templates file first.</summary>

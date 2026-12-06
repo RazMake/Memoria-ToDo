@@ -39,7 +39,7 @@ internal sealed class ManagedCommit(Repository repo, ManagedFiles managed, TimeP
             return false;
         }
 
-        var author = new Signature(deviceName, "device@memoria.invalid", time.GetUtcNow());
+        var author = DeviceSignature.Of(deviceName, time);
         try
         {
             repo.Commit($"Sync from {deviceName}\n\n{string.Join('\n', lines)}", author, author);

@@ -35,9 +35,9 @@ internal sealed class ExamplesRig
     public static IReadOnlyDictionary<string, byte[]> SmallBundle() => new Dictionary<string, byte[]>
     {
         ["tags.json"] = Encoding.UTF8.GetBytes("""{"version":2,"tags":[]}"""),
-        ["autocomplete/contacts/team.json"] = Encoding.UTF8.GetBytes("""{"version":1,"group":"team"}"""),
-        ["autocomplete/contacts/me.json"] = Encoding.UTF8.GetBytes("""{"version":1,"group":"me"}"""),
-        ["autocomplete/contacts/dataTypes/pronouns.json"] = Encoding.UTF8.GetBytes("""{"version":1,"type":"pronouns"}"""),
+        [".autocomplete/contacts/team.json"] = Encoding.UTF8.GetBytes("""{"version":1,"group":"team"}"""),
+        [".autocomplete/contacts/me.json"] = Encoding.UTF8.GetBytes("""{"version":1,"group":"me"}"""),
+        [".autocomplete/dataTypes/pronouns.json"] = Encoding.UTF8.GetBytes("""{"version":1,"type":"pronouns"}"""),
     };
 
     /// <summary>The full path of a clone-relative path, written with "/", in the new clone.</summary>

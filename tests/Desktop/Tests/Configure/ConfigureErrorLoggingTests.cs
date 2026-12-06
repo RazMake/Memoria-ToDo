@@ -64,7 +64,7 @@ public class ConfigureErrorLoggingTests : IDisposable
         _sync.SetupControl.AcceptedAddresses[address] = new Uri("https://github.com/me/tasks/settings/keys/new");
         _actions.CopyFailure = failure;
 
-        new RepositoryChange(_ui, new FakeRepositoryExamples(), () => { }).SetKey(address);
+        new RepositoryChange(_ui, new FakeRepositoryExamples(), new FakeSharedRepositories(), () => { }).SetKey(address);
 
         AssertErrorWith(failure);
     }

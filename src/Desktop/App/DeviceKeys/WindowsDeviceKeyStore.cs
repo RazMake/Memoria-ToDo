@@ -13,6 +13,9 @@ namespace Memoria.ToDo.Desktop.App;
 /// </summary>
 internal sealed class WindowsDeviceKeyStore : IDeviceKeyStore
 {
+    /// <summary>The key file's name inside the device folder.</summary>
+    internal const string FileName = "device-key.json";
+
     private const int KeyBits = 3072;
     private const int PassphraseBytes = 32;
     private const int Iterations = 100_000;
@@ -41,7 +44,7 @@ internal sealed class WindowsDeviceKeyStore : IDeviceKeyStore
         _files = files;
         _protection = protection;
         _createKey = createKey;
-        _path = Path.Combine(deviceFolder, "device-key.json");
+        _path = Path.Combine(deviceFolder, FileName);
     }
 
     public bool HasKey => ReadIfPresent() is not null;
@@ -60,7 +63,7 @@ internal sealed class WindowsDeviceKeyStore : IDeviceKeyStore
             var encrypted = rsa.ExportEncryptedPkcs8PrivateKey(
                 passphrase, new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, Iterations));
             var envelope = new Envelope(CurrentVersion, Convert.ToBase64String(encrypted), Convert.ToBase64String(_protection.Protect(passphrase)));
-            _files.WriteFile(_path, JsonSerializer.SerializeToUtf8Bytes(envelope, Json));
+            PutKeyFile(JsonSerializer.SerializeToUtf8Bytes(envelope, Json));
             return new RsaSigningKey(rsa);
         }
         catch
@@ -71,6 +74,27 @@ internal sealed class WindowsDeviceKeyStore : IDeviceKeyStore
         finally
         {
             CryptographicOperations.ZeroMemory(passphrase);
+        }
+    }
+
+    // Moves a temporary file into place, which fails when a key exists, so a key another app made meanwhile is never replaced.
+    private void PutKeyFile(byte[] contents)
+    {
+        var temporary = $"{_path}.{Guid.NewGuid():N}.tmp";
+        _files.WriteFile(temporary, contents);
+        try
+        {
+            _files.MoveFile(temporary, _path);
+        }
+        catch (Exception error)
+        {
+            _files.DeleteFile(temporary);
+            if (error is IOException && HasKey)
+            {
+                throw new InvalidOperationException("This device already has a key.");
+            }
+
+            throw;
         }
     }
 

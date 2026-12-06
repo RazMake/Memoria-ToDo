@@ -6,6 +6,16 @@ What changed in each version of Memoria-ToDo, for the people who use it.
 
 ## Unreleased
 
+## 1.9.0
+
+- On Windows, the app now keeps this PC's sync key, trusted hosts, and device name in `%LocalAppData%\Memoria\`, so the Memoria Obsidian plugin can share them and you register one key per PC. At start, the app moves them there from `%LocalAppData%\Memoria-ToDo\`; if both folders already have a different sync key, the app keeps the shared one and renames the old one to `device-key.unused.json`.
+- The app now syncs on its own branch, `memoria-todo`, so it can share a repository with the Memoria Obsidian plugin. The first sync moves your clone to that branch and keeps changes you haven't synced yet. The repository's default branch, usually `main`, is left as it is.
+- Contact files moved from `autocomplete/contacts/` to `.autocomplete/contacts/`, and the data type and mention template files to `.autocomplete/dataTypes/`. Each sync moves them, keeping every contact. If you edit these files by hand, edit them in the new folders.
+- Devices that still run an older version keep syncing `main`. Their changes still reach updated devices, but they don't get changes from updated devices until you update them.
+- When the Memoria Obsidian plugin syncs the same repository, the desktop app now brings in the contacts and data types you change in Obsidian at every sync, and the plugin gets yours. When you both change the same detail of a contact, Obsidian's version is kept. The phone gets the plugin's changes once a desktop has synced them.
+- Cloning a repository the Obsidian plugin already uses now starts with the plugin's contacts, instead of example files.
+- When the Memoria Obsidian plugin already syncs a repository on this PC, Configure's menu offers **Use existing Memoria repository**. Pick the repository and click Use to set this app up with it, with no key to add. The clone goes to `%UserProfile%\Memoria-ToDo` unless you choose another empty folder.
+
 ## 1.8.0
 
 - Colored text now uses parentheses, such as `:red(urgent)`, instead of square brackets. Existing tasks with the older `:red[urgent]` form still show in color, and changing their color converts them to parentheses. Unmatched parentheses inside a colored selection are escaped automatically so the whole selection stays colored. Older versions of the desktop and Android apps show `:red(...)` as plain text until updated.

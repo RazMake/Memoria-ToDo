@@ -57,6 +57,12 @@ internal sealed partial class ConfigureScreen : IDisposable
     public FakeSyncService Sync => services.Sync;
     public FakeSetupActions SetupActions => services.SetupActions;
 
+    /// <summary>The shared repository list the window reads each time the Configure button's menu opens.</summary>
+    public FakeSharedRepositories SharedRepositories => services.SharedRepositories;
+
+    /// <summary>The examples port the window gives Sync's clone as its preparation step.</summary>
+    public FakeRepositoryExamples Examples => services.Examples;
+
     /// <summary>The entries the window logged, through the logger it was given.</summary>
     public InMemoryLogSink Log => services.Log;
     public ITaskStore Store => services.Store;

@@ -16,6 +16,12 @@ internal sealed class ContactFileRules(IReadOnlyList<IContactFileKind> kinds) : 
 
     public bool Holds(string relativePath) => KindOf(RepositoryPath.Split(relativePath)) is not null;
 
+    public string? CurrentPathOf(string relativePath)
+    {
+        RepositoryPath.Split(relativePath);
+        return ContactLayout.CurrentPathOfLegacy(relativePath);
+    }
+
     public bool AffectsDataTypesOrTemplates(string relativePath)
     {
         RepositoryPath.Split(relativePath);

@@ -4,6 +4,12 @@ Changes to the Android app. [How to write entries](docs/contributing/changelog.m
 
 ## Unreleased
 
+## 1.7.0
+
+- The app now syncs on its own branch, `memoria-todo`, so it can share a repository with the Memoria Obsidian plugin. The first sync moves your clone to that branch and keeps changes you haven't synced yet. The repository's default branch, usually `main`, is left as it is.
+- Contact files moved from `autocomplete/contacts/` to `.autocomplete/contacts/`, and the data type and mention template files to `.autocomplete/dataTypes/`. Each sync moves them, keeping every contact.
+- Devices that still run an older version keep syncing `main`. Their changes still reach updated devices, but they don't get changes from updated devices until you update them.
+
 ## 1.6.0
 
 - Colored text now uses parentheses, such as `:red(urgent)`, instead of square brackets. Existing tasks with the older `:red[urgent]` form still show in color, and changing their color converts them to parentheses. Unmatched parentheses inside a colored selection are escaped automatically so the whole selection stays colored. Older versions of the Android and desktop apps show `:red(...)` as plain text until updated.

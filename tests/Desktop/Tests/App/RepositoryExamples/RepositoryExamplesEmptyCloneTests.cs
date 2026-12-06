@@ -50,9 +50,10 @@ public sealed class RepositoryExamplesEmptyCloneTests
     [InlineData("tasks/notes.txt")]
     [InlineData("images/b8c2e3f4a5d64718a9b0c1d2e3f40516/picture.png")]
     [InlineData("images/not-an-image.txt")]
-    [InlineData("autocomplete/contacts/team.json")]
-    [InlineData("autocomplete/contacts/unknown.txt")]
-    [InlineData("autocomplete/contacts/dataTypes/pronouns.json")]
+    [InlineData(".autocomplete/contacts/team.json")]
+    [InlineData(".autocomplete/contacts/unknown.txt")]
+    [InlineData(".autocomplete/dataTypes/pronouns.json")]
+    [InlineData(".autocomplete/expandTemplates/snippet.json")]
     [InlineData("tags.json")]
     public async Task Any_file_in_the_task_image_or_contact_tree_or_tags_json_even_a_malformed_or_unsupported_one_blocks_the_examples_and_nothing_is_written(string existing)
     {
