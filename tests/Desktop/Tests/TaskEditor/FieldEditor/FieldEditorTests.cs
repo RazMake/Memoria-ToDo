@@ -372,7 +372,6 @@ public class FieldEditorTests
         Assert.InRange(place.Left, left - 2, left + 2);
         Assert.InRange(place.Top, lineBottom - 2, lineBottom + 4);
 
-        DiagnosticProbe.Write(host.Editor, EditorFields.SnippetList);
         // No header and no help line: the only texts are the item names. The rows stack, and all fit without scrolling.
         Assert.All(EditorFields.TextsInList(host.Editor, EditorFields.SnippetList), text => Assert.Contains(text, EditorFields.ShownSnippets(host.Editor)));
         var rows = EditorFields.RowPlaces(host.Editor, EditorFields.SnippetList);

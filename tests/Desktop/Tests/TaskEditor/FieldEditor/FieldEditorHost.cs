@@ -52,7 +52,10 @@ internal sealed class FieldEditorHost<TEditor> : IDisposable
         Services = services;
         Editor = editor;
         this.fieldName = fieldName;
-        window = new Window { Content = editor, Width = 480, Height = height };
+        // At the top of the work area, so a list that opens under the field has the screen's height below it; a window
+        // left to Windows lands wherever earlier windows cascaded it, which on a small screen leaves too little room.
+        var workArea = SystemParameters.WorkArea;
+        window = new Window { Content = editor, Width = 480, Height = height, Left = workArea.Left, Top = workArea.Top };
         window.Show();
         Focus();
     }

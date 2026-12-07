@@ -73,9 +73,14 @@ internal static class RealBridge
         }
     }
 
+    /// <summary>Waits until Windows has ended the bridge, so its program file is free, then checks its exit code.</summary>
     public static async Task ExitsAsync(Process bridge, int expectedCode)
     {
-        await bridge.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(Limit);
+        // WaitForExitAsync can return once the exit code is set, while Windows is still ending the process and its program
+        // file is still in use. WaitForExit waits for the process handle's signal, which comes only once the process has ended.
+        Assert.True(
+            await Task.Run(() => bridge.WaitForExit(Limit), TestContext.Current.CancellationToken),
+            $"The bridge was still running after {Limit.TotalSeconds:0} seconds.");
         Assert.Equal(expectedCode, bridge.ExitCode);
     }
 
