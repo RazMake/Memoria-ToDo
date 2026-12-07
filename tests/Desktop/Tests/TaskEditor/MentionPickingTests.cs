@@ -1,4 +1,3 @@
-using Memoria.ToDo.Desktop.Fakes;
 using Memoria.ToDo.Shared.Fakes;
 using Memoria.ToDo.Testing;
 using Xunit;
@@ -57,36 +56,17 @@ public class MentionPickingTests
     }
 
     [Fact]
-    public void Typing_an_at_sign_in_the_open_snippet_list_does_not_open_the_contact_list()
-    {
-        UseNineContacts(FullName);
-        WireSnippets();
-
-        _field.Type("/");
-        Assert.True(_other.IsOpen);
-        _field.Type("@");
-
-        Assert.False(_list.IsOpen);
-    }
-
-    [Fact]
-    public void Typing_a_slash_in_the_open_contact_list_does_not_open_the_snippet_list()
+    public void A_typed_slash_in_the_open_contact_list_is_filter_text()
     {
         _services.UseContacts([FullName], ContactFiles.Person("ap", "Ana /Pop"), ContactFiles.Person("bob", "Bob Stan"));
-        WireSnippets();
 
         _field.Type("@Ana ");
         Assert.True(_list.IsOpen);
         _field.Type("/");
 
-        Assert.False(_other.IsOpen);
+        Assert.True(_list.IsOpen);
         Assert.Equal(["Ana /Pop"], FullNames);
     }
-
-    // The other list of the popups stands for the snippet list, as the editor shares its popups between the pickers of a field.
-    private void WireSnippets() =>
-        _ = new SnippetPicking(_field, _other, _popups,
-            new SnippetInserter(new FakeTimeProvider(), new FakeClipboard(), (_, _, _) => { }, (_, _, _) => { }));
 
     [Fact]
     public void An_at_sign_after_a_space_opens_the_list_too()

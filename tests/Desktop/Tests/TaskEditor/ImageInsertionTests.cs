@@ -159,9 +159,9 @@ public class ImageInsertionTests
     }
 
     [Fact]
-    public void A_typed_slash_text_is_replaced_by_the_image()
+    public void A_typed_text_after_Ctrl_slash_is_replaced_by_the_image()
     {
-        var field = new FakeTextField("a /im", 5);
+        var field = new FakeTextField("a im", 4);
         _services.Clipboard.Image = Png();
 
         _images.InsertClipboardOrChosen(field, Snippets.Image, 2);
@@ -180,6 +180,18 @@ public class ImageInsertionTests
         AssertNothingInserted(field, "ab", 1);
         Assert.Empty(_reports);
         Assert.Equal(1, field.FocusCount);
+    }
+
+    [Fact]
+    public void Cancelling_the_file_dialog_keeps_the_text_typed_after_Ctrl_slash()
+    {
+        var field = new FakeTextField("a im", 4);
+        _services.ImageFiles.Path = null;
+
+        _images.InsertClipboardOrChosen(field, Snippets.Image, 2);
+
+        AssertNothingInserted(field, "a im", 4);
+        Assert.Empty(_reports);
     }
 
     [Fact]

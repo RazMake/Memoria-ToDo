@@ -128,23 +128,6 @@ public class TaskReferencePickingTests
     }
 
     [Fact]
-    public void Choosing_Task_reference_from_the_slash_list_opens_the_task_list_at_the_slash_even_after_typed_filter_text()
-    {
-        _services.AddTaskTitled("Buy milk");
-        var snippets = new ChoiceList();
-        var field = new FakeTextField();
-        var popups = new PopupLists(snippets, _list);
-        _ = new SnippetPicking(field, snippets, popups,
-            new SnippetInserter(_services.Time, _services.Clipboard, _picking.Open, (_, _, _) => { }));
-        field.Type("see /ta");
-
-        snippets.Choose(0);
-
-        Assert.True(_list.IsOpen);
-        Assert.Equal(4, _picking.Anchor?.Offset);
-    }
-
-    [Fact]
     public void Selected_text_when_opening_is_not_used_to_narrow_the_list()
     {
         _services.AddTaskTitled("Buy milk");
@@ -161,7 +144,7 @@ public class TaskReferencePickingTests
     {
         var milk = _services.AddTaskTitled("Buy milk");
         _services.AddTaskTitled("Call mom");
-        var field = new FakeTextField("a /task", 7);
+        var field = new FakeTextField("a task", 6);
         _picking.Watch(field);
         _picking.Open(field, Snippets.TaskReference, 2);
         field.Type("mil");

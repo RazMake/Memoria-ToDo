@@ -7,7 +7,7 @@ internal static class SnippetInsertion
 {
     /// <summary>
     /// Inserts the snippet. With <paramref name="replaceFrom"/> (an editor offset), the text from there to the end of the
-    /// selection, such as a typed "/" and what followed, is replaced and is not the snippet's selected text. Without it,
+    /// selection, such as the text typed since Ctrl+/, is replaced and is not the snippet's selected text. Without it,
     /// the selection is what the snippet works on.
     /// </summary>
     public static void Apply(ITextField field, ISnippet snippet, int? replaceFrom, SnippetInput input)

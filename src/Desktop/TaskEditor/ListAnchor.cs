@@ -1,6 +1,6 @@
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
-/// <summary>The place in a text field's text that a popup list opens at: the "@", the "/", or the start of a selection.</summary>
+/// <summary>The place in a text field's text that a popup list opens at: the "@", the cursor at Ctrl+/, or the start of a selection.</summary>
 internal sealed record ListAnchor(IPopupPlace Place, int Offset)
 {
     /// <summary>The anchor at the text offset of the field.</summary>

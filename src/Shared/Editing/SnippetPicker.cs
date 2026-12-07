@@ -1,6 +1,9 @@
 namespace Memoria.ToDo.Shared.Editing;
 
-/// <summary>Typing "/" in the Description: when the picker opens, what it lists, and what choosing a snippet does.</summary>
+/// <summary>
+/// The snippet picker's rules: what a typed "/" (<see cref="ShownAt"/>) or a list opened by a key at an index
+/// (<see cref="ShownFrom"/>) shows, and what choosing a snippet does.
+/// </summary>
 public static class SnippetPicker
 {
     /// <summary>True when the character at <paramref name="slashIndex"/> is a "/" at a line start or after a space.</summary>
@@ -49,8 +52,37 @@ public static class SnippetPicker
             return null;
         }
 
-        var matching = Matching(field, slashIndex);
-        var shown = offered.Where(matching.Contains).ToList();
+        return ShownFrom(field, slashIndex + 1, offered);
+    }
+
+    /// <summary>
+    /// The snippets a list opened at <paramref name="from"/> with no "/", such as by a key, shows: those in <paramref name="offered"/>
+    /// that match the text between from and the cursor, in offered's order, and all of offered while nothing is typed. Null when the
+    /// list must close: the cursor is before from, or nothing in offered matches.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="from"/> is outside the text.</exception>
+    public static IReadOnlyList<ISnippet>? ShownFrom(TextAndSelection field, int from, IReadOnlyList<ISnippet> offered)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(offered);
+        ArgumentOutOfRangeException.ThrowIfNegative(from);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(from, field.Text.Length);
+        if (field.SelectionStart < from)
+        {
+            return null;
+        }
+
+        var typed = field.Text.AsSpan(from, field.SelectionStart - from);
+        var shown = new List<ISnippet>();
+        foreach (var snippet in offered)
+        {
+            if (typed.IsEmpty || AnyWordStartsWith(snippet.Name, typed))
+            {
+                shown.Add(snippet);
+            }
+        }
+
         return shown.Count == 0 ? null : shown;
     }
 

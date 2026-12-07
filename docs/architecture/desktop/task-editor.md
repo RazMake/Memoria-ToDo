@@ -63,15 +63,15 @@ Proposed, each a decision to confirm:
 - Ctrl+Shift+I inserts the clipboard's image when it holds one, and otherwise opens a file dialog to choose one. Cancelling the dialog inserts nothing and shows no error.
 - Ctrl+V runs the image route only when the clipboard holds an image, and pastes as usual otherwise. Ctrl+V, Ctrl+Shift+I, and file drops work in the Description only; the Title ignores them.
 - A chosen or dropped file's alt text is its name without the extension, and `image` when that is empty, as is an image from the clipboard's. A drop inserts at the cursor, in place of the selection, and uses only the first dropped file. A dropped file that isn't an image shows an error. Drops that carry no file, such as dragged text, keep their usual meaning in the editor.
-- The snippet list's Image entry does what Ctrl+Shift+I does, in place of the "/" and what was typed after it. When the dialog is cancelled, the typed text stays.
+- The snippet list's Image entry does what Ctrl+Shift+I does, in place of what was typed after Ctrl+/. When the dialog is cancelled, the typed text stays.
 - An image that can't be read, isn't an image, can't be shrunk to 1 MB, or can't be kept shows an error on the [editor's message line](#add-and-task-view-save-the-same-way-through-the-editor). The error mentions the image, nothing is inserted, and the text, cursor, and focus stay as they were. The next image that is added clears the message.
 - **No focus outline frames the editors or their fields.** WPF draws a control's focus outline only when the keyboard moves the focus to it ([focus visual style](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/styling-for-focus-in-controls-and-focusvisualstyle)), so a key such as Ctrl+Tab can frame a field or a whole editor in a light outline. The user asked that it never show. The fields show the focus with their own focused border and caret, as the tag box does. Buttons and badges keep their outline, so keyboard users still see which one has the focus. Proposed: in Add, Ctrl+Tab keeps WPF's move to the next control; in Task View's edit, it switches the [Edit and Preview tabs](task-list.md#edit-description-has-an-edit-tab-and-a-preview-tab). This is a decision to confirm.
 
 ### Every formatting command and snippet has a key
 
-[Editing](../editing.md) defines each command and the fields it works in; this page only maps desktop keys to them. Typing "/" in the Title or the Description also opens Editing's snippet picker, which the Task editor shows in a [popup at the "/"](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too).
+[Editing](../editing.md) defines each command and the fields it works in; this page only maps desktop keys to them. Ctrl+/ in the Title or the Description also opens Editing's snippet picker, which the Task editor shows in a [popup at the cursor](#ctrl-opens-the-snippet-list-at-the-cursor); a typed "/" is plain text.
 
-The table maps each command to its desktop key. Proposed: these keys. This is a decision to confirm.
+The table maps each command to its desktop key. Proposed: these keys, except Ctrl+/, which the user decided. This is a decision to confirm.
 
 | Command | Key |
 | --- | --- |
@@ -90,47 +90,67 @@ The table maps each command to its desktop key. Proposed: these keys. This is a 
 | Reference to another task | Ctrl+Shift+R |
 | Table | Ctrl+Shift+G |
 | Horizontal line | Ctrl+Shift+- (hyphen) |
+| Snippet list, filtered by what is typed next | Ctrl+/ |
 
 No key uses Ctrl+Alt, which [Shell rules out](shell.md#ruled-out). The stamp keys follow Excel, where Ctrl+; inserts the date; Excel's Ctrl+Shift+; inserts only the time ([Excel](https://support.microsoft.com/en-us/office/insert-the-current-date-and-time-in-a-cell-b5663451-10b0-40ab-9e71-6b0ce5768138)), but here it inserts the date and time.
 
 Proposed, each a decision to confirm:
 
-- The color list opens in a popup at the start of the selection, as [below](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too), and shows only while open. Click a color, or press Down to move through them and Enter to choose, as with Search's matches in the [tag menu](#a-click-on-a-pill-opens-the-tag-menu). Esc closes it first. The cursor stays in the field, and the chosen color wraps the field's selection.
+- The color list opens in a popup at the start of the selection, as [below](#the-snippet-list-opens-in-a-popup-at-the-cursor-in-the-title-too), and shows only while open. Click a color, or press Down to move through them and Enter to choose, as with Search's matches in the [tag menu](#a-click-on-a-pill-opens-the-tag-menu). Esc closes it first. The cursor stays in the field, and the chosen color wraps the field's selection.
 - Each formatting and heading key runs on the field with the cursor. Each key's result replaces only the text that changed, as one undo step, and keeps the selection Editing returns.
 - Editing sees every line break as "\n". If the text holds any "\r\n" or "\r", the key converts them first.
 - In the Description, Enter, Tab, and Shift+Tab run Editing's list commands in a list item. Tab on a first item that can't move is swallowed: the cursor stays in the Description. Outside a list item, Enter breaks the line as usual, Tab moves to the tags, and Shift+Tab moves back to the Title.
-- The color, snippet, and task lists all open in the popup at the cursor, as [below](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too). They work alike, and at most one is open: opening one closes the others. Down moves through the items and Enter chooses the one moved to. Enter with a list open and nothing moved to closes the list and then does what Enter does with no list.
+- The color, snippet, and task lists all open in the popup at the cursor, as [below](#the-snippet-list-opens-in-a-popup-at-the-cursor-in-the-title-too). They work alike, and at most one is open: opening one closes the others. Down moves through the items and Enter chooses the one moved to. Enter with a list open and nothing moved to closes the list and then does what Enter does with no list.
 
 The user decided that Up works the same in every popup list, the color, snippet, task, and "@" lists alike: while a list is open, Up moves to the item before, stopping at the first, and never moves the cursor in the field. With nothing moved to yet, Up does nothing. With no list open, Up moves the cursor as usual.
 
 Proposed, each a decision to confirm:
 
 - Items are chosen by position, so tasks with equal titles stay apart.
-- The snippet list closes when Editing's [`ShownAt`](../editing.md#typing-a-slash-opens-the-snippet-picker), given the snippets the field offers, says so: nothing matches, the cursor moves to or before the "/", or the "/" no longer opens the list, such as after Backspace removes it. Choosing a snippet replaces the "/" and what was typed after it, even for the link, whose text is then empty.
+- The snippet list closes when Editing's [`ShownFrom`](../editing.md#a-slash-or-ctrl-opens-the-snippet-picker), given the snippets the field offers and where Ctrl+/ opened the list, says so: nothing matches, or the cursor moves before that point. Choosing a snippet replaces what was typed since Ctrl+/, so after typing, the link's text is empty.
 - Snippet keys do nothing in the Title unless Editing says the snippet works in a Title.
 - Empty or missing clipboard text counts as no web address for the link, so the link gets an empty address and no error shows.
-- The task list shows every open task, newest first, until the user types; what is typed after it opens narrows it by Tasks' search. With no open task, or none matching, no list shows. Choosing a snippet that needs a task from the snippet list opens the task list, and choosing a task replaces the "/" and what was typed.
+- The task list shows every open task, newest first, until the user types; what is typed after it opens narrows it by Tasks' search. With no open task, or none matching, no list shows. Choosing a snippet that needs a task from the snippet list opens the task list, and choosing a task replaces what was typed since Ctrl+/.
 
 The reference to another task opens a list, as above. It lists open tasks only, and typing filters them with [Tasks' search](../tasks.md#tags-are-lowercase-with-hyphens-and-search-ignores-case). The link's text is the chosen task's title with its Markdown kept, escaped as [Editing's reference snippet](../editing.md#snippets-insert-common-blocks) says; the list itself shows the title as a reader sees it, without its Markdown, which [Rendering's styled spans](../rendering.md#titles-and-the-editor-get-styled-spans-not-html) mark.
 
 A title's [mentions](#typing-an-at-sign-mentions-a-contact) show in the task list with their live text, or their stored text when Contacts has none, as in Task View's rows. Markdown can't put a link inside another link's text, so when the reference is inserted, each mention in the title becomes its live text, or its stored text, as its Markdown without the link around it. Later changes to the contact don't reach the reference, as later changes to the title don't. Proposed, each a decision to confirm. The rest of the title's text keeps its Markdown and its escapes. A mention's text is [Markdown](../contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) whose values are escaped, so in the reference a contact's name shows as written, such as `Ana *QA*` with its stars, and its template's styling shows, such as the alias in italic for `{fullName} (_{alias}_)`. The user decided how values and the reference are escaped; the reference keeping the mention's Markdown is proposed, a decision to confirm.
 
-### The snippet list opens in a popup at the slash, in the Title too
+### The snippet list opens in a popup at the cursor, in the Title too
 
 The user reported on December 5, 2026 that the snippet list showed as a white box under the field, with its text unreadable in the dark theme and its snippets side by side, and that "/" did nothing in the Title. The user asked that it look like the ["@" list](#typing-an-at-sign-mentions-a-contact) and work in the Title too:
 
-- **"/" opens the list in the Title and the Description**, in Add and in Task View's [Edit Title](task-list.md#edit-title-edits-the-title-in-its-row) and [Edit Description](task-list.md#edit-description-turns-the-right-side-into-the-editor) alike, wherever Editing's [picker opens](../editing.md#typing-a-slash-opens-the-snippet-picker).
-- **The Title offers only the snippets Editing marks as [working in a Title](../editing.md#snippets-insert-common-blocks)**, the same ones its snippet keys run. Text that matches only other snippets, such as "/code", closes the list and keeps the text, as `ShownAt` decides.
-- **The list opens in a popup at the "/"**, placed, followed, and closed by the "@" list's [rules](#typing-an-at-sign-mentions-a-contact): under the line, lined up with the "/", kept whole on the screen, never taking the keyboard focus, and closed on Esc, when the field loses the focus, when another list opens, and when the window is deactivated, moved, resized, minimized, or hidden.
+- **The list opens in the Title and the Description**, in Add and in Task View's [Edit Title](task-list.md#edit-title-edits-the-title-in-its-row) and [Edit Description](task-list.md#edit-description-turns-the-right-side-into-the-editor) alike, on [Ctrl+/](#ctrl-opens-the-snippet-list-at-the-cursor).
+- **The Title offers only the snippets Editing marks as [working in a Title](../editing.md#snippets-insert-common-blocks)**, the same ones its snippet keys run. Text that matches only other snippets, such as "code" typed after Ctrl+/, closes the list and keeps the text, as `ShownFrom` decides.
+- **The list opens in a popup at the cursor**, placed, followed, and closed by the "@" list's [rules](#typing-an-at-sign-mentions-a-contact): under the line, lined up with where Ctrl+/ [opened it](#ctrl-opens-the-snippet-list-at-the-cursor) and staying there while the user types, kept whole on the screen, never taking the keyboard focus, and closed on Esc, when the field loses the focus, when another list opens, and when the window is deactivated, moved, resized, minimized, or hidden.
 - **It looks like the "@" list**: the same frame and surface in the theme's colors, one row per snippet, one under another, and the theme's row highlight on the row moved to. It reads well in the light and the dark theme, and follows a switch between them while open. Each row shows the snippet's name; the list has no header and no help line.
-- **Keys and clicks work as in every popup list**, as [above](#every-formatting-command-and-snippet-has-a-key). Choosing "Reference to another task" opens the task list, which replaces the "/" and the typed text.
-- **The color and task lists move into the same popup too.** The user decided on December 5, 2026 that both move with the snippet list: the task list opens at the "/" when chosen from the snippet list, or at the cursor on Ctrl+Shift+R; the color list opens at the start of the selection on Ctrl+Shift+C. No picker list stays inline in Add, Edit Title, or Edit Description.
+- **Keys and clicks work as in every popup list**, as [above](#every-formatting-command-and-snippet-has-a-key). Choosing "Reference to another task" opens the task list, which replaces the text typed since Ctrl+/.
+- **The color and task lists move into the same popup too.** The user decided on December 5, 2026 that both move with the snippet list: the task list opens where the snippet list opened when chosen from it, or at the cursor on Ctrl+Shift+R; the color list opens at the start of the selection on Ctrl+Shift+C. No picker list stays inline in Add, Edit Title, or Edit Description.
 - **One part of the Task editor draws every popup list**: the "@" list, the [alias list](#a-plain-text-box-can-offer-contacts-by-alias), and the snippet, color, and task lists share the popup, its frame, its placement and closing, and its rows' look. The "@" list adds its header and help line on top. So the look has one home, as the [no-duplication rule](../../../AGENTS.md#core-rule-no-duplication) requires.
 
 Decided by the session, each a decision to confirm:
 
 - **Every snippet shows at once; a longer list scrolls**, keeping the row moved to in view. The "@" list never needs it, since it shows at most seven contacts.
-- **The Task editor logs at Debug when the snippet list closes**, with the cause it owns (erased slash, lost focus, or scrolled out of view) or the inputs Editing's `ShownAt` saw when it answered null (cursor position, slash position, whether the field is a Title, and offered snippet count), without repeating `ShownAt`'s rules.
+- **The Task editor logs at Debug when the snippet list opens**, with the field and the cursor position, **and when it closes**, with the cause it owns (Ctrl+/, lost focus, or text erased before where it opened), one cause for a close from outside the list (Esc, another list opening, or the window, which the shared popup lists don't tell apart), or the inputs Editing's `ShownFrom` saw when it answered null (cursor position, opening position, whether the field is a Title, and offered snippet count), without repeating `ShownFrom`'s rules. The popup logs its own close when its line scrolls out of view.
+
+### Ctrl+/ opens the snippet list at the cursor
+
+The user asked on December 6, 2026 that Ctrl+/ open the snippet list, to avoid conflicts: a typed "/" opened it, so text such as `a / b` or ` /path` popped the list up unasked. The user decided:
+
+- **Only Ctrl+/ opens the snippet list; a typed "/" is plain text** in both fields, and opens no list.
+- **Ctrl+/ opens it anywhere the cursor is**, after a letter too, since no "/" lands in the text, in every field [above](#the-snippet-list-opens-in-a-popup-at-the-cursor-in-the-title-too).
+- **Text typed after Ctrl+/ filters the list**, as text typed after Ctrl+Shift+R filters the task list, through Editing's [`ShownFrom`](../editing.md#a-slash-or-ctrl-opens-the-snippet-picker). When nothing matches, the list closes and the typed text stays. Erasing back to where it opened shows every snippet again; moving the cursor before that point closes it.
+- **Choosing a snippet replaces the text typed since Ctrl+/**, as one undo step that brings the typed text back. "Reference to another task" opens the task list at the same point, and Image does what Ctrl+Shift+I does; both then replace the typed text, and a cancelled image dialog keeps it.
+- **The key is Ctrl with the key in the US layout's "/" position**, Windows' `VK_OEM_2` ([virtual-key codes](https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes)), which WPF calls both `Key.Oem2` and `Key.OemQuestion` ([one value](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/WindowsBase/System/Windows/Input/Key.cs)), as Ctrl+; and Ctrl+Shift+- already name their keys. On a German layout that key types "#", so Ctrl+# opens the list there. **Ctrl with the number pad's "/" opens it too**, since that key types "/" on every layout. Ctrl+Shift+/ does nothing here.
+- **With text selected, the list opens at the selection's start**, not at the cursor, where typed text goes and where the chosen snippet works, as the color list does, so it stays put while the user types. Choosing "Reference to another task" with nothing typed opens the task list at the cursor, as Ctrl+Shift+R does.
+
+Proposed, each a decision to confirm:
+
+- **Ctrl+/ types nothing.** The text, the cursor, and the selection stay as they were.
+- **Erasing text before where the list opened closes it**, as moving the cursor before that point does, though the opening point moves back with the erased text.
+- **With nothing typed, the chosen snippet works on the selection** as its [key](#every-formatting-command-and-snippet-has-a-key) does, so Link makes the selected text the link's text.
+- **Ctrl+/ with another list open**, the color, task, or "@" list, closes that list and opens the snippet list at the cursor, as Ctrl+Shift+C and Ctrl+Shift+R do. Ctrl+/ with the snippet list open closes it and keeps the typed text. While the snippet list is open, a typed "@" is filter text, as [today](#typing-an-at-sign-mentions-a-contact).
+- **Nothing else in the editor uses Ctrl+/.** No key in the [table above](#every-formatting-command-and-snippet-has-a-key) does, and AvalonEdit's own keys don't ([editing keys](https://github.com/icsharpcode/AvalonEdit/blob/master/ICSharpCode.AvalonEdit/Editing/EditingCommandHandler.cs)); the field's keys also run before the editor's own. Configure accepts Ctrl+/ only as the [Save shortcut](configure.md#a-new-shortcut-is-checked-at-once), since the global and Close window shortcuts need two modifier keys; then Save wins, the risk Configure already accepts. Outside the Title and the Description, such as in Task View's list, search box, or the tag box, Ctrl+/ does nothing.
 
 ### Typing an at sign mentions a contact
 
@@ -140,7 +160,7 @@ The user then asked for three changes: the list opens at the cursor, in a popup 
 
 - **The header shows the contact moved to, in the current template**, such as "Ana Pop (EM)", so the user sees exactly what Enter inserts.
 - **Each row shows the contact's full name in bold, then its alias in italics in parentheses**: "**Ana Pop** (_anap_)". Every contact has an [alias](../contacts.md#a-required-alias-names-each-contact-and-never-changes), so every row names something the user can type.
-- **All four picker lists open in a popup at the cursor.** The "@" list moved first; on December 5, 2026 the user moved the [snippet, color, and task lists](#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too) into the same popup too.
+- **All four picker lists open in a popup at the cursor.** The "@" list moved first; on December 5, 2026 the user moved the [snippet, color, and task lists](#the-snippet-list-opens-in-a-popup-at-the-cursor-in-the-title-too) into the same popup too.
 
 The user then decided how the list uses the theme, so it looks like the text it inserts:
 
@@ -725,7 +745,7 @@ The options below were considered and rejected, grouped by decision.
   - **The title in the alias's place**: mixes two kinds of value in one place.
 - Which lists move to a popup at the cursor (the user chose moving the color and task lists with the snippet list on December 5, 2026):
   - **Only the task list moves; the color list stays under the field, in the popup's look**: two ways to show a list would remain, and the color list would still grow Edit Title's row.
-  - **Both color and task lists stay under the field, in the popup's look**: choosing "Reference to another task" in a popup at the "/" would jump to a list below the field, and both lists would still grow Edit Title's row.
+  - **Both color and task lists stay under the field, in the popup's look**: choosing "Reference to another task" in a popup at the cursor would jump to a list below the field, and both lists would still grow Edit Title's row.
 - What Up does while the color, snippet, or task list is open:
   - **It moves the cursor in the field, as before**: Up would move through the "@" list but not the others, so the lists would work differently.
 - When a template moves first (proposed, a decision to confirm):
@@ -748,3 +768,18 @@ The options below were considered and rejected, grouped by decision.
   - **Each window scrolling its own fields**: Add and Task View would each need the rule, and a new window would have to remember it.
   - **Keeping a margin of lines around the cursor**: the view would jump on short edits near the edge, for a request that asked only that the cursor show.
   - **Bringing the cursor back after a mouse scroll too, with no key pressed**: the user couldn't scroll to read other parts of the text while editing.
+- How the snippet list opens on the desktop (the user chose Ctrl+/ only, on December 6, 2026):
+  - **Both Ctrl+/ and a typed "/" open it**: text such as `a / b` would still pop the list up, the conflict the user asked to remove.
+  - **Ctrl+/ anywhere, and a typed "/" only at a line's start**: two opening rules to learn and test, and a line that starts with "/" would still open it.
+- What text typed after Ctrl+/ does (the user chose that it filters the list and choosing replaces it):
+  - **Ctrl+/ types a "/" and opens the list as a typed "/" did**, as the phone's "/" button does: after a letter it would add a space too, and Esc would leave a "/" behind to delete.
+  - **No filter: the first typed character closes the list**: eleven snippets to step through with Down.
+- Where Ctrl+/ opens the list (the user chose anywhere the cursor is):
+  - **Only at a line's start or after a space, where a typed "/" opened it**: Ctrl+/ in the middle of a word would do nothing, with no sign why.
+- Which physical key is Ctrl+/ on other keyboard layouts (the user chose the US "/" position plus the number pad's "/"):
+  - **The key that types "/" on the current layout**, as VS Code does ([layouts](https://code.visualstudio.com/docs/configure/keybindings)), such as Ctrl+Shift+7 on German: the editor would ask Windows for the layout at each key press, unlike every other key in the editor.
+  - **The US position only**: a layout whose "/" key sits elsewhere would have no key labeled "/" that opens the list.
+
+## Open questions
+
+None.

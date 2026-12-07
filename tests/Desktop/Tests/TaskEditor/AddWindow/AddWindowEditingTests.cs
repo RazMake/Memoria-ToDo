@@ -60,22 +60,30 @@ public class AddWindowEditingTests
         screen.Press(Key.LeftCtrl, Key.K);
         Assert.Equal("see [docs](https://example.com/docs) now", screen.TextOf(EditorFields.Description));
 
-        // The snippet list opens in the Title too, with only the snippets that work there, in a popup at the slash.
+        // The snippet list opens in the Title too, with only the snippets that work there, in a popup at the cursor on Ctrl+/, after a letter too.
+        // A typed "/" is plain text.
         screen.Edit(EditorFields.Title, "Call ", 5);
         screen.Type("/");
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal("Call /", screen.TextOf(EditorFields.Title));
+
+        screen.Edit(EditorFields.Title, "Call", 4);
+        EditorFields.PressSnippetListKey();
         Assert.Equal(["Date stamp", "Date and time stamp", "Link", "Task reference"], screen.ShownSnippets);
+        Assert.Equal("Call", screen.TextOf(EditorFields.Title));
         Assert.True(EditorFields.ListIsInAPopup(screen.Window, EditorFields.SnippetList), "The Title's snippet list is inside the window, not in a popup.");
-        var (titleLeft, titleBottom) = screen.PlaceOnScreen(EditorFields.Title, 5);
+        var (titleLeft, titleBottom) = screen.PlaceOnScreen(EditorFields.Title, 4);
         var titleList = EditorFields.FrameOnScreen(screen.Window, EditorFields.SnippetList);
         Assert.InRange(titleList.Left, titleLeft - 2, titleLeft + 2);
         Assert.InRange(titleList.Top, titleBottom - 2, titleBottom + 4);
 
         screen.Type("code");
         Assert.Empty(screen.ShownSnippets);
-        Assert.Equal("Call /code", screen.TextOf(EditorFields.Title));
+        Assert.Equal("Callcode", screen.TextOf(EditorFields.Title));
 
         screen.Edit(EditorFields.Title, "", 0);
-        screen.Type("/ta");
+        EditorFields.PressSnippetListKey();
+        screen.Type("ta");
         screen.Press(Key.Down);
         screen.Press(Key.Enter);
         Assert.Empty(screen.ShownSnippets);
@@ -85,47 +93,58 @@ public class AddWindowEditingTests
         Assert.Equal($"[Buy milk](task:{task.Id})", screen.TextOf(EditorFields.Title));
 
         screen.Edit(EditorFields.Title, "", 0);
-        screen.Type("/");
+        EditorFields.PressSnippetListKey();
         Assert.Equal(4, screen.ShownSnippets.Count);
         screen.Focus(EditorFields.Description);
         Assert.Empty(screen.ShownSnippets);
 
         screen.Edit(EditorFields.Title, "", 0);
-        screen.Type("/");
+        EditorFields.PressSnippetListKey();
         screen.Press(Key.Enter);
         Assert.Empty(screen.ShownSnippets);
         Assert.Equal(EditorFields.Description, screen.FocusedField);
-        Assert.Equal("/", screen.TextOf(EditorFields.Title));
+        Assert.Equal("", screen.TextOf(EditorFields.Title));
 
         screen.Edit(EditorFields.Title, "", 0);
-        screen.Type("/");
+        EditorFields.PressSnippetListKey();
         screen.Window.Left += 20;
         screen.Window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
         Assert.Empty(screen.ShownSnippets);
 
-        // In the Description every snippet is offered, in a popup at the slash.
-        screen.Edit(EditorFields.Description, "", 0);
+        // In the Description every snippet is offered, in a popup at the cursor where Ctrl+/ was pressed, which it keeps while the user types.
+        screen.Edit(EditorFields.Description, "a ", 2);
         screen.Type("/");
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal("a /", screen.TextOf(EditorFields.Description));
+
+        screen.Edit(EditorFields.Description, "", 0);
+        EditorFields.PressSnippetListKey();
         Assert.Equal(
             ["Date stamp", "Date and time stamp", "Note", "Tip", "Warning", "Link", "Image", "Code block", "Task reference", "Table", "Horizontal line"],
             screen.ShownSnippets);
         Assert.True(EditorFields.ListIsInAPopup(screen.Window, EditorFields.SnippetList), "The snippet list is inside the window, not in a popup.");
-        var (slashLeft, slashBottom) = screen.PlaceOnScreen(EditorFields.Description, 0);
+        var (cursorLeft, cursorBottom) = screen.PlaceOnScreen(EditorFields.Description, 0);
         var snippetList = EditorFields.FrameOnScreen(screen.Window, EditorFields.SnippetList);
-        Assert.InRange(snippetList.Left, slashLeft - 2, slashLeft + 2);
-        Assert.InRange(snippetList.Top, slashBottom - 2, slashBottom + 4);
-        Assert.Equal("/", screen.TextOf(EditorFields.Description));
+        Assert.InRange(snippetList.Left, cursorLeft - 2, cursorLeft + 2);
+        Assert.InRange(snippetList.Top, cursorBottom - 2, cursorBottom + 4);
+        Assert.Equal("", screen.TextOf(EditorFields.Description));
         screen.Type("no");
+        Assert.Equal(["Note"], screen.ShownSnippets);
+        var typedList = EditorFields.FrameOnScreen(screen.Window, EditorFields.SnippetList);
+        Assert.InRange(typedList.Left, cursorLeft - 2, cursorLeft + 2);
         screen.Press(Key.Down);
         screen.Press(Key.Enter);
         Assert.Equal("> [!NOTE]\n> ", screen.TextOf(EditorFields.Description));
         Assert.Equal(EditorFields.Description, screen.FocusedField);
 
         screen.Edit(EditorFields.Description, "a ", 2);
-        screen.Type("/ti");
+        EditorFields.PressSnippetListKey();
+        screen.Type("ti");
         screen.ClickSnippet("Tip");
         Assert.Equal("a \n> [!TIP]\n> ", screen.TextOf(EditorFields.Description));
         Assert.Empty(screen.ShownSnippets);
+        screen.Undo(EditorFields.Description);
+        Assert.Equal("a ti", screen.TextOf(EditorFields.Description));
 
         // The task list lists open tasks newest first; a filter, Down and Enter choose.
         screen.Edit(EditorFields.Description, "see  now", 4);
@@ -187,12 +206,18 @@ public class AddWindowEditingTests
         Assert.Equal("plain", screen.TextOf(EditorFields.Description));
         Assert.Equal(EditorFields.AddTagPill, screen.FocusedField);
 
+        // Ctrl+/ outside the Title and the Description does nothing.
+        EditorFields.PressSnippetListKey();
+        Assert.Empty(screen.ShownSnippets);
+        Assert.Equal(EditorFields.AddTagPill, screen.FocusedField);
+
         screen.Edit(EditorFields.Description, "", 0);
-        screen.Type("/ti");
+        EditorFields.PressSnippetListKey();
+        screen.Type("ti");
         screen.Press(Key.Escape);
         Assert.Empty(screen.ShownSnippets);
         Assert.True(screen.IsShowing);
-        Assert.Equal("/ti", screen.TextOf(EditorFields.Description));
+        Assert.Equal("ti", screen.TextOf(EditorFields.Description));
         screen.Press(Key.Escape);
         Assert.False(screen.IsShowing);
     }

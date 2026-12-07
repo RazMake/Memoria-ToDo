@@ -86,7 +86,7 @@ public class FieldEditorTests
     }
 
     [WpfFact]
-    public void Typing_in_the_Description_editor_opens_the_snippet_list_styles_the_text_and_keeps_pasted_images()
+    public void Ctrl_slash_in_the_Description_editor_opens_the_snippet_list_styles_the_text_and_keeps_pasted_images()
     {
         using var host = FieldEditorHost.OpenDescription("a b c");
         host.Edit("a b c", 2, 1);
@@ -97,9 +97,15 @@ public class FieldEditorTests
         host.Press(Key.LeftCtrl, Key.D2);
         Assert.Equal("## Plan", host.Text);
 
-        host.Edit("", 0);
+        host.Edit("a ", 2);
         host.Type("/");
+        Assert.Empty(EditorFields.ShownSnippets(host.Editor));
+        Assert.Equal("a /", host.Text);
+
+        host.Edit("", 0);
+        host.Press(Key.LeftCtrl, Key.OemQuestion);
         Assert.NotEmpty(EditorFields.ShownSnippets(host.Editor));
+        Assert.Equal("", host.Text);
         host.Press(Key.Escape);
         Assert.Empty(EditorFields.ShownSnippets(host.Editor));
         Assert.Equal(0, host.Cancels);
@@ -326,18 +332,24 @@ public class FieldEditorTests
         // The snippet list opens in the Title too, with the snippets that work there; Enter with nothing chosen saves.
         host.Edit("", 0);
         host.Type("/");
+        Assert.Empty(EditorFields.ShownSnippets(host.Editor));
+        Assert.Equal("/", host.Text);
+
+        host.Edit("", 0);
+        host.Press(Key.LeftCtrl, Key.OemQuestion);
         Assert.Equal(["Date stamp", "Date and time stamp", "Link", "Task reference"], EditorFields.ShownSnippets(host.Editor));
         Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.SnippetList), "The snippet list is inside the editor, not in a popup.");
         var savesBefore = host.Saves;
         host.Press(Key.Enter);
         Assert.Empty(EditorFields.ShownSnippets(host.Editor));
         Assert.Equal(savesBefore + 1, host.Saves);
-        Assert.Equal("/", host.Text);
+        Assert.Equal("", host.Text);
 
         host.Edit("", 0);
-        host.Type("/code");
+        host.Press(Key.LeftCtrl, Key.OemQuestion);
+        host.Type("code");
         Assert.Empty(EditorFields.ShownSnippets(host.Editor));
-        Assert.Equal("/code", host.Text);
+        Assert.Equal("code", host.Text);
     }
 
     [WpfFact]
@@ -352,7 +364,7 @@ public class FieldEditorTests
         }
 
         host.Edit("note ", 5);
-        host.Type("/");
+        host.Press(Key.LeftCtrl, Key.OemQuestion);
         Assert.Equal(11, EditorFields.ShownSnippets(host.Editor).Count);
         Assert.True(EditorFields.ListIsInAPopup(host.Editor, EditorFields.SnippetList), "The snippet list is inside the editor, not in a popup.");
         var (left, lineBottom) = EditorFields.PlaceOnScreen(host.Editor, EditorFields.Description, 5);
@@ -360,6 +372,7 @@ public class FieldEditorTests
         Assert.InRange(place.Left, left - 2, left + 2);
         Assert.InRange(place.Top, lineBottom - 2, lineBottom + 4);
 
+        DiagnosticProbe.Write(host.Editor, EditorFields.SnippetList);
         // No header and no help line: the only texts are the item names. The rows stack, and all fit without scrolling.
         Assert.All(EditorFields.TextsInList(host.Editor, EditorFields.SnippetList), text => Assert.Contains(text, EditorFields.ShownSnippets(host.Editor)));
         var rows = EditorFields.RowPlaces(host.Editor, EditorFields.SnippetList);

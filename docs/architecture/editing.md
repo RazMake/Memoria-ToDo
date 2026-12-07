@@ -96,16 +96,21 @@ Proposed, each a decision to confirm:
 - A snippet of more than one line starts on a line of its own, with a blank line before it where Markdown needs one. For example, `---` right under a line of text would turn that text into a heading.
 - The task reference's link text is the title's own Markdown, so `*urgent* milk` gives `[*urgent* milk](task:ID)`. The title's escapes stay as written, so `\*` still shows a star and a [mention's](contacts.md#a-mention-is-a-link-that-names-its-contact-and-its-template) escaped values show as written. Only what could break the link gets a backslash: each `[` or `]` that has none, and a backslash that ends the title. The user chose this. So the older form's brackets get one too, and a color such as `:red[late]`, in the title's own text or in a mention's, shows in the reference as written, not in red; the user accepted this. Decided by the session, a decision to confirm: the rule doesn't change for the parenthesis form. Its parentheses can't break a link's text, so they get no backslash, and `:red(late)` in a title shows in red in the reference, as the title's own Markdown.
 
-### Typing a slash opens the snippet picker
+### A slash or Ctrl+/ opens the snippet picker
 
-Each snippet has a key, and a picker offers them all. Typing "/" at the start of a line or after a space opens a list of snippets, filtered as the user types. Enter inserts the chosen snippet in place of the "/" and the filter text, and Esc closes the list. On December 5, 2026 the user decided the picker works in both the Title and the Description on both apps, offering only the snippets that [work in a Title](#snippets-insert-common-blocks) in the Title, as the desktop [Task editor](desktop/task-editor.md#the-snippet-list-opens-in-a-popup-at-the-slash-in-the-title-too) says; [on the phone](android/task-editor.md#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter), whose keyboard has no Ctrl keys, the Title picker is tracked for [delivery step 13](android/README.md#delivery-backlog) and leaves out the task reference while the phone has no task picker.
+Each snippet has a key, and a picker offers them all. The user decided on December 6, 2026 that each app opens it its own way, so a "/" in desktop text never pops the list up:
+
+- **On the desktop, Ctrl+/ opens the list at the cursor**, anywhere in the line, and a typed "/" is plain text, as the desktop [Task editor](desktop/task-editor.md#ctrl-opens-the-snippet-list-at-the-cursor) says.
+- **On the phone, whose keyboard has no Ctrl key, typing "/" at the start of a line or after a space opens it**, as does the toolbar's "/" button, as the Android [Task editor](android/task-editor.md#typing-a-slash-opens-the-snippet-list-and-lists-continue-on-enter) says.
+
+The text typed after the opening point filters the list. Enter inserts the chosen snippet in place of that text, and of the "/" on the phone, and Esc closes the list. On December 5, 2026 the user decided the picker works in both the Title and the Description on both apps, offering only the snippets that [work in a Title](#snippets-insert-common-blocks) in the Title, as the desktop [Task editor](desktop/task-editor.md#the-snippet-list-opens-in-a-popup-at-the-cursor-in-the-title-too) says; on the phone, the Title picker is tracked for [delivery step 13](android/README.md#delivery-backlog) and leaves out the task reference while the phone has no task picker.
 
 Editing decides which snippets match the typed text; each app draws the list. Proposed, each a decision to confirm:
 
 - A snippet matches when any word of its name starts with the typed text, ignoring case.
 - When nothing matches, the list closes and the typed text stays.
 
-The user decided on 2026-11-28 that **`SnippetPicker.ShownAt` decides what the list shows and when it closes**, for both apps' lists: the cursor at or before the "/", a "/" that no longer opens the list, or nothing matching closes it. Each app passes the snippets it offers, so "nothing matches" counts only those: the phone leaves out the task reference, and the desktop passes `Snippets.All` in the Description and, in the Title, the snippets whose `WorksInTitle` is true. No `SlashBefore`, like the mention list's `AtBefore`, is added: each app keeps track of its "/" itself, as the desktop's text anchor does, so a "/" that's deleted never reopens the list at an earlier "/" on the line, and the snippet list doesn't reopen after an erase, which is what `AtBefore` is for.
+The user decided on 2026-11-28 that **`SnippetPicker` decides what the list shows and when it closes**, for both apps' lists. On December 6, 2026 the user added `ShownFrom`, for a list a key opened with no "/" in the text, beside `ShownAt`, for a list a "/" opened; `ShownAt` answers through `ShownFrom`, so the matching and closing rules keep one home. The cursor before where the list opened, or at or before its "/", a "/" that no longer opens the list, or nothing matching closes it. Each app passes the snippets it offers, so "nothing matches" counts only those: the phone leaves out the task reference, and the desktop passes `Snippets.All` in the Description and, in the Title, the snippets whose `WorksInTitle` is true. No `SlashBefore`, like the mention list's `AtBefore`, is added: each app keeps track of where its list opened itself, as the desktop's text anchor does, so a "/" that's deleted never reopens the list at an earlier "/" on the line, and the snippet list doesn't reopen after an erase, which is what `AtBefore` is for.
 
 ### Typing an at sign opens the mention list
 
@@ -119,7 +124,7 @@ Editing decides where the list opens, what text it searches with, and where the 
 
 Editing alone decides when the mention list must close: when the "@" no longer opens a list, the cursor is at or before the "@", or a line break lies between them. Its query then answers nothing, and the app closes the list, so no app repeats these rules. [Contacts' search](contacts.md#search-matches-every-typed-word-in-any-field) splits on whitespace and would still match a query across two lines, which is why the line break is Editing's rule.
 
-The "@" opens after more characters than the "/" does, by your choice, so the two pickers keep separate opening rules.
+The "@" opens after more characters than the phone's "/" does, by your choice, so the two pickers keep separate opening rules.
 
 The user asked that erasing back into a partial mention work as if the user had typed it: with `@ale` typed, erasing the "e" shows the list for `@al`, and so on. The user decided that Editing holds the rule for which "@" that is, so the Android Task editor uses the same one. Proposed, each a decision to confirm:
 
@@ -135,7 +140,7 @@ Each app's Task editor uses these parts:
 - **Formatting commands**: bold, italic, strikethrough, inline code, color, and headings, each from text and a selection to new text and a selection. A link is the Link snippet.
 - **List commands**: Enter, Tab, and Shift+Tab in a list. Each returns null outside a list, so the key keeps its usual meaning.
 - **The snippet catalog**: each snippet's name, whether it works in the Title, the input it needs, and its insertion.
-- **The picker**: whether a typed "/" opens it, the snippets that match the typed text, and the insertion in place of the "/" and that text.
+- **The picker**: whether a typed "/" opens it, the snippets that match the text typed after a "/" or after where a key opened it, and the insertion in place of the "/" and that text.
 
 Each app fills a snippet's input from a table keyed by what the snippet needs, never a `switch`, so a new snippet adds one entry. The code below is the whole interface, in `Memoria.ToDo.Shared.Editing`, and every member is a pure function:
 
@@ -244,6 +249,12 @@ public static class SnippetPicker
     /// there, or nothing in offered matches. Throws ArgumentNullException for a null argument.
     public static IReadOnlyList<ISnippet>? ShownAt(TextAndSelection field, int slashIndex, IReadOnlyList<ISnippet> offered);
 
+    /// The snippets a list opened at from with no "/", such as by a key, shows: those in offered that match the text
+    /// between from and the cursor, in offered's order, and all of offered while nothing is typed. Null when the list
+    /// must close: the cursor is before from, or nothing in offered matches, as when offered is empty. Throws
+    /// ArgumentNullException for a null argument, and ArgumentOutOfRangeException when from is outside the text.
+    public static IReadOnlyList<ISnippet>? ShownFrom(TextAndSelection field, int from, IReadOnlyList<ISnippet> offered);
+
     /// Inserts the snippet in place of the "/" and the text typed after it, through the selection's end,
     /// removed with TextAndSelection.Replacing. Throws as Matching does.
     public static TextAndSelection Insert(TextAndSelection field, int slashIndex, ISnippet snippet, SnippetInput input);
@@ -292,8 +303,11 @@ The options below were considered and rejected, grouped by decision.
   - **Built-in snippets plus the user's own, synced through the repository**, or **only the user's own, seeded from the built-in set**: user snippets need a stored format, an editor for them, and sync; the built-in set covers the user's needs.
   - **A checklist item** and **a footnote**: offered as built-in snippets, and not chosen.
 - How snippets are picked:
-  - **Key shortcuts plus a Ctrl+Space picker**: the phone has no Ctrl key, so it would need another way.
+  - **Key shortcuts plus a Ctrl+Space picker**: the phone has no Ctrl key, so it would need another way. On December 6, 2026 the user chose a key picker on the desktop after all, Ctrl+/, with the phone keeping its "/".
   - **Key shortcuts only**: the same gap on the phone, and every snippet's key to remember.
+- How a list opened by a key, with no "/", knows what to show (the user chose `SnippetPicker.ShownFrom` on December 6, 2026):
+  - **The key types a "/" and opens the list as a typed one did**: no interface change, but a "/" lands in the text, and a space before it after a letter.
+  - **Publish only the matching rule, such as `SnippetPicker.Matches(name, typed)`**: a smaller member, but the desktop would decide when its list closes itself, so "nothing matches closes" would have two homes.
 - Where the palette names live:
   - **Editing reads the palette from Rendering**: the app passes the names in instead. Editing now uses Rendering for the color escape, but reading the palette there would change `Color`'s signature and every caller; decided by the session, a decision to confirm.
 - How a snippet asks for its input:
@@ -331,3 +345,7 @@ The options below were considered and rejected, grouped by decision.
 - Whether the phone's Title opens the snippet list too (the user chose one shared rule for both apps, built in Android delivery step 13, on December 5, 2026):
   - **Built alongside the desktop fix**: would add a second module (Android Task editor) and Android tests for a bug reported only on the desktop.
   - **No: each app decides which fields offer the picker**: the two apps would differ on purpose, against Editing's promise.
+
+## Open questions
+
+None.

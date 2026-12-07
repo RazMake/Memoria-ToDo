@@ -65,8 +65,11 @@ internal static class EditorFields
     /// <summary>Copies the text field's selection to the clipboard, as Ctrl+C does. A simulated key press can't, since the editor reads the real keyboard's modifiers for its own shortcuts.</summary>
     public static void Copy(DependencyObject root, string name) => Editor(root, name).Copy();
 
-    /// <summary>The element that lists the snippets the typed "/" matches, as the items of an items control, while the snippet list is open. An item is the snippet's name.</summary>
+    /// <summary>The element that lists the snippets Ctrl+/ offers, as the items of an items control, while the snippet list is open. An item is the snippet's name.</summary>
     public const string SnippetList = "SnippetList";
+
+    /// <summary>Presses Ctrl+/ on the element that has the keyboard focus, which opens the snippet list in the Title and the Description.</summary>
+    public static void PressSnippetListKey() => PressOnFocused(Key.LeftCtrl, Key.OemQuestion);
 
     /// <summary>The element that lists the tasks a reference can point to, as the items of an items control, while the task list is open. An item is the task's title as a reader sees it.</summary>
     public const string TaskReferenceList = "TaskReferenceList";

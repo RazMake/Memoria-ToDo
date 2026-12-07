@@ -2,7 +2,7 @@ using Memoria.ToDo.Shared.Editing;
 
 namespace Memoria.ToDo.Desktop.TaskEditor;
 
-/// <summary>Which of Editing's snippets a field offers, for its keys and for its "/" list alike.</summary>
+/// <summary>Which of Editing's snippets a field offers, for its keys and for its Ctrl+/ list alike.</summary>
 internal static class SnippetsOffered
 {
     private static readonly IReadOnlyList<ISnippet> InTitle = [.. Snippets.All.Where(snippet => snippet.WorksInTitle)];

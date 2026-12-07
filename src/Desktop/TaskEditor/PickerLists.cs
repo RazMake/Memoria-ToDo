@@ -49,10 +49,12 @@ internal sealed class PickerLists
         _mentionPickings.Add(new MentionPicking(field, _mentionChoices, Popups, Contacts, _logger, report));
     }
 
-    /// <summary>Makes "/" in the field open the snippet list in a popup under it, of the snippets the field offers.</summary>
-    public void PickSnippetsIn(StyledTextEditor field, SnippetInserter snippets, bool isTitle)
+    /// <summary>Makes Ctrl+/ in the field, a key of <paramref name="keys"/>, open the snippet list in a popup at the cursor, of the snippets the field offers.</summary>
+    public void PickSnippetsIn(StyledTextEditor field, SnippetInserter snippets, bool isTitle, KeyMap keys)
     {
-        _snippetPickings.Add(new SnippetPicking(field, _snippetChoices, Popups, snippets, isTitle, _logger));
+        var picking = new SnippetPicking(field, _snippetChoices, Popups, snippets, isTitle, _logger);
+        picking.AddKeysTo(keys);
+        _snippetPickings.Add(picking);
     }
 
     public PopupLists Popups { get; }
@@ -61,7 +63,7 @@ internal sealed class PickerLists
 
     public TaskReferencePicking TaskReferences { get; }
 
-    /// <summary>The list the "/" key opens.</summary>
+    /// <summary>The list Ctrl+/ opens.</summary>
     public ChoiceList SnippetChoices => _snippetChoices;
 
     /// <summary>Down, Up, Enter, and Tab, which act on the open list; to run before a field's own keys.</summary>

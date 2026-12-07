@@ -8,7 +8,7 @@ namespace Memoria.ToDo.Desktop.TaskEditor;
 
 /// <summary>
 /// The Description text field and its keys, as every editor that edits a description has them: styled in place, growing
-/// with its content, with formatting, heading, color, snippet, task reference, and image keys, the "/" snippet picker,
+/// with its content, with formatting, heading, color, snippet, task reference, and image keys, the Ctrl+/ snippet picker,
 /// and image drops. The editor adds the list keys, which depend on where the cursor goes when it leaves the field.
 /// </summary>
 internal sealed class DescriptionField
@@ -28,7 +28,7 @@ internal sealed class DescriptionField
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
-        lists.PickSnippetsIn(Editor, snippets, isTitle: false);
+        lists.PickSnippetsIn(Editor, snippets, isTitle: false, Keys);
         ImageDrop.AddTo(Editor, images);
         lists.TaskReferences.Watch(Editor);
         lists.PickMentionsIn(Editor, report);

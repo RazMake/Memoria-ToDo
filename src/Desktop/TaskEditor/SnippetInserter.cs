@@ -11,7 +11,7 @@ internal sealed class SnippetInserter
 
     /// <param name="time">Gives the local time a stamp shows, read when the snippet is inserted.</param>
     /// <param name="clipboard">Gives the text of a link, read when the snippet is inserted.</param>
-    /// <param name="askForTask">Lets the user choose a task, then inserts the snippet. It is given where the replaced text starts.</param>
+    /// <param name="askForTask">Lets the user choose a task, then inserts the snippet. It is given where the replaced text starts: the text typed since Ctrl+/, or the selection.</param>
     /// <param name="insertImage">Gets an image, keeps it, then inserts the snippet. It is given where the replaced text starts, if any.</param>
     public SnippetInserter(TimeProvider time, IClipboard clipboard, Action<ITextField, ISnippet, int> askForTask,
         Action<ITextField, ISnippet, int?> insertImage)

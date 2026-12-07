@@ -83,9 +83,9 @@ One new [UX test](../test-selection.md#each-screen-has-at-most-10-ux-tests) on A
 
 ### Typing a slash opens the snippet list, and lists continue on Enter
 
-The user decided on 2026-11-28 that step 3 brings both, as the desktop has them:
+The user decided on 2026-11-28 that step 3 brings both, as the desktop then had them. On December 6, 2026 the desktop moved its list to [Ctrl+/](../desktop/task-editor.md#ctrl-opens-the-snippet-list-at-the-cursor), and the user decided the phone keeps the typed "/", since its keyboard has no Ctrl key:
 
-- **Typing "/" in the Description, at a line start or after a space, opens a dropdown under the field** listing Editing's [matching snippets](../editing.md#typing-a-slash-opens-the-snippet-picker), without the task reference, as [above](#a-toolbar-above-the-keyboard-runs-the-common-commands). It narrows as the user types. A tap inserts the snippet in place of the "/" and the typed text. Back closes it and keeps the text, as the [mention list](#typing-an-at-sign-mentions-a-contact) does; otherwise Editing's [`ShownAt`](../editing.md#typing-a-slash-opens-the-snippet-picker) decides what it shows and when it closes, keeping the text, given the snippets the phone offers. In [delivery step 13](README.md#delivery-backlog), the Title opens the same list with only the snippets that [work in a Title](../editing.md#snippets-insert-common-blocks) (still without the task reference while the phone has no task picker), and the toolbar's "/" button turns on in the Title.
+- **Typing "/" in the Description, at a line start or after a space, opens a dropdown under the field** listing Editing's [matching snippets](../editing.md#a-slash-or-ctrl-opens-the-snippet-picker), without the task reference, as [above](#a-toolbar-above-the-keyboard-runs-the-common-commands). It narrows as the user types. A tap inserts the snippet in place of the "/" and the typed text. Back closes it and keeps the text, as the [mention list](#typing-an-at-sign-mentions-a-contact) does; otherwise Editing's [`ShownAt`](../editing.md#a-slash-or-ctrl-opens-the-snippet-picker) decides what it shows and when it closes, keeping the text, given the snippets the phone offers. In [delivery step 13](README.md#delivery-backlog), the Title opens the same list with only the snippets that [work in a Title](../editing.md#snippets-insert-common-blocks) (still without the task reference while the phone has no task picker), and the toolbar's "/" button turns on in the Title.
 - **The toolbar's "/" button types a "/" at the cursor**, which opens the same list, so the phone has one picker, not a dialog of its own.
 - **Enter in a Description list item runs Editing's [list Enter rule](../editing.md#lists-continue-as-you-type)**: the keyboard's line break continues the list, or ends it on an empty item, as on the desktop.
 
@@ -93,7 +93,7 @@ Decided by the session, each a decision to confirm:
 
 - **Tapping the Image snippet in the list removes the "/" and the typed text, then opens the Photo Picker at that cursor**, as the Image button does.
 - **The phone has no Tab key, so it has no indent or outdent.** No backlog row adds them; a later design would add toolbar buttons if they're wanted.
-- **The toolbar's "/" button types " /", a space then the slash, when the cursor sits right after a character that isn't a space on its line**, so the list always opens, since Editing [opens it](../editing.md#typing-a-slash-opens-the-snippet-picker) only at a line start or after a space. With text selected, the button replaces the selection, as typing would.
+- **The toolbar's "/" button types " /", a space then the slash, when the cursor sits right after a character that isn't a space on its line**, so the list always opens, since Editing [opens it](../editing.md#a-slash-or-ctrl-opens-the-snippet-picker) only at a line start or after a space. With text selected, the button replaces the selection, as typing would.
 
 ### Tags sit as chips under the Title
 
@@ -427,6 +427,9 @@ The options below were considered and rejected.
   - **A field that holds the shown text**, with a map from shown offsets to Markdown offsets that the editor keeps up to date and turns back into Markdown on save: the keyboard would see only what the user sees, but every edit and the Undo history would go through the map, about as much code again as the chips.
 - How Back works while the keyboard shows; you chose Android's own order on November 30, 2026:
   - **One Back closes Edit even with the keyboard up**, by catching Back before the keyboard does: Android 13 and later move Back to [predictive back](https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture), where the keyboard handles Back before the screen, so it may not work on newer phones, and Add would differ from Edit or change too.
+- Whether the phone follows the desktop's Ctrl+/ (the user chose that it keeps the typed "/" on December 6, 2026):
+  - **Yes, now: the toolbar's "/" button opens the list at the cursor without typing a "/", and a typed "/" is plain text**: one rule on both apps, but the Android Task editor, its tests, and an emulator run would join a change asked for on the desktop.
+  - **Yes, later, as a new [delivery backlog](README.md#delivery-backlog) row**: one rule in the end, but the phone's keyboard usually hides "/" behind its symbols page, so the conflict is rarer there.
 
 ## Open questions
 

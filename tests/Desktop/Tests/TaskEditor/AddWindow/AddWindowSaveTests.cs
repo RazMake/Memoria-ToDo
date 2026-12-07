@@ -372,7 +372,7 @@ public class AddWindowCloseTests
         screen.Show();
 
         screen.Edit(EditorFields.Description, "", 0);
-        screen.Type("/");
+        EditorFields.PressSnippetListKey();
         Assert.NotEmpty(screen.ShownSnippets);
         screen.Press(Key.LeftShift, Key.F9);
 

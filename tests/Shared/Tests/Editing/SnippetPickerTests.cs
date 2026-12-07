@@ -175,6 +175,94 @@ public class SnippetPickerTests
         Assert.Throws<ArgumentNullException>(() => SnippetPicker.ShownAt(Marked.Field("/«»"), 0, null!));
     }
 
+    // What a list opened by a key shows
+
+    private static IReadOnlyList<ISnippet>? ShownFromIndex(string marked, int from, IReadOnlyList<ISnippet>? offered = null) =>
+        SnippetPicker.ShownFrom(Marked.Field(marked), from, offered ?? Snippets.All);
+
+    [Fact]
+    public void Shows_every_offered_snippet_in_the_offered_order_when_the_cursor_is_at_the_start_of_the_list()
+    {
+        var offered = new[] { Snippets.Tip, Snippets.DateStamp, Snippets.Note };
+
+        Assert.Equal(offered, ShownFromIndex("ab «»cd", 3, offered));
+        Assert.Equal(Snippets.All, ShownFromIndex("«»", 0));
+    }
+
+    [Fact]
+    public void Shows_every_offered_snippet_when_the_selection_starts_at_the_start_of_the_list()
+    {
+        Assert.Equal(Snippets.All, ShownFromIndex("ab «cd»", 3));
+    }
+
+    [Fact]
+    public void Shows_the_offered_snippets_matching_the_typed_text_ignoring_case_in_the_offered_order()
+    {
+        var offered = new[] { Snippets.DateAndTimeStamp, Snippets.Tip, Snippets.DateStamp };
+
+        Assert.Equal([Snippets.DateAndTimeStamp, Snippets.DateStamp], ShownFromIndex("buy da«»", 4, offered));
+        Assert.Equal([Snippets.Tip], ShownFromIndex("TIP«»", 0, offered));
+    }
+
+    [Fact]
+    public void Shows_a_snippet_when_any_word_of_its_name_starts_with_the_typed_text()
+    {
+        Assert.Equal([Snippets.CodeBlock], ShownFromIndex("bl«»", 0));
+    }
+
+    [Fact]
+    public void Shows_what_is_typed_between_the_start_of_the_list_and_the_cursor_only()
+    {
+        Assert.Equal([Snippets.Note], ShownFromIndex("buy no«»thing else", 4));
+    }
+
+    [Fact]
+    public void Shows_only_offered_snippets_so_a_match_that_is_not_offered_closes_the_list()
+    {
+        Assert.Null(ShownFromIndex("code«»", 0, [Snippets.Note, Snippets.Tip]));
+        Assert.Equal([Snippets.CodeBlock], ShownFromIndex("code«»", 0, [Snippets.Note, Snippets.CodeBlock]));
+    }
+
+    [Fact]
+    public void Shows_nothing_and_closes_when_no_offered_snippet_matches()
+    {
+        Assert.Null(ShownFromIndex("zzz«»", 0));
+    }
+
+    [Fact]
+    public void Closes_when_the_typed_text_has_a_line_break()
+    {
+        Assert.Null(ShownFromIndex("no\nte«»", 0));
+    }
+
+    [Fact]
+    public void Closes_when_the_cursor_is_before_the_start_of_the_list()
+    {
+        Assert.Null(ShownFromIndex("«»ab no", 3));
+    }
+
+    [Fact]
+    public void Shows_a_list_that_starts_right_after_a_letter()
+    {
+        Assert.Equal(Snippets.All, ShownFromIndex("abc«»", 3));
+        Assert.Equal([Snippets.Note], ShownFromIndex("abcno«»", 3));
+    }
+
+    [Fact]
+    public void Showing_from_an_index_rejects_a_null_argument()
+    {
+        Assert.Throws<ArgumentNullException>(() => SnippetPicker.ShownFrom(null!, 0, Snippets.All));
+        Assert.Throws<ArgumentNullException>(() => SnippetPicker.ShownFrom(Marked.Field("«»"), 0, null!));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void Showing_from_an_index_rejects_one_outside_the_text(int from)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => ShownFromIndex("abc«»", from));
+    }
+
     // Inserting
 
     [Fact]

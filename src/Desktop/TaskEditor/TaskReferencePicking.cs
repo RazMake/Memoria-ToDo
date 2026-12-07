@@ -51,7 +51,7 @@ internal sealed class TaskReferencePicking
         };
     }
 
-    /// <summary>Where the popup list opens: the typed "/" the snippet replaces, or the cursor when the snippet replaces only the selection; null while the list is closed.</summary>
+    /// <summary>Where the popup list opens: where Ctrl+/ opened the snippet list, when the snippet replaces the text typed since, or the cursor when the snippet replaces only the selection; null while the list is closed.</summary>
     public ListAnchor? Anchor =>
         _list.IsOpen && _field is { } target && _anchorAt is { IsDeleted: false } at ? ListAnchor.At(target, at.Offset) : null;
 
@@ -62,7 +62,7 @@ internal sealed class TaskReferencePicking
         _snippet = snippet;
         _replaceFrom = field.AnchorAt(replaceFrom, staysBefore: true);
 
-        // Text typed before the selection (the "/") is where the list belongs; with none, it is the cursor, at either end of the selection.
+        // Text typed before the selection (since Ctrl+/) is where the list belongs; with none, it is the cursor, at either end of the selection.
         _anchorAt = field.AnchorAt(replaceFrom < field.SelectionStart ? replaceFrom : field.CaretOffset, staysBefore: true);
         _filterFrom = field.AnchorAt(field.SelectionStart + field.SelectionLength, staysBefore: true);
         Update(field);
